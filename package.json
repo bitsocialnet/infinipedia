@@ -1,0 +1,42 @@
+{
+  "name": "infinipedia",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Demo client for Infinipedia, an encyclopedia on Bitsocial where editorial groups publish competing versions",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "packageManager": "yarn@4.17.1",
+  "scripts": {
+    "start": "node scripts/start-dev.ts",
+    "build": "corepack yarn type-check && vite build",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "lint": "oxlint --deny-warnings src scripts vite.config.ts",
+    "format": "oxfmt src scripts",
+    "snapshot:baseline": "node scripts/snapshot-baseline.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
+    "@fontsource-variable/eb-garamond": "5.3.0",
+    "diff": "9.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "agentation": "3.1.2",
+    "element-source": "0.0.5",
+    "oxfmt": "0.74.0",
+    "oxlint": "1.89.0",
+    "portless": "0.11.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  }
+}

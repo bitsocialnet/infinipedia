@@ -1,0 +1,127 @@
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { curatedArticles } from '../data/articles';
+import { pathForTitle } from '../lib/article';
+import { searchTitles } from '../lib/wikipedia';
+
+const curatedTitles = Object.keys(curatedArticles);
+
+export const versionCount = (title: string) => {
+  const curated = curatedArticles[title];
+  return curated ? new Set(curated.index.map((entry) => entry.revision)).size + 1 : 1;
+};
+
+export function SearchBox({ compact = false }: { compact?: boolean }) {
+  const navigate = useNavigate();
+  const listId = useId();
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  const trimmed = query.trim();
+
+  useEffect(() => {
+    if (!trimmed) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      searchTitles(trimmed, controller.signal)
+        .then((titles) => {
+          setResults(titles);
+          setActive(-1);
+        })
+        .catch(() => {
+          // Suggestions are optional; typing a title and pressing Enter still works without them.
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed]);
+
+  const lower = trimmed.toLowerCase();
+  const curatedMatches = lower ? curatedTitles.filter((title) => title.toLowerCase().includes(lower)) : [];
+  const options = trimmed ? [...curatedMatches, ...results.filter((title) => !curatedMatches.includes(title))].slice(0, 8) : [];
+  const expanded = open && options.length > 0;
+
+  const go = (title: string) => {
+    setOpen(false);
+    setQuery('');
+    setResults([]);
+    navigate(`/wiki/${pathForTitle(title)}`);
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const chosen = active >= 0 ? options[active] : trimmed;
+    if (chosen) go(chosen);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' && options.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActive((index) => (index + 1) % options.length);
+    } else if (event.key === 'ArrowUp' && options.length) {
+      event.preventDefault();
+      setActive((index) => (index <= 0 ? options.length - 1 : index - 1));
+    } else if (event.key === 'Escape') {
+      setOpen(false);
+      setActive(-1);
+    }
+  };
+
+  return (
+    <form role='search' className={compact ? 'search search-compact' : 'search'} onSubmit={onSubmit}>
+      <label htmlFor={`${listId}-input`} className={compact ? 'visually-hidden' : 'search-label'}>
+        Look up any article
+      </label>
+      <div className='search-field'>
+        <input
+          id={`${listId}-input`}
+          type='search'
+          role='combobox'
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-autocomplete='list'
+          aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+          autoComplete='off'
+          spellCheck={false}
+          placeholder={compact ? 'Search Infinipedia' : 'Pluto, Shakespeare authorship question, Tea…'}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+        />
+        <button type='submit'>Read</button>
+      </div>
+      {expanded && (
+        <ul id={listId} role='listbox' className='search-options'>
+          {options.map((title, index) => {
+            const versions = versionCount(title);
+            return (
+              <li
+                key={title}
+                id={`${listId}-${index}`}
+                role='option'
+                aria-selected={index === active}
+                // Keep focus in the input so the list stays open until the choice lands.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => go(title)}
+              >
+                <span>{title}</span>
+                {versions > 1 && <span className='search-option-note'>{versions} versions</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </form>
+  );
+}

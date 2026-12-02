@@ -1,0 +1,145 @@
+import { useState, type CSSProperties } from 'react';
+import { groups, type GroupId } from '../data/groups';
+import { compareBlocks } from '../lib/align';
+import type { Article, Proposal, Revision, Version } from '../lib/article';
+import { parseBlocks } from '../lib/blocks';
+import { shortCid } from '../lib/cid';
+import { wikipediaRevisionUrl } from '../lib/wikipedia';
+import { DiffBlock, formatDate, pigmentVars, Stripes } from './text';
+
+function Cid({ cid }: { cid: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className='cid'>
+      <code title={cid}>{shortCid(cid)}</code>
+      <button
+        type='button'
+        onClick={() => {
+          void navigator.clipboard?.writeText(cid).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
+          });
+        }}
+      >
+        {copied ? 'Copied' : 'Copy CID'}
+      </button>
+    </span>
+  );
+}
+
+function Changes({ before, after, group }: { before: string; after: string; group: GroupId }) {
+  const rows = compareBlocks(parseBlocks(before), parseBlocks(after)).filter((row) => row.type === 'changed');
+  return (
+    <div className='history-changes' style={pigmentVars('baseline', group)}>
+      {rows.map((row, index) =>
+        row.type === 'changed'
+          ? Array.from({ length: Math.max(row.left.length, row.right.length) }, (_, offset) => (
+              <DiffBlock key={`${index}-${offset}`} before={row.left[offset]} after={row.right[offset]} />
+            ))
+          : null,
+      )}
+    </div>
+  );
+}
+
+function RevisionEntry({ revision, parent, group, current }: { revision: Revision; parent?: Revision; group: GroupId; current: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className='history-entry'>
+      <p className='history-summary'>
+        {revision.summary}
+        {current && <span className='history-current'>Current</span>}
+      </p>
+      <p className='history-meta'>
+        {revision.wikipediaRevision ? (
+          <>
+            Imported by the baseline import job from <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>the Wikipedia revision</a> of{' '}
+            {formatDate(revision.createdAt)}.
+          </>
+        ) : (
+          <>
+            Written by <span className='author'>{revision.author}</span> on {formatDate(revision.createdAt)}, signed with the author’s key.
+          </>
+        )}
+      </p>
+      <Cid cid={revision.cid} />
+      {parent && (
+        <>
+          <button type='button' className='text-button' aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Hide changes' : 'Show changes from the previous revision'}
+          </button>
+          {open && <Changes before={parent.body} after={revision.body} group={group} />}
+        </>
+      )}
+    </li>
+  );
+}
+
+function ProposalEntry({ proposal, parentBody }: { proposal: Proposal; parentBody: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className='history-entry'>
+      <p className='history-summary'>
+        {proposal.summary}
+        <span className={`proposal-status proposal-${proposal.status}`}>{proposal.status === 'pending' ? 'Waiting for a moderator' : 'Rejected'}</span>
+      </p>
+      <p className='history-meta'>
+        Proposed by <span className='author'>{proposal.author}</span> on {formatDate(proposal.createdAt)}.
+        {proposal.status === 'rejected' && ' A rejected proposal is still a signed revision: another group can adopt it, or its author can start a group around it.'}
+      </p>
+      <Cid cid={proposal.cid} />
+      <button type='button' className='text-button' aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Hide changes' : 'Show proposed changes'}
+      </button>
+      {open && <Changes before={parentBody} after={proposal.body} group={proposal.group} />}
+    </li>
+  );
+}
+
+export function HistoryView({ article, version, group }: { article: Article; version: Version; group: GroupId }) {
+  const acceptance = version.acceptances.find((entry) => entry.group === group) ?? version.acceptances[0];
+  const proposals = article.proposals.filter((proposal) => proposal.group === group);
+  const bodies = new Map(article.versions.flatMap((entry) => entry.history.map((revision) => [revision.cid, revision.body] as const)));
+
+  return (
+    <div className='history'>
+      <div className='history-group' style={{ '--pigment': groups[group].pigment } as CSSProperties}>
+        <Stripes ids={[group]} />
+        <p>
+          {group === 'baseline' ? (
+            <>The baseline has one revision per import. Groups that change this article build their revisions on top of it.</>
+          ) : (
+            <>
+              {groups[group].name} made this revision current on {formatDate(acceptance.acceptedAt)}; moderator <span className='author'>{acceptance.acceptedBy}</span>{' '}
+              accepted it
+              {acceptance.adoptedFrom ? `, adopting a revision ${groups[acceptance.adoptedFrom].name} wrote` : ''}. Each revision names its parent, so the history below
+              can be checked back to the Wikipedia import.
+            </>
+          )}
+        </p>
+      </div>
+
+      <h2 className='history-heading'>Revisions</h2>
+      <ol className='history-list'>
+        {version.history.map((revision, index) => (
+          <RevisionEntry key={revision.cid} revision={revision} parent={version.history[index + 1]} group={group} current={index === 0} />
+        ))}
+      </ol>
+
+      {group !== 'baseline' && (
+        <>
+          <h2 className='history-heading'>Edit proposals</h2>
+          {proposals.length === 0 ? (
+            <p className='history-meta'>Nobody has proposed a change to this group’s version of {article.title}.</p>
+          ) : (
+            <ol className='history-list'>
+              {proposals.map((proposal) => (
+                <ProposalEntry key={proposal.cid} proposal={proposal} parentBody={bodies.get(proposal.parentCid) ?? ''} />
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
