@@ -5,3 +5,4 @@ build/
 !.yarn/patches
 .env*
 .playwright-cli/
+.vercel

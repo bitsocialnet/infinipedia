@@ -21,7 +21,7 @@ Editorial groups each maintain their own version of the encyclopedia, and reader
 - **The reader decides.** On a contested article, the reader sees which versions disagree and where.
 
 > [!NOTE]
-> **Idea stage.** This repository reserves the name and collects the design. The only code is a demo client that runs in the browser with invented groups over real Wikipedia text (`corepack yarn install && corepack yarn start`); it publishes nothing. It fits [Phase 5 of the Bitsocial master plan](https://bitsocial.net/#master-plan-phase-5), the long tail of Bitsocial clients, and depends on earlier phases: public RPCs, `.bso` names, an indexer and, for voting and payments, Bitsocial Chain.
+> **Idea stage.** This repository reserves the name and collects the design. The only code is a demo client, live at [infinipedia.net](https://infinipedia.net), that runs in the browser with invented groups over real Wikipedia text (`corepack yarn install && corepack yarn start`); it publishes nothing. It fits [Phase 5 of the Bitsocial master plan](https://bitsocial.net/#master-plan-phase-5), the long tail of Bitsocial clients, and depends on earlier phases: public RPCs, `.bso` names, an indexer and, for voting and payments, Bitsocial Chain.
 
 ## The thesis
 
