@@ -28,15 +28,15 @@ export function Layout() {
           <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a>
         </nav>
       </header>
-      <p className='demo-note'>This is a demo. The groups, editors and revisions are invented; the baseline text is real Wikipedia.</p>
+      <p className='demo-note'>The baseline comes from Wikipedia. The editorial groups and their histories are examples. Readers can sign and share their own edits.</p>
       <main id='content' className='content'>
         <Outlet />
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. This demo runs in your browser and publishes nothing. Article text comes from English
-          Wikipedia and is available under <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the edits by demo groups are under the same
-          license.
+          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. Shared edits travel in the link and are verified in your browser. Article text comes
+          from English Wikipedia and is available under <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the edits by demo groups are under the
+          same license.
         </p>
         <p>
           <a href={repo}>Source and design notes</a>

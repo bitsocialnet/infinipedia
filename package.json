@@ -10,6 +10,7 @@
     "start": "node scripts/start-dev.ts",
     "build": "corepack yarn type-check && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "lint": "oxlint --deny-warnings src scripts vite.config.ts",
     "format": "oxfmt src scripts",
@@ -32,6 +33,7 @@
     "element-source": "0.0.5",
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",
+    "playwright": "1.65.2",
     "portless": "0.11.1",
     "typescript": "7.0.2",
     "vite": "8.3.5"

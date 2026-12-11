@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useState, type CSSProperties } from 'react';
 import { groups, type GroupId } from '../data/groups';
 import { compareBlocks } from '../lib/align';
-import type { Article, Proposal, Revision, Version } from '../lib/article';
+import { pathForTitle, type Article, type Proposal, type Revision, type Version } from '../lib/article';
 import { parseBlocks } from '../lib/blocks';
 import { shortCid } from '../lib/cid';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
@@ -58,7 +59,7 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
           </>
         ) : (
           <>
-            Written by <span className='author'>{revision.author}</span> on {formatDate(revision.createdAt)}, signed with the author’s key.
+            Written by <span className='author'>{revision.author}</span> on {formatDate(revision.createdAt)}. Demo revision.
           </>
         )}
       </p>
@@ -75,7 +76,7 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
   );
 }
 
-function ProposalEntry({ proposal, parentBody }: { proposal: Proposal; parentBody: string }) {
+function ProposalEntry({ proposal, parentBody, title }: { proposal: Proposal; parentBody: string; title: string }) {
   const [open, setOpen] = useState(false);
   return (
     <li className='history-entry'>
@@ -85,13 +86,15 @@ function ProposalEntry({ proposal, parentBody }: { proposal: Proposal; parentBod
       </p>
       <p className='history-meta'>
         Proposed by <span className='author'>{proposal.author}</span> on {formatDate(proposal.createdAt)}.
-        {proposal.status === 'rejected' && ' A rejected proposal is still a signed revision: another group can adopt it, or its author can start a group around it.'}
       </p>
       <Cid cid={proposal.cid} />
       <button type='button' className='text-button' aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide changes' : 'Show proposed changes'}
       </button>
       {open && <Changes before={parentBody} after={proposal.body} group={proposal.group} />}
+      <Link className='fork-action' to={`/wiki/${pathForTitle(title)}/fork/${proposal.cid}`}>
+        Start my version from this edit
+      </Link>
     </li>
   );
 }
@@ -134,7 +137,7 @@ export function HistoryView({ article, version, group }: { article: Article; ver
           ) : (
             <ol className='history-list'>
               {proposals.map((proposal) => (
-                <ProposalEntry key={proposal.cid} proposal={proposal} parentBody={bodies.get(proposal.parentCid) ?? ''} />
+                <ProposalEntry key={proposal.cid} proposal={proposal} title={article.title} parentBody={bodies.get(proposal.parentCid) ?? ''} />
               ))}
             </ol>
           )}
