@@ -61,7 +61,9 @@ async function restoreSaved() {
     const text = localStorage.getItem(savedKey);
     if (text && text.length <= maxEditionBytes) {
       const saved = await verifyEdition(JSON.parse(text), identity.publicKey);
-      if (!snapshot.edition || saved.entries.length > snapshot.edition.entries.length) accept(saved, 'saved');
+      const current = snapshot.edition;
+      if (!current || (saved.entries.length > current.entries.length && extendsEdition(saved, current))) set('saved', saved);
+      return saved;
     }
   } catch {
     /* Corrupt storage and older editions cannot replace a verified issue. */
@@ -85,12 +87,23 @@ async function update() {
   set('checking');
   try {
     const remote = await fetchEdition(remoteUrl);
-    await restoreSaved();
-    accept(remote, 'current');
-    try {
-      localStorage.setItem(savedKey, JSON.stringify(remote.document));
-    } catch {
-      /* Keep this visit's verified edition. */
+    const acceptRemote = async () => {
+      const saved = await restoreSaved();
+      if (saved && !extendsEdition(remote, saved)) throw new Error('Index does not extend the saved issue.');
+      accept(remote, 'current');
+    };
+    // Verification yields. Hold the origin-wide lock from the cache read through the write.
+    if (navigator.locks) {
+      await navigator.locks.request(savedKey, async () => {
+        await acceptRemote();
+        try {
+          localStorage.setItem(savedKey, JSON.stringify(remote.document));
+        } catch {
+          /* Keep this visit's verified edition. */
+        }
+      });
+    } else {
+      await acceptRemote();
     }
   } catch {
     set('unavailable');

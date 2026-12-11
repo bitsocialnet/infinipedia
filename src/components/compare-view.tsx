@@ -90,6 +90,7 @@ export function CompareView({ article, group }: { article: Article; group: Group
             {changed.length === 1 ? 'They differ in one place' : `They differ in ${changed.length} places`}: {totals.removed} words only in the first, {totals.added} only
             in the second. <del>Struck text</del> is only in {versionLabel(left, groupName)}; <ins>marked text</ins> is only in {versionLabel(right, groupName)}.
           </p>
+          {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
           <div className='compare-body'>
             {rows.map((row, index) => {
               if (row.type === 'same') {
@@ -107,11 +108,6 @@ export function CompareView({ article, group }: { article: Article; group: Group
                   {Array.from({ length }, (_, offset) => (
                     <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
                   ))}
-                  {[left, right].map(
-                    (side) =>
-                      side.history[0].sources &&
-                      (row.left.includes(side.blocks[0]) || row.right.includes(side.blocks[0])) && <EditionSources key={side.cid} sources={side.history[0].sources} />,
-                  )}
                   {article.title === 'Pluto' &&
                     (left.groups.includes('geoscience') || right.groups.includes('geoscience')) &&
                     (row.left.includes(left.blocks[0]) || row.right.includes(right.blocks[0])) && <PlutoSources />}

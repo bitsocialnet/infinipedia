@@ -1361,6 +1361,10 @@ ins {
 .edition-sources ul {
   margin: 0.25rem 0 0;
 }
+.edition-sources li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .edition-status {
   margin-block: 0.8rem;
   font-size: 0.875rem;
