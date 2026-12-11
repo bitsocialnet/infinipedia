@@ -4,7 +4,7 @@ import { pathForTitle, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
 
-const writerNote = { import: 'Imported from Wikipedia', people: 'Written by people', ai: 'AI-written, human-reviewed' } as const;
+const writerNote = { edition: 'Verified group edition', import: 'Imported from Wikipedia', people: 'Written by people', ai: 'AI-written, human-reviewed' } as const;
 
 function followNote(version: Version, follows: GroupId[]) {
   if (version.groups[0] === 'baseline') return 'Everyone falls back to it.';

@@ -1,12 +1,22 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
+import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
+import { useFollows } from '../lib/follows';
 import { SearchBox } from './search-box';
 
 const repo = 'https://github.com/bitsocialnet/infinipedia';
 
 export function Layout() {
   const { pathname } = useLocation();
+  const followingDesk = useFollows().includes('planetary');
+  useEffect(() => {
+    void initializeEdition();
+    if (followingDesk) return watchEditionUpdates();
+  }, [followingDesk]);
+  useEffect(() => {
+    if (followingDesk) void refreshEdition();
+  }, [followingDesk, pathname]);
   const onHome = pathname === '/';
 
   useEffect(() => {
@@ -28,15 +38,15 @@ export function Layout() {
           <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a>
         </nav>
       </header>
-      <p className='demo-note'>The baseline comes from Wikipedia. The editorial groups and their histories are examples. Readers can sign and share their own edits.</p>
+      <p className='demo-note'>The baseline comes from Wikipedia. Planetary Desk signs its editions. The other editorial groups are examples.</p>
       <main id='content' className='content'>
         <Outlet />
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. Shared edits travel in the link and are verified in your browser. Article text comes
-          from English Wikipedia and is available under <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the edits by demo groups are under the
-          same license.
+          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. Planetary Desk updates travel over IPNS. Individual forks travel in share links. Your
+          browser verifies both. Article text comes from English Wikipedia and is available under{' '}
+          <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the editorial revisions are under the same license.
         </p>
         <p>
           <a href={repo}>Source and design notes</a>

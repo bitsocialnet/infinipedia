@@ -47,7 +47,7 @@ export function useFollows() {
 }
 
 export function toggleFollow(group: GroupId) {
-  write(snapshot.includes(group) ? snapshot.filter((id) => id !== group) : [...snapshot, group]);
+  write(snapshot.includes(group) ? snapshot.filter((id) => id !== group) : group === 'planetary' ? [group, ...snapshot] : [...snapshot, group]);
 }
 
 export function moveFollow(group: GroupId, direction: -1 | 1) {

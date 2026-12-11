@@ -1,20 +1,28 @@
-// The editorial groups in this demo are invented. In Infinipedia each would be a Bitsocial community
+// Planetary Desk publishes signed editions. The other editorial groups are examples. In Infinipedia each would be a Bitsocial community
 // with its own key, moderators and anti-spam challenges.
 
-export type GroupId = 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian';
+export type GroupId = 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian' | 'planetary';
 
 export type Group = {
   id: GroupId;
   name: string;
   // Who writes: people, or an AI writer whose changes people review. AI-run groups declare it.
-  writer: 'import' | 'people' | 'ai';
+  writer: 'import' | 'people' | 'ai' | 'edition';
   description: string;
-  editors: number;
+  editors?: number;
   // Used everywhere this group's version appears, so a version is recognisable at a glance.
   pigment: string;
 };
 
 export const groups: Record<GroupId, Group> = {
+  planetary: {
+    id: 'planetary',
+    name: 'Planetary Desk',
+    writer: 'edition',
+    description:
+      'We put two definitions of a planet side by side. Each lead gives the IAU classification, explains the geophysical reading and cites the sources for both.',
+    pigment: '#315d91',
+  },
   baseline: {
     id: 'baseline',
     name: 'Wikipedia baseline',

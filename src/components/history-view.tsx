@@ -1,3 +1,4 @@
+import { EditionSources } from './edition-sources';
 import { Link } from 'react-router-dom';
 import { useState, type CSSProperties } from 'react';
 import { groups, type GroupId } from '../data/groups';
@@ -57,12 +58,17 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
             Imported by the baseline import job from <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>the Wikipedia revision</a> of{' '}
             {formatDate(revision.createdAt)}.
           </>
+        ) : revision.sources ? (
+          <>
+            Published by {revision.author} on {formatDate(revision.createdAt)}. Verified in the group’s signed index.
+          </>
         ) : (
           <>
             Written by <span className='author'>{revision.author}</span> on {formatDate(revision.createdAt)}. Demo revision.
           </>
         )}
       </p>
+      {revision.sources && <EditionSources sources={revision.sources} />}
       <Cid cid={revision.cid} />
       {parent && (
         <>
@@ -111,6 +117,8 @@ export function HistoryView({ article, version, group }: { article: Article; ver
         <p>
           {group === 'baseline' ? (
             <>The baseline has one revision per import. Groups that change this article build their revisions on top of it.</>
+          ) : group === 'planetary' ? (
+            <>Planetary Desk’s signed index selects this revision. Each change below names its parent, back to the Wikipedia excerpt.</>
           ) : (
             <>
               {groups[group].name} made this revision current on {formatDate(acceptance.acceptedAt)}; moderator <span className='author'>{acceptance.acceptedBy}</span>{' '}
@@ -129,7 +137,7 @@ export function HistoryView({ article, version, group }: { article: Article; ver
         ))}
       </ol>
 
-      {group !== 'baseline' && (
+      {group !== 'baseline' && group !== 'planetary' && (
         <>
           <h2 className='history-heading'>Edit proposals</h2>
           {proposals.length === 0 ? (

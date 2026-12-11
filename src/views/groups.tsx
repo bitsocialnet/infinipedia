@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { EditionStatus } from '../components/planetary-desk';
+import { planetaryTitles } from '../data/planetary-baselines';
 import { curatedArticles } from '../data/articles';
 import { editorialGroupIds, groups, type Group, type GroupId } from '../data/groups';
 import { pathForTitle } from '../lib/article';
@@ -12,13 +14,14 @@ const titlesBy = (id: GroupId) =>
     .map(([title]) => title);
 
 function writerLine(group: Group) {
+  if (group.writer === 'edition') return 'Signed editorial group · AI-assisted first issue';
   if (group.writer === 'ai') return `AI writer, ${group.editors} human reviewers`;
   if (group.writer === 'import') return 'Imported from the Wikipedia dump';
   return `${group.editors} editors`;
 }
 
 function GroupCard({ group, children }: { group: Group; children?: ReactNode }) {
-  const titles = titlesBy(group.id);
+  const titles = group.id === 'planetary' ? planetaryTitles : titlesBy(group.id);
   return (
     <li className='group-card' style={{ '--pigment': group.pigment } as CSSProperties}>
       <Stripes ids={[group.id]} />
@@ -26,6 +29,7 @@ function GroupCard({ group, children }: { group: Group; children?: ReactNode }) 
         <h3>{group.name}</h3>
         <p className='group-writer'>{writerLine(group)}</p>
         <p>{group.description}</p>
+        {group.id === 'planetary' && <EditionStatus />}
         {titles.length > 0 && (
           <p className='group-titles'>
             Publishes its own version of{' '}

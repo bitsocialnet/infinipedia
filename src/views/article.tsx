@@ -1,11 +1,14 @@
-import { Suspense, use } from 'react';
+import { Suspense, use, useMemo } from 'react';
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { CompareView } from '../components/compare-view';
 import { HistoryView } from '../components/history-view';
 import { ReadView } from '../components/read-view';
 import { VersionRail } from '../components/version-rail';
+import { planetaryTitles } from '../data/planetary-baselines';
 import { groups, type GroupId } from '../data/groups';
 import { loadArticle, pathForTitle, titleFromPath, versionFor, type Article } from '../lib/article';
+import { useEdition } from '../lib/edition-store';
+import { withEdition } from '../lib/edition-version';
 import { useFollows } from '../lib/follows';
 
 export type Mode = 'read' | 'compare' | 'history';
@@ -54,10 +57,29 @@ export function defaultGroup(article: Article, follows: GroupId[]): GroupId {
   return follows.find((group) => versionFor(article, group)) ?? 'baseline';
 }
 
-function ArticleView({ article, mode }: { article: Article; mode: Mode }) {
+function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) {
+  const { edition, status } = useEdition();
+  const article = useMemo(() => withEdition(base, edition), [base, edition]);
   const follows = useFollows();
   const [params] = useSearchParams();
   const requested = params.get('v') as GroupId | null;
+  const preferred = requested ?? follows.find((id) => id === 'planetary' || versionFor(article, id));
+  if (preferred === 'planetary' && planetaryTitles.includes(article.title) && !edition && status === 'loading') {
+    return (
+      <p className='status' role='status'>
+        Verifying the Planetary Desk edition…
+      </p>
+    );
+  }
+  if (requested === 'planetary' && !versionFor(article, 'planetary')) {
+    return (
+      <section className='status'>
+        <h1>Planetary Desk version unavailable</h1>
+        <p>A verified edition for {article.title} is unavailable in this browser.</p>
+        <Link to={`/wiki/${pathForTitle(article.title)}?v=baseline`}>Read the Wikipedia baseline</Link> · <Link to='/groups'>Check the publisher</Link>
+      </section>
+    );
+  }
   const group = requested && requested in groups && versionFor(article, requested) ? requested : defaultGroup(article, follows);
   const version = versionFor(article, group)!;
   const path = `/wiki/${pathForTitle(article.title)}`;

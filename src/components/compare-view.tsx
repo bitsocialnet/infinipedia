@@ -4,6 +4,7 @@ import { groups, type GroupId } from '../data/groups';
 import { compareBlocks, countWords, wordDiff } from '../lib/align';
 import { versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
+import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
 
@@ -89,6 +90,7 @@ export function CompareView({ article, group }: { article: Article; group: Group
             {changed.length === 1 ? 'They differ in one place' : `They differ in ${changed.length} places`}: {totals.removed} words only in the first, {totals.added} only
             in the second. <del>Struck text</del> is only in {versionLabel(left, groupName)}; <ins>marked text</ins> is only in {versionLabel(right, groupName)}.
           </p>
+          {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
           <div className='compare-body'>
             {rows.map((row, index) => {
               if (row.type === 'same') {
