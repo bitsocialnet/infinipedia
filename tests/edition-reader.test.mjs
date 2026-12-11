@@ -65,7 +65,13 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   const ceres = seed.index.revisions.find((edit) => edit.title === 'Ceres (dwarf planet)');
   const lead = 'Ceres is a dwarf planet in the main asteroid belt. Its gravity gives it a nearly round shape.';
   const draft = join(dir, 'changes.json');
-  await writeFile(draft, JSON.stringify([{ ...ceres, parent: await cidOf(ceres), lead, summary: 'Clarify the shape criterion.' }]));
+  await writeFile(
+    draft,
+    JSON.stringify([
+      { ...ceres, parent: await cidOf(ceres), lead: 'Ceres is a dwarf planet in the main asteroid belt.', summary: 'Specify the location of Ceres.' },
+      { title: ceres.title, sources: ceres.sources, lead, summary: 'Clarify the shape criterion.' },
+    ]),
+  );
   const command = [resolve('scripts/planetary-edit.mjs'), keyFile, file, draft];
   execFileSync(process.execPath, command, { cwd: dir });
   const accepted = await readFile(file, 'utf8');
@@ -79,7 +85,7 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   assert.match(await page.locator('.compare-change').first().innerText(), /main asteroid belt/);
   await page.getByRole('link', { name: 'History', exact: true }).click();
   await page.getByText('Clarify the shape criterion.', { exact: false }).waitFor();
-  assert.equal(await page.getByText(/Verified in the group’s signed index/).count(), 2);
+  assert.equal(await page.getByText(/Verified in the group’s signed index/).count(), 3);
 
   const forged = JSON.parse(accepted);
   forged.index.revisions.at(-1).lead = 'A modified unsigned paragraph.';

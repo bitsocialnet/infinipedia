@@ -8,7 +8,7 @@ The group uses one Ed25519 signing key. The client pins its public key and IPNS 
 
 Start with the latest signed `edition.json` from the publisher. The initial issue is also distributed as `public/editions/planetary-desk.json`. Save working copies of the index and your private key outside the frontend checkout. Keep a private backup of the key.
 
-On the article’s **History** tab, choose Planetary Desk and copy the current revision CID. Put your edit in `changes.json`. The full lead replaces the previous lead. The rest of the pinned Wikipedia excerpt carries over.
+On the article’s **History** tab, choose Planetary Desk and copy the current revision CID. Put your edits in `changes.json` in publication order. Include the current parent CID on the first edit to each article. For another edit to that article in the same batch, omit `parent` to build on the preceding edit. The full lead replaces the previous lead. The rest of the pinned Wikipedia excerpt carries over.
 
 ```json
 [

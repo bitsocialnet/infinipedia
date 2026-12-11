@@ -27,14 +27,17 @@ async function edit(keyFile, indexFile, draftFile) {
       revisions = [...verified.document.index.revisions];
       for (const entry of verified.entries) heads.set(entry.title, entry.cid);
     }
+    const editedTitles = new Set();
     for (const { title, lead, summary, sources, parent } of drafts) {
       const draft = { title, lead, summary, sources };
       validateEdit(draft);
       const head = heads.get(title);
-      if ((previous !== undefined || parent !== undefined) && parent !== head) throw new Error('Provide the current parent CID for ' + title);
+      const needsParent = previous !== undefined && !editedTitles.has(title);
+      if ((needsParent || parent !== undefined) && parent !== head) throw new Error('Provide the current parent CID for ' + title);
       const record = { ...draft, parent: head, createdAt: new Date().toISOString() };
       heads.set(title, await cidOf(record));
       revisions.push(record);
+      editedTitles.add(title);
     }
     const index = { format: 'infinipedia-planetary-v1', revisions };
     const signature = sign(null, Buffer.from(canonicalJson(index)), key).toString('base64url');
