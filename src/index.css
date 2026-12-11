@@ -738,6 +738,9 @@ ins {
 
 .compare-pick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 0.35rem;
 }
 
@@ -762,7 +765,10 @@ ins {
 }
 
 .compare-select select {
-  min-width: 16rem;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
   border: 0;
   background: none;
   font-size: 0.9375rem;
@@ -1162,4 +1168,158 @@ ins {
     grid-column: 2;
     flex-flow: row wrap;
   }
+}
+
+.hero-versions figcaption,
+.fork-action {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.fork-action {
+  display: inline-block;
+  margin-top: 0.8rem;
+}
+
+.source-note {
+  margin: 1rem 0 1.5rem;
+  padding: 0.85rem 1rem 1rem;
+  border-block: 1px solid var(--rule-strong);
+  background: var(--paper-sunk);
+  color: var(--ink-2);
+  font: 0.9375rem/1.5 var(--sans);
+}
+
+.source-note h3,
+.compare-body .source-note h3 {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+  font: 500 1.5rem/1.2 var(--serif);
+}
+
+.source-note dl {
+  margin: 0;
+}
+.source-note dt {
+  font-weight: 700;
+}
+.source-note dd {
+  margin: 0 0 0.75rem;
+}
+
+.fork-page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.fork-page h1 {
+  margin: 0.7rem 0 0;
+  font: 500 clamp(2rem, 5vw, 3.25rem)/1.08 var(--serif);
+}
+
+.fork-page h2 {
+  margin: 0 0 0.5rem;
+  font: 500 1.5rem/1.2 var(--serif);
+}
+
+.fork-back,
+.fork-source,
+.fork-detail,
+.fork-origin,
+.fork-byline {
+  font-size: 0.9375rem;
+}
+.fork-byline {
+  margin: 0.5rem 0;
+}
+.fork-origin {
+  margin: 0.7rem 0 1.5rem;
+  color: var(--ink-2);
+}
+.fork-form,
+.fork-share {
+  display: grid;
+  gap: 0.45rem;
+}
+.fork-form label,
+.fork-share label {
+  font-weight: 700;
+}
+.fork-form label:not(:first-child) {
+  margin-top: 0.75rem;
+}
+.fork-form p,
+.fork-detail p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.fork-form p[role='alert'] {
+  color: #82263a;
+}
+.fork-form textarea,
+.fork-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+}
+.fork-form textarea {
+  font: 1.1875rem/1.5 var(--serif);
+  resize: vertical;
+}
+.fork-primary {
+  justify-self: start;
+  margin-top: 0.75rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 5px;
+  background: var(--lapis);
+  color: var(--paper);
+  font-weight: 700;
+  cursor: pointer;
+}
+.fork-primary:hover {
+  background: var(--lapis-deep);
+}
+.fork-primary:disabled {
+  opacity: 0.65;
+}
+.fork-wording {
+  margin: 1.75rem 0 0.6rem;
+  font: 1.375rem/1.55 var(--serif);
+}
+.fork-source {
+  margin: 0 0 1.25rem;
+}
+.fork-detail {
+  padding: 0.7rem 0;
+  border-block-start: 1px solid var(--rule);
+}
+.fork-detail summary {
+  cursor: pointer;
+  color: var(--lapis);
+  font-weight: 600;
+}
+.fork-detail[open] summary {
+  margin-bottom: 0.6rem;
+}
+.fork-detail code {
+  font-size: 0.8125rem;
+}
+.fork-changes {
+  margin: 1.5rem 0;
+}
+.fork-share {
+  margin-top: 1.5rem;
+}
+.fork-share input {
+  width: 0;
+}
+.fork-share span {
+  font-size: 0.875rem;
 }

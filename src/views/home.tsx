@@ -48,6 +48,9 @@ export function HomePage() {
               {groups.geoscience.name}
             </footer>
           </blockquote>
+          <figcaption>
+            <Link to='/wiki/Pluto/compare?a=baseline&b=geoscience'>Why do they disagree?</Link>
+          </figcaption>
         </figure>
         <p className='hero-lede'>
           An encyclopedia where editorial groups each publish their own version of the articles they disagree about. You choose whose versions you read, and you can

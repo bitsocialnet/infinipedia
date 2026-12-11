@@ -10,6 +10,7 @@
     "start": "node scripts/start-dev.ts",
     "build": "corepack yarn type-check && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/fork.test.mjs",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "lint": "oxlint --deny-warnings src scripts vite.config.ts",
     "format": "oxfmt src scripts",

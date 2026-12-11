@@ -4,6 +4,7 @@ import { groups, type GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
+import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
 
 const groupName = (id: GroupId) => groups[id].name;
@@ -123,6 +124,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                         </section>
                       );
                     })}
+                    {article.title === 'Pluto' && index === 0 && <PlutoSources />}
                   </div>
                 )}
               </div>

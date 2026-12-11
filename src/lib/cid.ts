@@ -20,7 +20,7 @@ function base32(bytes: Uint8Array) {
 }
 
 // Stable key order, so the same record always serializes, and hashes, the same way.
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>)
