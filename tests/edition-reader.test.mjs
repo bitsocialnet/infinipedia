@@ -53,6 +53,8 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // Offline retention and concurrent updates must also work in readers without Web Locks.
+  await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const origin = server.resolvedUrls.local[0];
@@ -106,41 +108,31 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     await page.route(publisherUrl, (route) => route.fulfill({ json: middle, headers: { 'Access-Control-Allow-Origin': '*' } }));
     subtest.after(() => page.unroute(publisherUrl));
 
-    // Another tab is committing the newest issue while this reader receives the intermediate one.
-    const peer = await context.newPage();
-    subtest.after(() => peer.close());
-    await peer.goto(origin + 'editions/planetary-desk.json');
-    const storageKey = 'infinipedia:planetary-desk:' + key.publicKey.export({ format: 'jwk' }).x;
-    await peer.evaluate((storageKey) => {
-      void navigator.locks.request(
-        storageKey,
-        () =>
-          new Promise((release) => {
-            window.finishSave = (json) => {
-              localStorage.setItem(storageKey, json);
-              release();
-            };
-          }),
-      );
-    }, storageKey);
-    await peer.waitForFunction(() => typeof window.finishSave === 'function');
-    await page.getByRole('button', { name: 'Check for updates' }).click();
-    const whileLocked = await peer.evaluate(
-      async ({ storageKey, signature }) => {
-        const deadline = performance.now() + 5000;
-        while (performance.now() < deadline) {
-          const saved = JSON.parse(localStorage.getItem(storageKey)).signature;
-          if (saved === signature || (await navigator.locks.query()).pending.some((lock) => lock.name === storageKey)) return saved;
-          await new Promise((resolve) => setTimeout(resolve, 10));
+    // Pause after this tab has read the earlier cache, then let another reader commit the newest issue.
+    await page.evaluate((cachedIndex) => {
+      const verify = crypto.subtle.verify.bind(crypto.subtle);
+      crypto.subtle.verify = async (...args) => {
+        if (new TextDecoder().decode(args[3]) === cachedIndex) {
+          crypto.subtle.verify = verify;
+          await new Promise((resume) => {
+            window.resumeVerification = resume;
+          });
         }
-        throw new Error('Reader did not reach the shared cache.');
-      },
-      { storageKey, signature: middle.signature },
-    );
-    await peer.evaluate((json) => window.finishSave(json), accepted);
-    assert.equal(whileLocked, seed.signature, 'a refresh must wait for the other tab to commit');
-    await page.getByText(/Showing the last verified edition\./).waitFor();
-    assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).signature, storageKey), latest.signature);
+        return verify(...args);
+      };
+      window.addEventListener('storage', (event) => event.stopImmediatePropagation(), { capture: true, once: true });
+    }, canonicalJson(seed.index));
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await page.waitForFunction(() => typeof window.resumeVerification === 'function');
+    const peer = await context.newPage();
+    try {
+      await peer.goto(origin + '#/groups');
+      await peer.getByText(/Up to date with the publisher\. Latest edit: Clarify the shape criterion\./).waitFor();
+    } finally {
+      await peer.close();
+      await page.evaluate(() => window.resumeVerification());
+    }
+    await page.getByText(/Showing the last verified edition\. Latest edit: Clarify the shape criterion\./).waitFor();
   });
 
   const home = page.getByRole('link', { name: 'Infinipedia home' });

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import identity from '../data/planetary-identity.json';
 import { extendsEdition, maxEditionBytes, verifyEdition, type SignedEdition, type VerifiedEdition } from './edition';
+import { accessEditionCache } from './edition-cache';
 
 const savedKey = 'infinipedia:planetary-desk:' + identity.publicKey;
+const changedKey = savedKey + ':changed';
 const remoteUrl = import.meta.env.VITE_PLANETARY_EDITION_URL || `https://${identity.ipns}.ipns.dweb.link/`;
 const seedUrl = new URL('./editions/planetary-desk.json', document.baseURI).href;
 
@@ -50,15 +52,18 @@ async function fetchEdition(url: string) {
   return verifyEdition(doc, identity.publicKey);
 }
 
+function requireExtension(next: VerifiedEdition, previous?: VerifiedEdition | null) {
+  if (previous && !extendsEdition(next, previous)) throw new Error('Index does not extend the last verified issue.');
+}
+
 function accept(next: VerifiedEdition, status: Status) {
   const previous = snapshot.edition;
-  if (previous && !extendsEdition(next, previous)) throw new Error('Index does not extend the last verified issue.');
+  requireExtension(next, previous);
   set(status, previous?.document.signature === next.document.signature ? previous : next);
 }
 
-async function restoreSaved() {
+async function restoreSaved(text: string | null | undefined) {
   try {
-    const text = localStorage.getItem(savedKey);
     if (text && text.length <= maxEditionBytes) {
       const saved = await verifyEdition(JSON.parse(text), identity.publicKey);
       const current = snapshot.edition;
@@ -70,6 +75,14 @@ async function restoreSaved() {
   }
 }
 
+async function restoreCache() {
+  try {
+    await restoreSaved(await accessEditionCache(savedKey));
+  } catch {
+    /* Persistent storage can be unavailable in this context. */
+  }
+}
+
 export function initializeEdition() {
   initial ??= (async () => {
     try {
@@ -77,7 +90,12 @@ export function initializeEdition() {
     } catch {
       set('unavailable');
     }
-    await restoreSaved();
+    try {
+      await restoreSaved(localStorage.getItem(savedKey));
+    } catch {
+      /* The original localStorage cache is optional. */
+    }
+    await restoreCache();
   })();
   return initial;
 }
@@ -87,24 +105,34 @@ async function update() {
   set('checking');
   try {
     const remote = await fetchEdition(remoteUrl);
-    const acceptRemote = async () => {
-      const saved = await restoreSaved();
-      if (saved && !extendsEdition(remote, saved)) throw new Error('Index does not extend the saved issue.');
+    const value = JSON.stringify(remote.document);
+    let stored: string | undefined;
+    try {
+      stored = await accessEditionCache(savedKey);
+    } catch {
       accept(remote, 'current');
-    };
-    // Verification yields. Hold the origin-wide lock from the cache read through the write.
-    if (navigator.locks) {
-      await navigator.locks.request(savedKey, async () => {
-        await acceptRemote();
-        try {
-          localStorage.setItem(savedKey, JSON.stringify(remote.document));
-        } catch {
-          /* Keep this visit's verified edition. */
-        }
-      });
-    } else {
-      await acceptRemote();
+      return;
     }
+    while (stored !== value) {
+      requireExtension(remote, await restoreSaved(stored));
+      requireExtension(remote, snapshot.edition);
+      let observed: string | undefined;
+      try {
+        observed = await accessEditionCache(savedKey, { expected: stored, value });
+      } catch {
+        break; // Retain the verified issue in memory if storage is full or unavailable.
+      }
+      if (observed === stored) {
+        try {
+          localStorage.setItem(changedKey, remote.document.signature);
+        } catch {
+          /* Other tabs can also restore the committed issue on their next refresh. */
+        }
+        break;
+      }
+      stored = observed;
+    }
+    accept(remote, 'current');
   } catch {
     set('unavailable');
   }
@@ -131,7 +159,8 @@ export function watchEditionUpdates() {
     if (!document.hidden) void refreshEdition();
   };
   const storage = (event: StorageEvent) => {
-    if (event.key === savedKey) void restoreSaved();
+    if (event.key === changedKey) void restoreCache();
+    if (event.key === savedKey) void restoreSaved(event.newValue);
   };
   window.addEventListener('online', refresh);
   window.addEventListener('focus', refresh);
