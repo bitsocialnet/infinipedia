@@ -23,6 +23,8 @@ Editorial groups each maintain their own version of the encyclopedia, and reader
 > [!NOTE]
 > **Idea stage.** This repository reserves the name and collects the design. The only code is a demo client, live at [infinipedia.net](https://infinipedia.net), that runs in the browser with example groups over real Wikipedia text (`corepack yarn install && corepack yarn start`). You can fork a sample proposal, cite a source, and send a signed edit in a link. The recipient verifies it against the bundled proposal. The demo does not publish to the Bitsocial network. It fits [Phase 5 of the Bitsocial master plan](https://bitsocial.net/#master-plan-phase-5), the long tail of Bitsocial clients, and depends on earlier phases: public RPCs, `.bso` names, an indexer and, for voting and payments, Bitsocial Chain.
 
+To run the demo tests, install the test browser once with `corepack yarn playwright install chromium --only-shell`, then run `corepack yarn test`.
+
 ## The thesis
 
 Wikipedia's text is already impossible to delete. It is licensed CC BY-SA 4.0, published as public dumps, copied offline by Kiwix and has been mirrored on IPFS. What is centralized is the editorial process: one community of editors and admins settles contested articles, decides which sources count as reliable and publishes one version of each title.
