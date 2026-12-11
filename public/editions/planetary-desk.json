@@ -1,0 +1,71 @@
+{
+  "index": {
+    "format": "infinipedia-planetary-v1",
+    "revisions": [
+      {
+        "title": "Pluto",
+        "lead": "Pluto is an icy world in the Kuiper belt. Its gravity draws it into a nearly round shape. Under the geophysical definition proposed by Runyon and colleagues, that makes Pluto a planet. The International Astronomical Union classifies it as a dwarf planet because it has not cleared its orbital neighbourhood.",
+        "summary": "Explain why orbit and shape give Pluto different classifications.",
+        "sources": [
+          {
+            "label": "NASA on Pluto",
+            "url": "https://science.nasa.gov/dwarf-planets/pluto/"
+          },
+          {
+            "label": "IAU classification (2006)",
+            "url": "https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx"
+          },
+          {
+            "label": "Runyon et al., A Geophysical Planet Definition (2017)",
+            "url": "https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf"
+          }
+        ],
+        "parent": "bafkreifmoornch7vslngvbnoaywvczumjbd6l5d3txmevxpd5brw7bo2oy",
+        "createdAt": "2026-12-11T13:33:48.955Z"
+      },
+      {
+        "title": "Ceres (dwarf planet)",
+        "lead": "Ceres is the largest body in the asteroid belt between Mars and Jupiter. Its nearly round shape sets it apart from most of its neighbours. The IAU classifies Ceres as a dwarf planet. Under the proposed geophysical definition, it is also a planet.",
+        "summary": "Apply the same two definitions to the largest body in the asteroid belt.",
+        "sources": [
+          {
+            "label": "NASA on Ceres",
+            "url": "https://science.nasa.gov/dwarf-planets/ceres/"
+          },
+          {
+            "label": "IAU classification (2006)",
+            "url": "https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx"
+          },
+          {
+            "label": "Runyon et al., A Geophysical Planet Definition (2017)",
+            "url": "https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf"
+          }
+        ],
+        "parent": "bafkreial4444xrqr35xznx3ewvsncnzexskgb6i5aslsjoqvnaabvsrxbq",
+        "createdAt": "2026-12-11T13:33:48.956Z"
+      },
+      {
+        "title": "Eris (dwarf planet)",
+        "lead": "Eris is a distant, nearly round world beyond Neptune. Under the proposed geophysical definition, Eris is a planet regardless of where it orbits. The IAU classifies it as a dwarf planet. Its moon Dysnomia gives astronomers a way to measure Eris’s mass.",
+        "summary": "Distinguish the classification of Eris from what its moon tells us about it.",
+        "sources": [
+          {
+            "label": "NASA on Eris",
+            "url": "https://science.nasa.gov/dwarf-planets/eris/"
+          },
+          {
+            "label": "IAU classification (2006)",
+            "url": "https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx"
+          },
+          {
+            "label": "Runyon et al., A Geophysical Planet Definition (2017)",
+            "url": "https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf"
+          }
+        ],
+        "parent": "bafkreiahbkoduzdjniast7alrimdumfmmworhnkrhrs3yqclevbgmxwm2m",
+        "createdAt": "2026-12-11T13:33:48.956Z"
+      }
+    ]
+  },
+  "signature": "FQcY_hBj9WZ9K-1VSE3MIaNEyHRm15AsTMfmppqit_6S4DbgazNJoPtSATntj9KLsZZqKsTPlCW6FpQlWDTJCg"
+}

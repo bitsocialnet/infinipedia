@@ -1,17 +1,21 @@
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { curatedArticles } from '../data/articles';
+import { planetaryTitles } from '../data/planetary-baselines';
+import { useEdition } from '../lib/edition-store';
 import { pathForTitle } from '../lib/article';
 import { searchTitles } from '../lib/wikipedia';
 
 const curatedTitles = Object.keys(curatedArticles);
 
-export const versionCount = (title: string) => {
+export const versionCount = (title: string, hasEdition: boolean) => {
   const curated = curatedArticles[title];
-  return curated ? new Set(curated.index.map((entry) => entry.revision)).size + 1 : 1;
+  const examples = curated ? new Set(curated.index.map((entry) => entry.revision)).size : 0;
+  return 1 + examples + Number(hasEdition && planetaryTitles.includes(title));
 };
 
 export function SearchBox({ compact = false }: { compact?: boolean }) {
+  const { edition } = useEdition();
   const navigate = useNavigate();
   const listId = useId();
   const [query, setQuery] = useState('');
@@ -104,7 +108,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
       {expanded && (
         <ul id={listId} role='listbox' className='search-options'>
           {options.map((title, index) => {
-            const versions = versionCount(title);
+            const versions = versionCount(title, !!edition);
             return (
               <li
                 key={title}

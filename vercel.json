@@ -44,7 +44,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://en.wikipedia.org"
+          "value": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://en.wikipedia.org https://k51qzi5uqu5dlpby1t8nrlc8xwhg7zozbvnibukvipnlbv4u8xjo2vptmf6yom.ipns.dweb.link"
         }
       ]
     }

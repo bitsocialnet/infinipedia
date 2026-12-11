@@ -3,6 +3,8 @@
 import { curatedArticles, type BaselineSnapshot, type CuratedArticle, type ProposalSpec } from '../data/articles';
 import type { GroupId } from '../data/groups';
 import { applyEdits, parseBlocks, type Block } from './blocks';
+import { baselineRecord } from './baseline-record';
+import type { EditionSource } from './edition';
 import { cidOf } from './cid';
 import { fetchBaseline } from './wikipedia';
 
@@ -15,6 +17,7 @@ export type Revision = {
   createdAt: string;
   // Only on the baseline revision: the Wikipedia revision it was imported from.
   wikipediaRevision?: number;
+  sources?: EditionSource[];
 };
 
 export type Acceptance = { group: GroupId; acceptedBy: string; acceptedAt: string; adoptedFrom?: GroupId };
@@ -47,15 +50,7 @@ const baselineImporter = 'baseline-import';
 const hoursAfter = (iso: string, hours: number) => new Date(Date.parse(iso) + hours * 3_600_000).toISOString();
 
 async function baselineRevision(baseline: BaselineSnapshot): Promise<Revision> {
-  const record = {
-    title: baseline.title,
-    body: baseline.text,
-    parent: null,
-    author: baselineImporter,
-    summary: `Imported from English Wikipedia revision ${baseline.wikipediaRevision}`,
-    createdAt: baseline.wikipediaTimestamp,
-    wikipediaRevision: baseline.wikipediaRevision,
-  };
+  const record = baselineRecord(baseline);
   return { ...record, cid: await cidOf(record), parentCid: null };
 }
 

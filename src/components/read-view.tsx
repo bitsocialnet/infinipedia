@@ -4,6 +4,7 @@ import { groups, type GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
+import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
 
@@ -59,6 +60,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
             {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
           </p>
           <p className='byline-detail'>
+            {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
             {writer === 'ai' && 'Written by an AI model and reviewed by the group’s editors. '}
             {writer === 'import' &&
               (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
@@ -85,6 +87,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
             <div key={index} className={notes ? 'passage passage-glossed' : 'passage'}>
               <div className='passage-text'>
                 <BlockText block={block} />
+                {index === 0 && version.history[0].sources && <EditionSources sources={version.history[0].sources} />}
                 {notes && expanded && (
                   <div id={panelId} className='gloss-panel'>
                     {notes.map(({ versions, note }) => {

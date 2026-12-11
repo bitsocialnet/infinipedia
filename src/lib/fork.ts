@@ -1,3 +1,4 @@
+import { encode, decode } from './base64url.ts';
 import { canonicalJson } from './cid.ts';
 
 export const forkLimits = { author: 60, wording: 2000, source: 400 } as const;
@@ -14,20 +15,6 @@ type SignedRecord = ForkEdit & { format: 'infinipedia-fork-v1'; publicKey: strin
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
-
-function encode(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
-}
-
-function decode(encoded: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error('Invalid link encoding.');
-  const bytes = Uint8Array.from(atob(encoded.replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));
-  if (encode(bytes) !== encoded) throw new Error('Invalid link encoding.');
-  return bytes;
-}
 
 export function validSource(value: string) {
   if (!/^https?:\/\//i.test(value)) return false;

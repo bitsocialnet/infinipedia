@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom';
+import { DeskFeature } from '../components/planetary-desk';
+import { planetaryTitles } from '../data/planetary-baselines';
+import { useEdition } from '../lib/edition-store';
 import { curatedArticles } from '../data/articles';
 import { groups, type GroupId } from '../data/groups';
 import { wordDiff } from '../lib/align';
@@ -15,13 +18,15 @@ const baselineSentence = firstSentence(pluto.baseline.text);
 const geoscienceSentence = firstSentence(applyEdits(pluto.baseline.text, pluto.revisions[0].edits));
 const parts = wordDiff(baselineSentence, geoscienceSentence);
 
-const contested = Object.entries(curatedArticles).map(([title, article]) => ({
-  title,
-  versions: versionCount(title),
-  publishers: ['baseline', ...article.index.map((entry) => entry.group)] as GroupId[],
-}));
-
 export function HomePage() {
+  const { edition } = useEdition();
+  const contested = Object.entries(curatedArticles)
+    .map(([title, article]) => ({
+      title,
+      versions: versionCount(title, !!edition),
+      publishers: ['baseline', ...article.index.map((entry) => entry.group), ...(edition && planetaryTitles.includes(title) ? ['planetary'] : [])] as GroupId[],
+    }))
+    .filter((item) => item.versions > 1);
   return (
     <div className='home'>
       <title>Infinipedia – an encyclopedia nobody owns</title>
@@ -59,6 +64,7 @@ export function HomePage() {
         <SearchBox />
       </section>
 
+      <DeskFeature />
       <section className='home-section' aria-labelledby='contested-heading'>
         <h2 id='contested-heading'>Articles where versions disagree</h2>
         <ul className='contested'>
@@ -75,15 +81,15 @@ export function HomePage() {
           ))}
         </ul>
         <p className='home-note'>
-          Every other title opens the Wikipedia baseline, because no demo group has changed it. Most articles look like that: one version, nothing contested.
+          Every other title opens the Wikipedia baseline, where no group has published an edit. Most articles look like that: one version, nothing contested.
         </p>
       </section>
 
       <section className='home-section home-how' aria-labelledby='how-heading'>
         <h2 id='how-heading'>How versions work</h2>
         <p>
-          Each group is a Bitsocial community. Its moderators decide which revision of each title is current in their version, and publish that choice as a signed index.
-          A group only publishes the articles it changes; for everything else, readers fall back to the Wikipedia baseline.
+          Planetary Desk publishes its choice of article revisions in a signed index under its own IPNS name. Following the group makes its editions your first choice.
+          You can change the order in your group settings. Titles the group has not edited fall through to your next choice or to Wikipedia.
         </p>
         <p>
           Revisions are content-addressed and name their parent, so any version’s history can be checked back to the import. Groups that accept the same revision publish

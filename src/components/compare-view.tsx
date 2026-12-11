@@ -4,6 +4,7 @@ import { groups, type GroupId } from '../data/groups';
 import { compareBlocks, countWords, wordDiff } from '../lib/align';
 import { versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
+import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
 
@@ -106,6 +107,11 @@ export function CompareView({ article, group }: { article: Article; group: Group
                   {Array.from({ length }, (_, offset) => (
                     <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
                   ))}
+                  {[left, right].map(
+                    (side) =>
+                      side.history[0].sources &&
+                      (row.left.includes(side.blocks[0]) || row.right.includes(side.blocks[0])) && <EditionSources key={side.cid} sources={side.history[0].sources} />,
+                  )}
                   {article.title === 'Pluto' &&
                     (left.groups.includes('geoscience') || right.groups.includes('geoscience')) &&
                     (row.left.includes(left.blocks[0]) || row.right.includes(right.blocks[0])) && <PlutoSources />}

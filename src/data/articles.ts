@@ -4,6 +4,7 @@
 
 import plutoBaseline from './baseline/pluto.json';
 import shakespeareBaseline from './baseline/shakespeare-authorship-question.json';
+import { planetaryBaselines } from './planetary-baselines';
 import type { GroupId } from './groups';
 
 export type BaselineSnapshot = {
@@ -174,6 +175,7 @@ const shakespeare: CuratedArticle = {
 };
 
 export const curatedArticles: Record<string, CuratedArticle> = {
+  ...Object.fromEntries(planetaryBaselines.map((baseline) => [baseline.title, { baseline, revisions: [], index: [], proposals: [] }])),
   [pluto.baseline.title]: pluto,
   [shakespeare.baseline.title]: shakespeare,
 };
