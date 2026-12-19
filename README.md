@@ -1,33 +1,49 @@
-<div align="center">
+<h1 align="center">
+  <a href="https://infinipedia.net/">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" srcset="docs/readme/infinipedia.svg#write">
+      <img src="docs/readme/infinipedia.svg" alt="Infinipedia" width="100%">
+    </picture>
+  </a>
+</h1>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="design/logo/infinipedia-mark-on-dark.png" />
-  <img src="design/logo/infinipedia-mark-on-light.png" alt="Infinipedia logo" width="120" />
-</picture>
+<p align="center"><em>An encyclopedia nobody owns. You choose whose version you read.</em></p>
 
-# Infinipedia
+<p align="center">
+  <strong><a href="https://infinipedia.net/">Try the demo</a></strong> ·
+  <a href="https://infinipedia.net/#/wiki/Pluto/compare?a=baseline&amp;b=geoscience">Compare Pluto</a> ·
+  <a href="how-it-could-work.md">How it could work</a> ·
+  <a href="#run-locally">Run locally</a>
+</p>
 
-An idea for an encyclopedia on Bitsocial that nobody owns.
+**Pluto is a ~~dwarf~~ planet.** In the demo, two editorial groups drop one word from Wikipedia’s opening sentence. Read why they changed it, compare the definitions and decide which version you want to see first.
 
-[How it could work](how-it-could-work.md) · [Open questions](open-questions.md) · [Logo](design/logo/README.md)
+[![Infinipedia comparing Pluto’s opening paragraph. The word “dwarf” is crossed out, and the sidebar shows which groups share each version.](docs/readme/pluto-compare.png)](https://infinipedia.net/#/wiki/Pluto/compare?a=baseline&b=geoscience)
 
-</div>
+<sub>Text adapted from <a href="https://en.wikipedia.org/w/index.php?oldid=1387738753">Pluto by Wikipedia contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sub>
 
-Editorial groups each maintain their own version of the encyclopedia, and readers choose whose versions they trust. No foundation, company or AI model decides what the encyclopedia says.
+## Compare versions
 
-- **Plural versions.** Each group publishes its own version of the articles it edits, over a shared Wikipedia baseline.
-- **Signed revisions.** Every revision is signed by its author and names its parent, so history is verifiable.
-- **Forkable.** Anyone can fork any version and start a group of their own.
-- **The reader decides.** On a contested article, the reader sees which versions disagree and where.
+1. [Choose your editors](https://infinipedia.net/#/groups). Rank the groups you trust. For each article, you’ll see the version from the highest-ranked group that covers it. Wikipedia is always the fallback.
+2. [Read Planetary Desk’s edition](https://infinipedia.net/#/wiki/Pluto?v=planetary). It cites both definitions. Follow the group to have your browser check its signed index for updates over IPNS. See the [publisher guide](docs/planetary-desk.md).
+3. [Open Pluto’s history](https://infinipedia.net/#/wiki/Pluto/history?v=geoscience). Find the proposal to restore “dwarf planet” and choose **Start my version from this edit**. Cite a source and share your signed revision in a link. The recipient’s browser verifies it against the original proposal.
 
-> [!NOTE]
-> **Idea stage.** This repository reserves the name and collects the design. The only code is a demo client, live at [infinipedia.net](https://infinipedia.net), that runs in the browser with Planetary Desk and example groups over real Wikipedia text (`corepack yarn install && corepack yarn start`). You can fork a sample proposal, cite a source, and send a signed edit in a link. The recipient verifies it against the bundled proposal. The demo does not publish to the Bitsocial network. It fits [Phase 5 of the Bitsocial master plan](https://bitsocial.net/#master-plan-phase-5), the long tail of Bitsocial clients, and depends on earlier phases: public RPCs, `.bso` names, an indexer and, for voting and payments, Bitsocial Chain.
+**Demo status.** Planetary Desk signs its editions of Pluto, Ceres and Eris. The other groups are examples. Edits you make travel in share links. The demo doesn’t publish them to Bitsocial.
 
-Follow **Planetary Desk** on the homepage to read its sourced edits to Pluto, Ceres and Eris. The browser verifies the group’s signed index and checks its stable IPNS address for later revisions. [Publisher guide](docs/planetary-desk.md)
+## Run locally
+
+With Node.js and Corepack installed, run these commands from the repository root.
+
+```sh
+corepack yarn install
+corepack yarn start
+```
 
 To run the demo tests, install the test browser once with `corepack yarn playwright install chromium --only-shell`, then run `corepack yarn test`.
 
 ## The thesis
+
+Infinipedia is a proposal for an encyclopedia on [Bitsocial](https://bitsocial.net/#master-plan-phase-5). Each editorial group would run a community and publish only the articles it changes. Each signed revision would name its parent, so readers could trace a change or fork any version to start a new group. The design depends on public RPCs, `.bso` names and an indexer, with Bitsocial Chain for voting and payments.
 
 Wikipedia's text is already impossible to delete. It is licensed CC BY-SA 4.0, published as public dumps, copied offline by Kiwix and has been mirrored on IPFS. What is centralized is the editorial process: one community of editors and admins settles contested articles, decides which sources count as reliable and publishes one version of each title.
 
@@ -45,17 +61,6 @@ Neither problem is solved by hosting the same single version somewhere harder to
 | Can one party stop editing | Yes | Yes | No |
 
 The goal is not an unbiased encyclopedia. Every editor has views. The goal is that biases are plural and visible: on a contested article, the reader sees that versions disagree, sees exactly where, and decides whom to trust.
-
-## Compare versions
-
-The feature neither Wikipedia nor Grokipedia can offer is the comparison view. For any article, the client shows:
-
-- The version from the reader's default group.
-- How many other groups have their own version, and which ones.
-- A diff between any two versions, including the Wikipedia baseline.
-- Each version's signed history: who changed what, and which group accepted it.
-
-Uncontested articles, which are most of them, look like an ordinary encyclopedia. Contested ones show the disagreement instead of hiding it behind one group's decision.
 
 ## Why now
 
