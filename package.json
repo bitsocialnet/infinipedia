@@ -34,7 +34,7 @@
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",
     "playwright": "1.65.2",
-    "portless": "0.11.1",
+    "portless": "0.19.0",
     "typescript": "7.0.2",
     "vite": "8.3.5"
   },
