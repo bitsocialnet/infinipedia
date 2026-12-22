@@ -1,3 +1,4 @@
+import { useDraftSigner } from '../components/signing-identity';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keyUnavailable, signInBrowser } from '../lib/signing';
@@ -6,6 +7,7 @@ import { limits, readPassage, type Passage } from '../lib/passage';
 import { DiffBlock } from './text';
 
 export function PassageEditor({ passage, onClose }: { passage: Passage; onClose: () => void }) {
+  const signer = useDraftSigner();
   const { original, edits } = passage;
   const before = edits.at(-1)?.wording ?? original.quote;
   const [wording, setWording] = useState(before);
@@ -26,7 +28,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || signer.blocked) return;
     const form = new FormData(event.currentTarget);
     const field = (name: string) => String(form.get(name) ?? '').trim();
     const draft = { wording: wording.trim(), reason: field('reason'), author: field('author'), source: field('source') };
@@ -34,7 +36,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
     setError('');
     setBusy(true);
     try {
-      const token = await signInBrowser({ kind: 'passage', passage, change: draft }, temporary);
+      const token = await signInBrowser({ kind: 'passage', passage, change: draft }, temporary, signer.account?.publicKey);
       const verified = await readPassage(token);
       let unsaved = false;
       try {
@@ -88,7 +90,16 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
           <label htmlFor='new-source'>Source URL</label>
           <input readOnly={busy} required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
           <label htmlFor='new-author'>Display name</label>
-          <input readOnly={busy} required type='text' id='new-author' name='author' maxLength={limits.author} autoComplete='nickname' />
+          <input
+            readOnly={busy}
+            required
+            type='text'
+            id='new-author'
+            name='author'
+            defaultValue={signer.account?.name}
+            maxLength={limits.author}
+            autoComplete='nickname'
+          />
         </div>
         <details ref={preview} className='preview-panel'>
           <summary>Preview changes</summary>
@@ -108,12 +119,13 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
             </a>
             . Your key stays in this browser. Wikipedia is unchanged.
           </p>
+          {signer.notice}
           {error && <p role='alert'>{error}</p>}
           <div className='sign-actions'>
-            <button className='fork-primary' type='submit' disabled={busy || wording.trim() === before}>
+            <button className='fork-primary' type='submit' disabled={signer.blocked || busy || wording.trim() === before}>
               {busy ? 'Signing…' : 'Sign and create link'}
             </button>
-            {error === keyUnavailable && (
+            {!signer.account && error === keyUnavailable && (
               <button className='text-button' type='submit' value='temporary'>
                 Sign for this tab
               </button>

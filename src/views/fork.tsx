@@ -1,3 +1,4 @@
+import { useDraftSigner } from '../components/signing-identity';
 import { ShareLink } from '../components/share-link';
 import { useState, type FormEvent } from 'react';
 import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router-dom';
@@ -37,9 +38,10 @@ export async function loadFork({ params }: LoaderFunctionArgs) {
 type ForkPageData = Extract<Awaited<ReturnType<typeof loadFork>>, { status: 'ready' }>;
 
 function ForkEditor({ data }: { data: ForkPageData }) {
+  const signer = useDraftSigner();
   const { title, proposal, blocks, passage } = data;
   const [wording, setWording] = useState(blocks[passage].text);
-  const [author, setAuthor] = useState('');
+  const [author, setAuthor] = useState(signer.account?.name ?? '');
   const [source, setSource] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,6 +49,7 @@ function ForkEditor({ data }: { data: ForkPageData }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || signer.blocked) return;
     setError('');
     if (!wording.trim() || !author.trim() || /[\r\n]/.test(wording.trim())) {
       setError('Enter a display name and one paragraph of wording.');
@@ -62,6 +65,7 @@ function ForkEditor({ data }: { data: ForkPageData }) {
       const token = await signInBrowser(
         { kind: 'proposal', edit: { parent: proposal.cid, passage, wording: wording.trim(), author: author.trim(), source: source.trim() } },
         useTemporary,
+        signer.account?.publicKey,
       );
       await navigate(`/wiki/${pathForTitle(title)}/fork/${proposal.cid}/${token}`);
     } catch (cause) {
@@ -104,11 +108,12 @@ function ForkEditor({ data }: { data: ForkPageData }) {
         Your signing key stays in this browser. Anyone with the link can read this edit, your display name and your source. Your wording is shared under{' '}
         <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
       </p>
+      {signer.notice}
       {error && <p role='alert'>{error}</p>}
-      <button className='fork-primary' type='submit' disabled={busy}>
+      <button className='fork-primary' type='submit' disabled={signer.blocked || busy}>
         {busy ? 'Signing…' : 'Sign and create link'}
       </button>
-      {error === keyUnavailable && (
+      {!signer.account && error === keyUnavailable && (
         <button className='text-button' type='submit' value='temporary'>
           Sign for this tab
         </button>

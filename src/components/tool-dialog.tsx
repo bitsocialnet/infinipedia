@@ -5,12 +5,14 @@ export function ToolDialog({
   children,
   close,
   done,
+  locked = false,
   className = '',
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   done: string;
+  locked?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -26,15 +28,18 @@ export function ToolDialog({
       ref={ref}
       className={'tools-dialog ' + className}
       aria-labelledby={id}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!locked) close();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (!locked && event.target === event.currentTarget) close();
       }}
     >
       <div>
         <div className='rail-title'>
           <h2 id={id}>{title}</h2>
-          <button type='button' onClick={close}>
+          <button type='button' disabled={locked} onClick={close}>
             {done}
           </button>
         </div>

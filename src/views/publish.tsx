@@ -1,3 +1,4 @@
+import { useDraftSigner } from '../components/signing-identity';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { type Issue, type Selection, issueLimits, readIssue, validFeed } from '../lib/issue';
@@ -8,6 +9,7 @@ import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { cidOf, shortCid } from '../lib/cid';
 
 function Editor({ previous, options, start }: { previous?: Issue; options: Selection[]; start?: string }) {
+  const signer = useDraftSigner();
   const navigate = useNavigate();
   const [picked, setPicked] = useState(() => {
     const selected = new Map<string, string>();
@@ -39,15 +41,15 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
     JSON.stringify(draft.versions) !== JSON.stringify(previous.index.versions);
   async function sign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || signer.blocked) return;
     const temporary = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'temporary';
     setBusy(true);
     setError('');
     try {
       if (draft.feed && !validFeed(draft.feed)) throw new Error('Use the raw GitHub link to a public JSON file. You can also leave this blank.');
-      const token = await signInBrowser({ kind: 'issue', prior: previous?.token, draft }, temporary);
+      const token = await signInBrowser({ kind: 'issue', prior: previous?.token, draft }, temporary, signer.account?.publicKey);
       const issue = await readIssue(token);
-      if (!temporary) await keepIssue(issue, true);
+      if (!temporary) await keepIssue(issue, !signer.account);
       await navigate('/edition/' + token, { state: { temporary } });
     } catch (cause) {
       setError(cause instanceof Error && cause.constructor === Error ? cause.message : 'Could not save the issue in this browser. Check site storage and try again.');
@@ -146,6 +148,7 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
             </a>
             . Only the items you choose go in the link.
           </p>
+          {signer.notice}
           {!changed && <p>Change your selection or statement to sign another issue.</p>}
           {!!error && (
             <p role='alert'>
@@ -157,10 +160,10 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
             </p>
           )}
           <div className='version-actions'>
-            <button className='fork-primary' disabled={!changed || busy || !picked.size} type='submit'>
+            <button className='fork-primary' disabled={signer.blocked || !changed || busy || !picked.size} type='submit'>
               {busy ? 'Signing…' : 'Sign and create issue'}
             </button>
-            {error === keyUnavailable && standalone && (
+            {!signer.account && error === keyUnavailable && standalone && (
               <button className='text-button' type='submit' value='temporary' disabled={busy}>
                 Sign a one-off issue
               </button>

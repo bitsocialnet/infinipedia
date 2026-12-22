@@ -1,0 +1,30 @@
+import type { Failure } from './messages';
+
+const messages: Partial<Record<Failure, string>> = {
+  invalid_email: 'Check the email address.',
+  invalid_password: 'Choose a password with at least eight characters.',
+  invalid_login: 'The email or password did not match this service.',
+  invalid_key: 'Use the 43-character key from your Bitsocial backup.',
+  invalid_code: 'That verification code did not match. Check your email and password.',
+  mfa_required: 'Enter the code from your authenticator.',
+  invalid_mfa: 'That authenticator code did not match.',
+  antispam_failed: 'The verification check could not finish. Try again.',
+  email_unverified: 'Email verification is still pending. Enter the code on the device where you signed up.',
+  account_disabled: 'The service disabled this account.',
+  no_account: 'This key does not have a login at this service.',
+  email_taken: 'An account already uses this email. Try logging in.',
+  key_taken: 'This key already has an account. Use your backup to change its login.',
+  rate_limited: 'Too many attempts. Please try again later.',
+  invalid_service: 'Enter the host name of a Bitsocial account service.',
+  unsupported_antispam: 'This service requires a verification method Infinipedia does not support.',
+  unlock_failed: 'Could not unlock the account key. Sign in with your backup key.',
+  invalid_node: 'Use a secure WebSocket origin and a valid node auth key.',
+  profile_unavailable: 'Could not confirm your hosted profile. You can still sign edits. Retry the profile connection here.',
+  registered_not_saved: 'The service accepted your login but this browser could not save it. Log in again with the same email and password.',
+  storage_failed: 'This browser could not open the account. Check site storage, then retry.',
+  account_changed: 'Your account changed in another tab. Close and reopen this window.',
+  account_busy: 'Another account request is in progress. Wait for it to finish and try again.',
+  key_mismatch: 'This login belongs to another key. Back up your current key before signing out to switch accounts.',
+  logout_offline: 'Signed out here. The service could not confirm that the remote session ended.',
+};
+export const accountError = (code: Failure) => messages[code] ?? 'Could not reach the account service. Try again or choose a different service.';

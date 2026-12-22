@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useAccount } from './accounts/client';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { accessEditionCache } from './edition-cache';
 import { readIssue, succeeds, validFeed, type Issue, type IssueId } from './issue';
 import { isFollowing, subscribeFollows } from './follows';
@@ -52,7 +53,14 @@ export function useIssues() {
   useEffect(() => {
     initializing ??= restore();
   }, []);
-  return state;
+  const { ready, account } = useAccount();
+  // Persist only the legacy guest ownership flag. Signed-in authority is
+  // derived from the verified publisher key, even for a file from another device.
+  return useMemo(() => {
+    if (!ready) return { ...state, ready: false };
+    if (!account) return state;
+    return { ...state, entries: state.entries.map((entry) => ({ ...entry, mine: entry.issue.index.publicKey === account.publicKey })) };
+  }, [ready, account, state]);
 }
 
 export function useIssueChanges() {

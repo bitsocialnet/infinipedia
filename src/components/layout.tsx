@@ -4,6 +4,8 @@ import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
 import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
+import { observeAccount } from '../lib/accounts/client';
+import { AccountButton } from './account-button';
 import { AppearanceButton } from './appearance';
 import { SearchBox } from './search-box';
 
@@ -16,6 +18,7 @@ export function Layout() {
   const followingDesk = follows.includes('planetary');
   const { entries } = useIssues();
   useIssueChanges();
+  useEffect(observeAccount, []);
   useEffect(() => {
     const refresh = () => {
       if (document.hidden) return;
@@ -72,6 +75,7 @@ export function Layout() {
         </nav>
         <div className='topbar-tools'>
           <AppearanceButton />
+          <AccountButton />
         </div>
       </header>
       <main ref={content} id='content' className='content' tabIndex={-1}>

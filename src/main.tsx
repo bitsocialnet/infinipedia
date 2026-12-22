@@ -9,6 +9,7 @@ import './discover.css';
 import './editions.css';
 import './history.css';
 import './appearance.css';
+import './accounts.css';
 import { AppearanceProvider } from './components/appearance';
 import { App } from './app';
 
