@@ -98,6 +98,7 @@ Articles live on IPFS; only small global facts go on the chain. That is the same
 
 | Document | Contents |
 | --- | --- |
+| [Product plan](docs/product-plan.md) | Reader and editor milestones, early users and launch criteria |
 | [how-it-could-work.md](how-it-could-work.md) | Revisions, editorial groups, the baseline, edit proposals, the client, search, hosting and Bitsocial Chain |
 | [open-questions.md](open-questions.md) | Design decisions not yet made |
 | [design/logo](design/logo/README.md) | The logo, its files and how it is built |
