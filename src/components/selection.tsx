@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Article } from '../lib/article';
 import type { Selection } from '../lib/issue';
@@ -8,19 +9,21 @@ import { pathForTitle } from '../lib/article';
 import { changesUrl } from './watchlist';
 
 export function SelectionCredit({ selection }: { selection: Selection }) {
+  const { t } = useTranslation();
   const edit = selection.passage.edits.at(-1)!;
   return (
     <aside className='selection-credit'>
       <strong>{edit.author}</strong> · {edit.reason}{' '}
       <a href={edit.source} rel='ugc noreferrer'>
-        Source at {new URL(edit.source).hostname}
+        {t('source_at', { host: new URL(edit.source).hostname })}
       </a>{' '}
-      · <Link to={'/v/' + selection.token}>Signed changes</Link>
+      · <Link to={'/v/' + selection.token}>{t('signed_changes')}</Link>
     </aside>
   );
 }
 
 export function SavedForArticle({ article }: { article: Article }) {
+  const { t } = useTranslation();
   const versions = useLibrary().filter((entry) => entry.title === article.title);
   const { entries } = useIssues();
   const older = entries.flatMap((entry) => {
@@ -30,25 +33,25 @@ export function SavedForArticle({ article }: { article: Article }) {
   });
   if (!versions.length && !older.length) return null;
   return (
-    <aside className='saved-for-article' aria-label='Other saved versions'>
+    <aside className='saved-for-article' aria-label={t('other_saved_versions')}>
       {older.map(({ issue, selection }) => {
         const { original } = selection.passage;
         if (article.live !== original.live) {
           return (
             <p key={issue.id}>
               <Link to={'/wiki/' + pathForTitle(article.title) + '?v=' + issue.id + (original.live ? '&full=1' : '')}>
-                Read {issue.index.name} on the {original.live ? 'full article' : 'pinned excerpt'}
+                {original.live ? t('read_issue_live', { name: issue.index.name }) : t('read_issue_excerpt', { name: issue.index.name })}
               </Link>
             </p>
           );
         }
         return (
           <p key={issue.id}>
-            {issue.index.name} uses a different starting revision. <Link to={'/v/' + selection.token}>Read the saved passage</Link>
+            {t('other_start', { name: issue.index.name })} <Link to={'/v/' + selection.token}>{t('read_the_saved_passage')}</Link>
             {original.revision !== article.baseline.wikipediaRevision && (
               <>
                 {' '}
-                · <Link to={changesUrl(article.title, original.revision, article.baseline.wikipediaRevision)}>Compare Wikipedia revisions</Link>
+                · <Link to={changesUrl(article.title, original.revision, article.baseline.wikipediaRevision)}>{t('compare_wikipedia_revisions')}</Link>
               </>
             )}
           </p>
@@ -56,7 +59,7 @@ export function SavedForArticle({ article }: { article: Article }) {
       })}
       {!!versions.length && (
         <details>
-          <summary>Saved in your library ({versions.length})</summary>
+          <summary>{t('saved_count', { number: versions.length })}</summary>
           <ul>
             {versions.map((entry) => (
               <li key={entry.id}>

@@ -4,10 +4,10 @@ import type { GroupId } from '../data/groups';
 import { countWords, wordDiff, type WordPart } from '../lib/align';
 import type { Block } from '../lib/blocks';
 
-export function BlockText({ block }: { block: Block }) {
-  if (block.kind === 'paragraph') return <p>{block.text}</p>;
+export function BlockText({ block, lang }: { block: Block; lang?: string }) {
+  if (block.kind === 'paragraph') return <p lang={lang}>{block.text}</p>;
   const Heading = block.level === 2 ? 'h2' : block.level === 3 ? 'h3' : 'h4';
-  return <Heading>{block.text}</Heading>;
+  return <Heading lang={lang}>{block.text}</Heading>;
 }
 
 // Whitespace around a change stays outside the mark, so a struck word doesn't strike the space after it.
@@ -93,4 +93,5 @@ export function Stripes({ ids }: { ids: GroupId[] }) {
 
 export const pigmentVars = (left: GroupId, right: GroupId) => ({ '--left': pigment(left), '--right': pigment(right) }) as CSSProperties;
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(document.documentElement.lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });

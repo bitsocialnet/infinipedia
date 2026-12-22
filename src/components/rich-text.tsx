@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Formula } from '../lib/formula';
 import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -29,6 +30,7 @@ function mathNode(node: Formula | string, i: number): ReactNode {
 }
 
 function Inline({ runs, reading, showNote }: { runs: Run[]; reading: Reading; showNote?: (id: string) => void }) {
+  const { t } = useTranslation();
   return runs.map(({ text, formula, emphasis: Tag, href, reference }, i) => {
     if (formula)
       return (
@@ -40,7 +42,12 @@ function Inline({ runs, reading, showNote }: { runs: Run[]; reading: Reading; sh
     if (reference && showNote && reading.references.has(reference))
       return (
         <sup key={i}>
-          <button type='button' className='citation' aria-label={'Reference ' + text.replaceAll('[', '').replaceAll(']', '')} onClick={() => showNote(reference)}>
+          <button
+            type='button'
+            className='citation'
+            aria-label={t('numbered_reference', { number: text.replaceAll('[', '').replaceAll(']', '') })}
+            onClick={() => showNote(reference)}
+          >
             {text}
           </button>
         </sup>
@@ -72,18 +79,19 @@ function Inline({ runs, reading, showNote }: { runs: Run[]; reading: Reading; sh
 }
 
 export function RichText({ reading, runs }: { reading: Reading; runs: Run[] }) {
+  const { t } = useTranslation();
   const [note, setNote] = useState('');
   const citation = reading.references.get(note);
   return (
     <>
-      <p>
+      <p lang='en'>
         <Inline runs={runs} reading={reading} showNote={(id) => setNote(note === id ? '' : id)} />
       </p>
       {citation && (
-        <aside className='reference-note' aria-label='Reference' aria-live='polite'>
+        <aside className='reference-note' aria-label={t('reference')} aria-live='polite'>
           <Inline runs={citation} reading={reading} />
           <button type='button' className='text-button' onClick={() => setNote('')}>
-            Close reference
+            {t('close_reference')}
           </button>
         </aside>
       )}
@@ -92,12 +100,13 @@ export function RichText({ reading, runs }: { reading: Reading; runs: Run[] }) {
 }
 
 export function ReferenceList({ ids, reading }: { ids: string[]; reading: Reading }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <details className='reference-list' onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{ids.length === 1 ? '1 reference' : ids.length + ' references'}</summary>
+      <summary>{ids.length === 1 ? t('1_reference') : t('references_count', { number: ids.length })}</summary>
       {open && (
-        <ol>
+        <ol lang='en'>
           {ids.map((id, index) => (
             <li key={index}>
               <Inline reading={reading} runs={reading.references.get(id) ?? []} />
@@ -110,13 +119,14 @@ export function ReferenceList({ ids, reading }: { ids: string[]; reading: Readin
 }
 
 export function ArticleTable({ table, reading }: { table: Table; reading: Reading }) {
+  const { t } = useTranslation();
   return (
     <details className='article-table'>
       <summary>
-        {table.caption || 'Table'} · {table.rows.length} rows
+        {table.caption || t('table')} · {t('row_count', { number: table.rows.length })}
       </summary>
-      <div tabIndex={0} role='region' aria-label={table.caption || 'Article table'}>
-        <table>
+      <div tabIndex={0} role='region' aria-label={table.caption || t('article_table')}>
+        <table lang='en'>
           <tbody>
             {table.rows.map((row, i) => (
               <tr key={i}>
@@ -196,6 +206,7 @@ export function usePhotos(reading?: Reading) {
 }
 
 export function Illustration({ figure, photo }: { figure: Figure; photo?: Photo }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const fileLink = 'https://commons.wikimedia.org/wiki/' + pathForTitle(figure.file);
   const visible = photo && !failed;
@@ -204,7 +215,7 @@ export function Illustration({ figure, photo }: { figure: Figure; photo?: Photo 
       {visible && <img loading='lazy' referrerPolicy='no-referrer' onError={() => setFailed(true)} src={photo.src} alt={figure.alt || figure.caption} />}
       <figcaption>
         {visible && figure.caption && <p>{figure.caption}</p>}
-        <a href={fileLink}>{visible ? photo.credit : 'View image on Commons'}</a>
+        <a href={fileLink}>{visible ? photo.credit : t('view_image_on_commons')}</a>
         {visible && <> · {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}</>}
         {!visible && figure.caption && <span> · {figure.caption}</span>}
       </figcaption>

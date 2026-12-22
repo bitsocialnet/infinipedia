@@ -1,11 +1,13 @@
+import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { pathForTitle } from '../lib/article';
 import { watch, unwatch, checkWatched, useWatchlist } from '../lib/watchlist';
 
-const storageError = 'Could not save this change. Check that your browser allows site storage.';
+const storageError = 'could_not_save_this_change_check_that';
 
 export function WatchButton({ title, revision }: { title: string; revision: number }) {
+  const { t } = useTranslation();
   const active = useWatchlist().some((entry) => entry.title === title);
   const [error, setError] = useState('');
   return (
@@ -20,13 +22,13 @@ export function WatchButton({ title, revision }: { title: string; revision: numb
             if (active) unwatch(title);
             else watch(title, revision);
           } catch {
-            setError(storageError);
+            setError(t(storageError));
           }
         }}
       >
-        {active ? 'Watching' : 'Watch'}
+        {active ? t('watching') : t('watch')}
       </button>
-      {error ? <span role='alert'>{error}</span> : active && <Link to='/library'>View list</Link>}
+      {error ? <span role='alert'>{error}</span> : active && <Link to='/library'>{t('view_list')}</Link>}
     </span>
   );
 }
@@ -34,6 +36,7 @@ export function WatchButton({ title, revision }: { title: string; revision: numb
 export const changesUrl = (title: string, from: number, to: number) => '/wiki/' + pathForTitle(title) + '/changes?from=' + from + '&to=' + to;
 
 export function MarkReviewed({ title, from, to }: { title: string; from: number; to: number }) {
+  const { t } = useTranslation();
   const entry = useWatchlist().find((watch) => watch.title === title);
   const [error, setError] = useState('');
   if (!entry || entry.revision !== from || entry.latest !== to) return null;
@@ -46,11 +49,11 @@ export function MarkReviewed({ title, from, to }: { title: string; from: number;
           try {
             watch(title, to);
           } catch {
-            setError(storageError);
+            setError(t(storageError));
           }
         }}
       >
-        Mark reviewed
+        {t('mark_reviewed')}
       </button>
       {error && <span role='alert'>{error}</span>}
     </>
@@ -58,6 +61,7 @@ export function MarkReviewed({ title, from, to }: { title: string; from: number;
 }
 
 export function Watchlist() {
+  const { t } = useTranslation();
   const watched = useWatchlist();
   const current = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
@@ -73,49 +77,54 @@ export function Watchlist() {
     try {
       await checkWatched(controller.signal);
     } catch {
-      if (!controller.signal.aborted) setError('The check did not finish. Try again when Wikipedia and local storage are available.');
+      if (!controller.signal.aborted) setError(t('the_check_did_not_finish_try_again'));
     } finally {
       current.current = null;
       setBusy(false);
     }
   }
   return (
-    <section className='watchlist' aria-label='Watchlist'>
+    <section className='watchlist' aria-label={t('watchlist')}>
       <div>
-        <h2>Watchlist{changed ? ' · ' + changed + ' changed' : ''}</h2>
+        <h2>
+          {t('watchlist')}
+          {changed ? ' · ' + t('watch_changes', { number: changed }) : ''}
+        </h2>
         {!!watched.length && (
           <button disabled={busy} type='button' className='text-button' onClick={() => void check()}>
-            {busy ? 'Checking…' : 'Check Wikipedia'}
+            {busy ? t('checking') : t('check_wikipedia')}
           </button>
         )}
       </div>
       {watched.length ? (
         <>
-          <p>Checking sends just the watched titles to English Wikipedia. Compare any new revision with the one you last reviewed.</p>
+          <p>{t('checking_sends_just_the_watched_titles_to')}</p>
           <ul aria-live='polite'>
             {watched.map(({ title, revision, checked, latest }) => (
               <li key={title}>
                 <div>
                   <Link to={'/wiki/' + pathForTitle(title)}>{title}</Link>
                   <small>
-                    {checked ? 'Checked ' + new Date(checked).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' : ''}
-                    {!checked ? 'Watching from revision ' + revision : !latest ? 'No revision found' : latest === revision ? 'Up to date' : 'New revision'}
+                    {checked
+                      ? t('watch_date', { date: new Date(checked).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }) }) + ' · '
+                      : ''}
+                    {!checked ? t('watching_revision', { revision }) : !latest ? t('no_revision_found') : latest === revision ? t('up_to_date') : t('new_revision')}
                   </small>
                 </div>
-                {latest && latest !== revision && <Link to={changesUrl(title, revision, latest)}>Compare changes</Link>}
+                {latest && latest !== revision && <Link to={changesUrl(title, revision, latest)}>{t('compare_changes')}</Link>}
                 <button
                   type='button'
-                  aria-label={'Stop watching ' + title}
+                  aria-label={t('stop_watching', { title })}
                   className='text-button'
                   onClick={() => {
                     try {
                       unwatch(title);
                     } catch {
-                      setError(storageError);
+                      setError(t(storageError));
                     }
                   }}
                 >
-                  Stop watching
+                  {t('stop_watching_label')}
                 </button>
               </li>
             ))}
@@ -123,7 +132,7 @@ export function Watchlist() {
         </>
       ) : (
         <p>
-          Choose <strong>Watch</strong> on an article to check for changes here, even if you haven’t written a version.
+          <Trans i18nKey='watch_hint' components={{ watch: <strong /> }} />
         </p>
       )}
       {error && <p role='alert'>{error}</p>}

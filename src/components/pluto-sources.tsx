@@ -1,22 +1,23 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 export function PlutoSources() {
+  const { t } = useTranslation();
   return (
-    <aside className='source-note' aria-label='Sources for Pluto’s classification'>
-      <h3>What counts as a planet?</h3>
+    <aside className='source-note' aria-label={t('sources_for_plutos_classification')}>
+      <h3>{t('what_counts_as_a_planet')}</h3>
       <dl>
-        <dt>Under the IAU definition</dt>
+        <dt>{t('under_the_iau_definition')}</dt>
         <dd>
-          A planet must clear its orbital neighbourhood. Pluto shares its region with other Kuiper belt objects, so the IAU classifies it as a dwarf planet.{' '}
+          {t('a_planet_must_clear_its_orbital_neighbourhood')}{' '}
           <a href='https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx'>IAU resolutions, 2006</a>
         </dd>
-        <dt>Under the proposed geophysical definition</dt>
+        <dt>{t('under_the_proposed_geophysical_definition')}</dt>
         <dd>
-          Runyon and colleagues count worlds like Pluto whose own gravity makes them round, regardless of their orbit.{' '}
-          <a href='https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf'>Runyon et al., 2017 (PDF)</a>
+          {t('runyon_and_colleagues_count_worlds_like_pluto')} <a href='https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf'>Runyon et al., 2017 (PDF)</a>
         </dd>
       </dl>
-      <Link to='/wiki/Pluto/history?v=geoscience'>See the proposal to restore “dwarf planet”</Link>
+      <Link to='/wiki/Pluto/history?v=geoscience'>{t('see_the_proposal_to_restore_dwarf_planet')}</Link>
     </aside>
   );
 }

@@ -1,3 +1,6 @@
+import { useGuideLabels } from '../lib/guide-labels';
+import i18next from 'i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
@@ -20,17 +23,17 @@ type Gloss = { versions: Version[]; note: MarginNote };
 const noteKey = (note: MarginNote) => JSON.stringify(note);
 
 function namesOf(names: string[]) {
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return names.length === 1 ? names[0] : new Intl.ListFormat(document.documentElement.lang).format(names);
 }
-
-export const possessive = (name: string) => (name.endsWith('s') ? `${name}’` : `${name}’s`);
 
 function differingHere(notes: Gloss[], groupName: (id: GroupId) => string) {
   const versions = notes.flatMap((gloss) => gloss.versions);
-  return versions.length === 1 ? `${versionLabel(versions[0], groupName)} differs` : `${versions.length} versions differ`;
+  return versions.length === 1 ? i18next.t('version_differs', { name: versionLabel(versions[0], groupName) }) : i18next.t('versions_differ', { number: versions.length });
 }
 
-export function ReadView({ article, version, group, onEdit }: { article: Article; version: Version; group: GroupId; onEdit: (passage: Passage) => void }) {
+export function ReadView({ article, version, onEdit }: { article: Article; version: Version; onEdit: (passage: Passage) => void }) {
+  const { t } = useTranslation();
+  const { questionLabel } = useGuideLabels();
   const groups = useCatalog();
   const groupName = (id: GroupId) => groups[id].name;
   const [open, setOpen] = useState<number | null>(null);
@@ -79,7 +82,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
         jumpTo(first);
       }}
     >
-      {selection ? 'See this change' : differing === 1 ? 'Show the difference' : `Show first of ${differing} differences`}
+      {selection ? t('see_this_change') : differing === 1 ? t('show_the_difference') : t('first_difference', { number: differing })}
     </button>
   );
 
@@ -95,24 +98,24 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
             setOpen(null);
           }}
         >
-          {choosing ? 'Cancel selection' : 'Write a version'}
+          {choosing ? t('cancel_selection') : t('write_a_version')}
         </button>
-        {!article.live && <Link to={path + '?full=1&v=baseline'}>Read full Wikipedia article</Link>}
-        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>View example editions</Link>}
+        {!article.live && <Link to={path + '?full=1&v=baseline'}>{t('read_full_wikipedia_article')}</Link>}
+        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>{t('view_example_editions')}</Link>}
       </div>
       {choosing && (
         <p className='choose-note' role='status'>
-          Choose a paragraph to rewrite. You’ll be able to preview and cite your change before sharing.
+          {t('choose_a_paragraph_to_rewrite_youll_be')}
         </p>
       )}
       {guide && !choosing && (
         <Link to={'/discover/' + guide.slug} className='article-question'>
-          {guide.question}
+          {questionLabel(guide)}
         </Link>
       )}
       {article.live && writer === 'import' ? (
         <p className='live-credit' id='reading-byline'>
-          From <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)}>English Wikipedia</a>
+          <Trans i18nKey='from_wikipedia' components={{ wikiLink: <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)} /> }} />
           {showDifference}
         </p>
       ) : (
@@ -120,16 +123,16 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
           <Stripes ids={version.groups} />
           <div>
             <p id='reading-byline' className='byline-who'>
-              {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
+              {version.groups[0] === 'baseline' ? t('the_wikipedia_baseline') : t('version_published_by', { name: versionLabel(version, groupName) })}
             </p>
             <p className='byline-detail'>
-              {selection && <>Signed selection of a passage by {selection.passage.edits.at(-1)!.author}. </>}
-              {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
-              {writer === 'guide' && 'AI-assisted opening with sources. The rest is from Wikipedia. '}
-              {(writer === 'ai' || writer === 'people') && 'Example edition. '}
+              {selection && <>{t('signed_selection', { author: selection.passage.edits.at(-1)!.author })} </>}
+              {writer === 'edition' && t('verified_against_the_planetary_desk_signing_key') + ' '}
+              {writer === 'guide' && t('ai_assisted_opening_with_sources_the_rest') + ' '}
+              {(writer === 'ai' || writer === 'people') && t('example_edition') + ' '}
               {writer === 'import' &&
-                (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
-              {!selection && others.length > 0 && !differing && 'Other versions use the same text.'}
+                (article.live ? t('loaded_from_wikipedia_just_now') + ' ' : t('imported_wikipedia', { date: formatDate(article.baseline.snapshotAt + 'T00:00:00Z') }))}
+              {!selection && others.length > 0 && !differing && t('other_versions_use_the_same_text')}
               {showDifference}
             </p>
           </div>
@@ -139,8 +142,8 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
       {reading && reading.facts.length > 0 && (
         <div className='reading-index'>
           <details>
-            <summary>Quick facts</summary>
-            <dl>
+            <summary>{t('quick_facts')}</summary>
+            <dl lang='en'>
               {reading.facts.map(([label, runs], index) => (
                 <div key={index}>
                   <dt>{label}</dt>
@@ -177,6 +180,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                   block.text.length <= limits.wording ? (
                     <button
                       type='button'
+                      lang={change ? undefined : 'en'}
                       className='choose-passage'
                       onClick={() =>
                         onEdit(
@@ -198,14 +202,14 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                     </button>
                   ) : (
                     <>
-                      <BlockText block={block} />
-                      <small>This paragraph is too long to share in a link.</small>
+                      <BlockText block={block} lang={change ? undefined : 'en'} />
+                      <small>{t('this_paragraph_is_too_long_to_share')}</small>
                     </>
                   )
                 ) : reading && block.kind === 'paragraph' && !change && parent.blocks[index].text === article.versions.at(-1)!.blocks[index]?.text ? (
                   <RichText reading={reading} runs={reading.lines[index]} />
                 ) : (
-                  <BlockText block={block} />
+                  <BlockText block={block} lang={change ? undefined : 'en'} />
                 )}
                 {change && <SelectionCredit selection={change} />}
                 {index === 0 && !change && parent.history[0].sources && <EditionSources sources={parent.history[0].sources} />}
@@ -215,12 +219,16 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                       const ids = versions.flatMap((other) => other.groups);
                       const names = namesOf(ids.map(groupName));
                       return (
-                        <section key={versions[0].cid} className='gloss' style={pigmentVars(version.groups[0], ids[0])} aria-label={`${names} here`}>
+                        <section key={versions[0].cid} className='gloss' style={pigmentVars(version.groups[0], ids[0])} aria-label={t('here', { names })}>
                           <p className='gloss-who'>
                             <Stripes ids={ids} />
                             {note.changed && note.replacedBy.length === 0
-                              ? `${names} ${ids.length === 1 ? 'leaves' : 'leave'} this out.`
-                              : `${names} ${ids.length === 1 ? 'reads' : 'read'}:`}
+                              ? ids.length === 1
+                                ? t('omits', { names })
+                                : t('omit', { names })
+                              : ids.length === 1
+                                ? t('reads', { names })
+                                : t('read_versions', { names })}
                           </p>
                           {note.changed &&
                             note.replacedBy.map((replacement, offset) => (
@@ -230,7 +238,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                             ))}
                           {note.insertedAfter.length > 0 && (
                             <>
-                              <p className='gloss-who'>{note.changed ? 'Then adds:' : `${names} ${ids.length === 1 ? 'adds' : 'add'} after this:`}</p>
+                              <p className='gloss-who'>{note.changed ? t('then_adds') : ids.length === 1 ? t('adds', { names }) : t('add_versions', { names })}</p>
                               {note.insertedAfter.map((added, offset) => (
                                 <div key={offset} className='gloss-text'>
                                   <DiffBlock after={added} />
@@ -241,7 +249,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                           <p className='gloss-links'>
                             {versions.map((other) => (
                               <Link key={other.cid} className='gloss-link' to={path + '?v=' + other.groups[0] + (source.size ? '&' + source : '')}>
-                                Read {possessive(groups[other.groups[0]].name)} version
+                                {t('read_group_version', { group: groups[other.groups[0]].name })}
                               </Link>
                             ))}
                           </p>
@@ -273,7 +281,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                     </span>
                     <span className='margin-label'>
                       {differingHere(notes, groupName)}
-                      <span className='margin-action'>{expanded ? 'Hide' : 'Show'}</span>
+                      <span className='margin-action'>{expanded ? t('hide') : t('show')}</span>
                     </span>
                   </button>
                 </div>
@@ -293,9 +301,12 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
       </div>
 
       <p className='attribution'>
-        {group === 'baseline' ? 'This text is' : 'This version is based on'}{' '}
-        <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)}>Wikipedia revision {article.baseline.wikipediaRevision}</a>
-        {article.live ? '' : ' (the lead and opening sections only, to keep the demo small)'}, available under CC BY-SA 4.0.
+        <Trans
+          i18nKey='text_attribution'
+          components={{ wikiLink: <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)} /> }}
+          values={{ revision: article.baseline.wikipediaRevision }}
+        />{' '}
+        {!article.live && t('this_example_includes_the_lead_and_opening')}
       </p>
     </article>
   );

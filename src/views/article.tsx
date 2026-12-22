@@ -1,3 +1,5 @@
+import { localizeError } from '../lib/translations';
+import { useTranslation } from 'react-i18next';
 import { articleSource, revisionId } from '../lib/wikipedia';
 import { Suspense, use, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
@@ -23,12 +25,13 @@ import { useFollows } from '../lib/follows';
 export type Mode = 'read' | 'compare' | 'history';
 
 export function ArticlePage({ mode }: { mode: Mode }) {
+  const { t } = useTranslation();
   const title = titleFromPath(useParams().title ?? '');
   return (
     <Suspense
       fallback={
         <p className='status' role='status'>
-          Loading {title}…
+          {t('loading_title', { title })}
         </p>
       }
     >
@@ -38,6 +41,7 @@ export function ArticlePage({ mode }: { mode: Mode }) {
 }
 
 function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const oldid = revisionId(params.get('oldid'));
   const full = params.get('full') === '1' || !!oldid;
@@ -45,7 +49,7 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
   if (params.has('oldid') && !oldid)
     return (
       <p className='status' role='alert'>
-        Invalid Wikipedia revision.
+        {t('invalid_wikipedia_revision')}
       </p>
     );
   const result = use(loadArticle(title, full, oldid));
@@ -54,8 +58,8 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
       <div className='status'>
         <title>{`${title} – Infinipedia`}</title>
         <h1>{title}</h1>
-        <p>Wikipedia has no article with this title. Check the spelling or search for a related title.</p>
-        <Link to='/'>Back to search</Link>
+        <p>{t('wikipedia_has_no_article_with_this_title')}</p>
+        <Link to='/'>{t('back_to_search')}</Link>
       </div>
     );
   }
@@ -64,7 +68,7 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
       <div className='status'>
         <title>{`${title} – Infinipedia`}</title>
         <h1>{title}</h1>
-        <p>Could not load this article from Wikipedia. {result.message}.</p>
+        <p>{t('article_load_failed', { reason: localizeError(result.message) })}</p>
         <button
           type='button'
           className='fork-primary'
@@ -73,7 +77,7 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
             refresh((value) => value + 1);
           }}
         >
-          Try again
+          {t('try_again')}
         </button>
       </div>
     );
@@ -89,6 +93,7 @@ export function defaultGroup(article: Article, follows: GroupId[]): GroupId {
 }
 
 function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<Passage | null>(null);
   const { edition, status } = useEdition();
   const { ready, entries } = useIssues();
@@ -99,7 +104,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
   if (!ready && (follows.some(isIssueId) || isIssueId(requested) || isIssueId(params.get('a'))))
     return (
       <p className='status' role='status'>
-        Checking your saved editions…
+        {t('checking_your_saved_editions')}
       </p>
     );
   // Pinned examples and full Wikipedia articles have separate revisions of the same title.
@@ -116,16 +121,16 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
   if (preferred === 'planetary' && planetaryTitles.includes(article.title) && !edition && status === 'loading') {
     return (
       <p className='status' role='status'>
-        Verifying the Planetary Desk edition…
+        {t('verifying_the_planetary_desk_edition')}
       </p>
     );
   }
   if (requested === 'planetary' && !versionFor(article, 'planetary')) {
     return (
       <section className='status'>
-        <h1>Planetary Desk version unavailable</h1>
-        <p>A verified edition for {article.title} is unavailable in this browser.</p>
-        <Link to={`/wiki/${pathForTitle(article.title)}?v=baseline`}>Read the Wikipedia baseline</Link> · <Link to='/groups'>Check the publisher</Link>
+        <h1>{t('planetary_desk_version_unavailable')}</h1>
+        <p>{t('unavailable_edition', { title: article.title })}</p>
+        <Link to={`/wiki/${pathForTitle(article.title)}?v=baseline`}>{t('read_the_wikipedia_baseline')}</Link> · <Link to='/groups'>{t('check_the_publisher')}</Link>
       </section>
     );
   }
@@ -145,32 +150,30 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
           <h1>{article.title}</h1>
           <WatchButton key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
         </div>
-        <nav className='tabs' aria-label='Article views'>
+        <nav className='tabs' aria-label={t('article_views')}>
           <NavLink to={`${path}${suffix}`} end>
-            Read
+            {t('read')}
           </NavLink>
-          <NavLink to={`${path}/compare${mode === 'compare' ? '?' + params : suffix}`}>Compare versions</NavLink>
-          <NavLink to={`${path}/history${suffix}`}>History</NavLink>
+          <NavLink to={`${path}/compare${mode === 'compare' ? '?' + params : suffix}`}>{t('compare_versions')}</NavLink>
+          <NavLink to={`${path}/history${suffix}`}>{t('history')}</NavLink>
         </nav>
       </header>
       <VersionRail article={article} current={version} group={group} mode={mode} follows={follows} />
       <AppearanceRail />
       <div className='article-main'>
         {isIssueId(requested) && !versionFor(article, requested) && (
-          <p className='choose-note'>
-            This edition isn't available for this revision in your browser. Showing {selected === 'baseline' ? 'Wikipedia' : 'your next available edition'}.
-          </p>
+          <p className='choose-note'>{selected === 'baseline' ? t('show_wikipedia') : t('show_next_edition')}</p>
         )}
         {params.has('oldid') && (
           <p className='revision-notice'>
-            Viewing Wikipedia revision {article.baseline.wikipediaRevision}.{' '}
+            {t('viewing_revision', { revision: article.baseline.wikipediaRevision })}{' '}
             <Link to={path + '?full=1&v=baseline'} onClick={() => retryArticle(article.title, true)}>
-              Latest article
+              {t('latest_article')}
             </Link>
           </p>
         )}
         <SavedForArticle article={article} />
-        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} group={group} onEdit={setDraft} />}
+        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} onEdit={setDraft} />}
         {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
         {mode === 'compare' && <CompareView article={article} group={group} />}
         {mode === 'history' && <Activity key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Block } from '../lib/blocks';
 import { jumpTo } from './rich-text';
@@ -5,6 +6,7 @@ import { jumpTo } from './rich-text';
 // Use the selected version's headings. A signed excerpt or a pinned example has
 // no Wikipedia section map, and may still have a full outline of its own.
 export function Contents({ blocks }: { blocks: Block[] }) {
+  const { t } = useTranslation();
   const headings = useMemo(() => blocks.flatMap((block, index) => (block.kind === 'heading' ? [{ ...block, index }] : [])), [blocks]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(() => !matchMedia('(max-width: 820px)').matches);
@@ -86,7 +88,7 @@ export function Contents({ blocks }: { blocks: Block[] }) {
     <nav
       className='article-outline'
       ref={nav}
-      aria-label='Article contents'
+      aria-label={t('article_contents')}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           setOpen(false);
@@ -96,7 +98,7 @@ export function Contents({ blocks }: { blocks: Block[] }) {
     >
       <h2>
         <button type='button' className='contents-toggle' ref={toggle} aria-expanded={open} aria-controls='contents-links' onClick={() => setOpen(!open)}>
-          Contents
+          {t('contents')}
           <svg width='16' height='16' viewBox='0 0 16 16' aria-hidden='true' fill='none' stroke='currentColor' strokeWidth='1.5'>
             <path d='m4 6 4 4 4-4' />
           </svg>
@@ -104,10 +106,10 @@ export function Contents({ blocks }: { blocks: Block[] }) {
       </h2>
       <div className='contents-links' ref={list} id='contents-links' hidden={!open}>
         <button type='button' aria-current={active === -1 ? 'location' : undefined} onClick={() => go(-1)}>
-          Introduction
+          {t('introduction')}
         </button>
         {headings.map(({ text, index, level }) => (
-          <button type='button' key={index} className={'depth-' + level} aria-current={active === index ? 'location' : undefined} onClick={() => go(index)}>
+          <button type='button' key={index} lang='en' className={'depth-' + level} aria-current={active === index ? 'location' : undefined} onClick={() => go(index)}>
             {text}
           </button>
         ))}
