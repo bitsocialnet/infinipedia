@@ -5,6 +5,7 @@ import type { Host, ProfileAction } from './profile';
 type Password = { email: string; password: string; mfaCode?: string };
 export type Request =
   | { type: 'discover'; host: string }
+  | { type: 'create-local'; name: string }
   | { type: 'import'; key: string }
   | { type: 'export' }
   | { type: 'backup-saved' }

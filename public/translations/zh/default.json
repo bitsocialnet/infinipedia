@@ -718,5 +718,9 @@
   "interface_language": "界面语言",
   "language_hint": "词条和已签名选集将保留原文。",
   "language_load_error": "无法加载此语言。请检查网络连接后重试。",
-  "language_loading": "正在加载语言…"
+  "language_loading": "正在加载语言…",
+  "local_signup_unavailable": "账号服务暂不可用。你仍可以用本地 Bitsocial 密钥为修改签名。",
+  "create_local_key": "在此设备上创建密钥",
+  "local_key_explanation": "此密钥尚未关联邮箱登录或托管的个人资料。请立即备份，稍后可在 Forge 注册。",
+  "local_key_reminder": "请备份密钥。在其他设备上恢复此身份时需要这把密钥。"
 }

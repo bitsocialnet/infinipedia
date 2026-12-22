@@ -718,5 +718,9 @@
   "interface_language": "Sprache der Benutzeroberfläche",
   "language_hint": "Artikel und signierte Editionen bleiben in ihrer Originalsprache.",
   "language_load_error": "Diese Sprache konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-  "language_loading": "Sprache wird geladen…"
+  "language_loading": "Sprache wird geladen…",
+  "local_signup_unavailable": "Der Kontodienst ist nicht erreichbar. Du kannst trotzdem mit einem lokalen Bitsocial-Schlüssel signieren.",
+  "create_local_key": "Schlüssel auf diesem Gerät erstellen",
+  "local_key_explanation": "Dieser Schlüssel hat weder eine E-Mail-Anmeldung noch ein gehostetes Profil. Sichere ihn jetzt. Du kannst ihn später bei Forge registrieren.",
+  "local_key_reminder": "Sichere deinen Schlüssel. Ohne ihn kannst du diese Identität auf keinem anderen Gerät wiederherstellen."
 }

@@ -265,6 +265,7 @@ function LoginForm({
   const service = pinned ?? discovery?.service;
   const signup = mode === 'signup';
   const login = mode === 'login';
+  const localSignup = signup && !account && !service && !!discovery && discovery.error !== 'invalid_service';
   useEffect(() => {
     if (pinned) return;
     const controller = new AbortController();
@@ -288,16 +289,37 @@ function LoginForm({
   return (
     <>
       {login && <p>{t('use_the_same_bitsocial_account_as_forum')}</p>}
-      {signup && <p>{t('use_one_identity_across_bitsocial_apps_your')}</p>}
+      {signup && !localSignup && <p>{t('use_one_identity_across_bitsocial_apps_your')}</p>}
       {mode === 'credentials' && <p>{t('use_your_current_signing_key_to_set')}</p>}
       {!service && !discovery && <p role='status'>{t('checking_the_account_service')}</p>}
       {!service && discovery && (
         <div className='service-error'>
-          <p role='alert'>{discovery.error === 'invalid_service' ? accountError(discovery.error) : t('this_account_service_is_unavailable_you_can')}</p>
-          <button type='button' className='text-button' onClick={() => discover(host)}>
+          {localSignup ? (
+            <p role='status'>{t('local_signup_unavailable')}</p>
+          ) : (
+            <p role='alert'>{discovery.error === 'invalid_service' || account ? accountError(discovery.error ?? 'request_failed') : t('this_account_service_is_unavailable_you_can')}</p>
+          )}
+          <button type='button' disabled={busy} className='text-button' onClick={() => discover(host)}>
             {t('retry_connection')}
           </button>
         </div>
+      )}
+      {localSignup && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit({ type: 'create-local', name: field(new FormData(event.currentTarget), 'name') });
+          }}
+        >
+          <label>
+            {t('public_display_name')}
+            <input type='text' name='name' autoComplete='nickname' maxLength={48} />
+          </label>
+          <p className='account-note'>{t('local_key_explanation')}</p>
+          <button className='fork-primary' type='submit' disabled={busy}>
+            {t('create_local_key')}
+          </button>
+        </form>
       )}
       {service && (
         <form onSubmit={send} key={service.api}>
@@ -405,7 +427,7 @@ function AccountPanel({ account, busy, submit, show }: { account: Account; busy:
       )}
       <section>
         <h3>{t('backup_and_login')}</h3>
-        {!account.backedUp && <p>{t('save_your_key_now_its_the_only')}</p>}
+        {!account.backedUp && <p>{login ? t('save_your_key_now_its_the_only') : t('local_key_reminder')}</p>}
         <div className='account-actions'>
           <button className='text-button' type='button' disabled={busy} onClick={() => void submit({ type: 'export' })}>
             {t('show_backup_key')}

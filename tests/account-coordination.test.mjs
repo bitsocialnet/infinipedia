@@ -11,8 +11,10 @@ test('account tools stay bound to the login, service and tab that opened them', 
   context.setDefaultTimeout(5000);
   let challenges = 0;
   let registrations = 0;
+  let unavailable = false;
   const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization' };
   await context.route('**/.well-known/bitsocial-account', (route) => {
+    if (unavailable) return route.abort();
     const host = new URL(route.request().url()).hostname;
     const json = { v: 1, api: 'https://accounts.example/api' };
     if (host === 'choice.example') json.antispam = { type: 'turnstile', sitekey: 'test-key' };
@@ -114,5 +116,40 @@ test('account tools stay bound to the login, service and tab that opened them', 
     await signOut(page);
     await peer.close();
     await page.close();
+  });
+
+  await t.test('the explicit offline option keeps one identity through backup, restore and later registration', async () => {
+    const page = await open();
+    const dialog = page.getByRole('dialog');
+    try {
+      unavailable = true;
+      await button(page, 'Create account').click();
+      await dialog.getByLabel('Public display name').fill('Library reader');
+      await button(dialog, 'Create a key on this device').click();
+      await button(dialog, 'Show backup key').waitFor();
+      const address = await dialog.locator('.profile-owner code').innerText();
+      assert.match(address, /^12D3/);
+      assert.equal(await dialog.locator('.profile-owner h3').innerText(), 'Library reader');
+      await button(dialog, 'Show backup key').click();
+      const key = await dialog.getByLabel('Bitsocial backup key').inputValue();
+      await button(dialog, 'I saved my backup key').click();
+      await signOut(page);
+      await restore(page, key);
+      assert.equal(await dialog.locator('.profile-owner code').innerText(), address);
+      assert.equal(registrations, 0);
+
+      unavailable = false;
+      await button(dialog, 'Register this key').click();
+      await dialog.getByLabel('Email', { exact: true }).fill('reader@example.org');
+      await dialog.getByLabel('New password').fill(crypto.randomUUID());
+      await button(dialog, 'Create account').click();
+      await button(dialog, 'Change email or password').waitFor();
+      assert.equal(await dialog.locator('.profile-owner code').innerText(), address);
+      assert.equal(registrations, 1);
+      await signOut(page);
+    } finally {
+      unavailable = false;
+      await page.close();
+    }
   });
 });

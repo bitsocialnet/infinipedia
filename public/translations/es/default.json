@@ -718,5 +718,9 @@
   "interface_language": "Idioma de la interfaz",
   "language_hint": "Los artículos y las ediciones firmadas se mantienen en su idioma original.",
   "language_load_error": "No se ha podido cargar este idioma. Comprueba tu conexión y vuelve a intentarlo.",
-  "language_loading": "Cargando idioma…"
+  "language_loading": "Cargando idioma…",
+  "local_signup_unavailable": "El servicio de cuentas no está disponible. Puedes firmar tus cambios con una clave local de Bitsocial.",
+  "create_local_key": "Crear una clave en este dispositivo",
+  "local_key_explanation": "Esta clave no tiene acceso por correo ni perfil alojado. Guarda una copia de seguridad ahora. Puedes registrarla en Forge más adelante.",
+  "local_key_reminder": "Guarda una copia de la clave. La necesitarás para recuperar esta identidad en otro dispositivo."
 }

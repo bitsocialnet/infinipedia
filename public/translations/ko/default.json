@@ -718,5 +718,9 @@
   "interface_language": "화면 언어",
   "language_hint": "문서와 서명된 모음집은 원래 언어로 표시됩니다.",
   "language_load_error": "이 언어를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
-  "language_loading": "언어 불러오는 중…"
+  "language_loading": "언어 불러오는 중…",
+  "local_signup_unavailable": "계정 서비스를 이용할 수 없습니다. 이 기기의 Bitsocial 키로 수정 내용에 서명할 수 있습니다.",
+  "create_local_key": "이 기기에서 키 만들기",
+  "local_key_explanation": "이 키에는 이메일 로그인이나 호스팅된 프로필이 없습니다. 지금 백업하세요. 나중에 Forge에 등록할 수 있습니다.",
+  "local_key_reminder": "키를 백업하세요. 다른 기기에서 이 신원을 복원하려면 키가 필요합니다."
 }

@@ -39,6 +39,9 @@ async function perform({ request, expected }: Job): Promise<Reply> {
   if (request.type === 'backup-saved' && saved) {
     return persist({ ...saved, account: { ...saved.account, backedUp: true } });
   }
+  if (request.type === 'create-local' && !saved) {
+    return persist(await create(newAccountKey(), request.name));
+  }
   if (request.type === 'import' && !saved) {
     const imported = await create(normalizeBareKey(request.key));
     imported.account.backedUp = true;

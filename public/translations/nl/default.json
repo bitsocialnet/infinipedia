@@ -718,5 +718,9 @@
   "interface_language": "Taal van de interface",
   "language_hint": "Artikelen en ondertekende edities blijven in hun oorspronkelijke taal.",
   "language_load_error": "Deze taal kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
-  "language_loading": "Taal laden…"
+  "language_loading": "Taal laden…",
+  "local_signup_unavailable": "De accountdienst is niet beschikbaar. Je kunt wijzigingen wel ondertekenen met een lokale Bitsocial-sleutel.",
+  "create_local_key": "Een sleutel op dit apparaat maken",
+  "local_key_explanation": "Bij deze sleutel horen geen e-maillogin of gehost profiel. Maak nu een back-up. Je kunt de sleutel later bij Forge registreren.",
+  "local_key_reminder": "Maak een back-up van je sleutel. Je hebt deze nodig om je identiteit op een ander apparaat te herstellen."
 }
