@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { guides } from '../src/data/guides.ts';
 import { groups } from '../src/data/groups.ts';
-import { languageTag, preferredLanguage } from '../src/lib/languages.ts';
+import { languages, languageTag, preferredLanguage } from '../src/lib/languages.ts';
 
 const root = new URL('../public/translations/', import.meta.url);
 const locales = (await readdir(root, { withFileTypes: true })).filter((dir) => dir.isDirectory()).map((dir) => dir.name);
@@ -15,6 +15,7 @@ function tokens(message) {
 }
 
 test('every translation preserves the English key set, placeholders and inline elements', async () => {
+  assert.deepEqual([...locales].sort(), Object.keys(languages).sort());
   for (const locale of locales) {
     const localized = await catalog(locale);
     assert.deepEqual(Object.keys(localized).sort(), Object.keys(english).sort(), locale);
