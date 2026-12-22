@@ -1,5 +1,4 @@
-import { publicKeyFromRaw } from '@libp2p/crypto/keys';
-import { peerIdFromPublicKey } from '@libp2p/peer-id';
+import { bitsocialAddress } from './address.ts';
 import { decode, encode } from '../base64url.ts';
 import { accountClient, importAccountSigner } from './bsip26.ts';
 
@@ -18,7 +17,7 @@ export function newAccountKey() {
 export async function identity(seed: string) {
   const { key, publicKey } = await importAccountSigner(seed);
   const raw = decode(publicKey.replaceAll('+', '-').replaceAll('/', '_'));
-  const address = peerIdFromPublicKey(publicKeyFromRaw(raw)).toString();
+  const address = bitsocialAddress(raw);
   const pair = { privateKey: key, publicKey: await crypto.subtle.importKey('raw', raw, 'Ed25519', true, ['verify']) };
   return { pair, publicKey: encode(raw), address };
 }

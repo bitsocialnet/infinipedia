@@ -12,6 +12,7 @@ import { saveVersion, useLibrary } from '../lib/library';
 import { limits, readPassage, type Original, type Passage, type SignedEdit } from '../lib/passage';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
 import { ShareLink } from '../components/share-link';
+import { SignatureDetails } from '../components/signature-details';
 import { parseBlocks } from '../lib/blocks';
 
 export async function loadVersion({ params }: LoaderFunctionArgs) {
@@ -113,11 +114,7 @@ function Attribution({ edit }: { edit: SignedEdit }) {
           {t('source_url', { host: new URL(edit.source).hostname })}
         </a>
       </p>
-      <details className='fork-detail'>
-        <summary>{t('signed_by', { author: edit.author })}</summary>
-        <p>{t('the_signature_verifies_this_edit_against_the')}</p>
-        <code>{edit.publicKey}</code>
-      </details>
+      <SignatureDetails summary={t('signed_by', { author: edit.author })} description={t('the_signature_verifies_this_edit_against_the')} publicKey={edit.publicKey} />
     </>
   );
 }

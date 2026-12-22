@@ -3,6 +3,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { useState } from 'react';
 import { Link, useLoaderData, useLocation, type LoaderFunctionArgs } from 'react-router-dom';
 import { ShareLink } from '../components/share-link';
+import { SignatureDetails } from '../components/signature-details';
 import { formatDate } from '../components/text';
 import { readIssue, succeeds, type Issue } from '../lib/issue';
 import { keepIssue, useIssues } from '../lib/issue-store';
@@ -62,14 +63,11 @@ function IssueReader({ issue }: { issue: Issue }) {
           )}
           {current && following && <Link to='/groups'>{t('following_manage_in_groups')}</Link>}
           {current && mine && <Link to='/publish'>{t('prepare_next_issue')}</Link>}
-          <details className='issue-identity'>
-            <summary>{t('publisher_identity')}</summary>
-            <p>{t('the_issue_is_signed_by_the_key')}</p>
-            <code>{index.publicKey}</code>
+          <SignatureDetails className='issue-identity' summary={t('publisher_identity')} description={t('the_issue_is_signed_by_the_key')} publicKey={index.publicKey}>
             <p>{t('issue_id')}</p>
             <code>{cid}</code>
             {!!index.earlier.length && <p>{t('previous_issue', { id: shortCid(index.earlier.at(-1)!) })}</p>}
-          </details>
+          </SignatureDetails>
         </div>
         {state?.temporary ? (
           <p className='choose-note'>{t('one_off_issue_copy_the_link_or')}</p>

@@ -125,8 +125,12 @@ test('an account signs passages and editions, receives email verification and re
   const edit = await sign(page, 'New author');
   assert.equal(edit.publicKey, signer.publicKey);
   assert.notEqual(edit.publicKey, guest.publicKey);
+  await page.getByText('Signed by New author', { exact: true }).click();
+  assert.equal(await page.locator('.signing-address').innerText(), signer.address);
   const issue = await publish(page, 'Account issue');
   assert.equal(issue.publicKey, signer.publicKey);
+  await page.locator('.issue-identity summary').click();
+  assert.equal(await page.locator('.issue-identity .signing-address').innerText(), signer.address);
   assert(!page.url().includes(backup));
   await page.reload();
   await button(page, 'Bitsocial account').click();

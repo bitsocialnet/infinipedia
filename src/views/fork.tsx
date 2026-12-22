@@ -2,6 +2,7 @@ import { localizeError } from '../lib/translations';
 import { useTranslation, Trans } from 'react-i18next';
 import { useDraftSigner } from '../components/signing-identity';
 import { ShareLink } from '../components/share-link';
+import { SignatureDetails } from '../components/signature-details';
 import { useState, type FormEvent } from 'react';
 import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router-dom';
 import { BlockText, DiffBlock } from '../components/text';
@@ -135,11 +136,11 @@ function SignedFork({ data }: { data: ForkPageData }) {
           {record.source}
         </a>
       </p>
-      <details className='fork-detail'>
-        <summary>{t('verified_signature', { author: record.author })}</summary>
-        <p>{t('this_browser_verified_the_edit_and_display')}</p>
-        <code>{record.publicKey}</code>
-      </details>
+      <SignatureDetails
+        summary={t('verified_signature', { author: record.author })}
+        description={t('this_browser_verified_the_edit_and_display')}
+        publicKey={record.publicKey}
+      />
       <section className='fork-changes'>
         <h2>{t('changes_from_the_proposal')}</h2>
         {parent.text === edited.text ? (
