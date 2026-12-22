@@ -1,3 +1,5 @@
+import { localizeError } from '../lib/translations';
+import { useTranslation, Trans } from 'react-i18next';
 import { useDraftSigner } from '../components/signing-identity';
 import { ShareLink } from '../components/share-link';
 import { useState, type FormEvent } from 'react';
@@ -38,6 +40,7 @@ export async function loadFork({ params }: LoaderFunctionArgs) {
 type ForkPageData = Extract<Awaited<ReturnType<typeof loadFork>>, { status: 'ready' }>;
 
 function ForkEditor({ data }: { data: ForkPageData }) {
+  const { t } = useTranslation();
   const signer = useDraftSigner();
   const { title, proposal, blocks, passage } = data;
   const [wording, setWording] = useState(blocks[passage].text);
@@ -52,11 +55,11 @@ function ForkEditor({ data }: { data: ForkPageData }) {
     if (busy || signer.blocked) return;
     setError('');
     if (!wording.trim() || !author.trim() || /[\r\n]/.test(wording.trim())) {
-      setError('Enter a display name and one paragraph of wording.');
+      setError(t('enter_a_display_name_and_one_paragraph'));
       return;
     }
     if (!validSource(source.trim())) {
-      setError('Use an http or https link to a source, without login details.');
+      setError(t('use_an_http_or_https_link_to'));
       return;
     }
     setBusy(true);
@@ -69,11 +72,7 @@ function ForkEditor({ data }: { data: ForkPageData }) {
       );
       await navigate(`/wiki/${pathForTitle(title)}/fork/${proposal.cid}/${token}`);
     } catch (cause) {
-      setError(
-        cause instanceof Error && cause.message === keyUnavailable
-          ? keyUnavailable
-          : 'This browser could not sign the edit. Open Infinipedia over HTTPS or localhost, then try again.',
-      );
+      setError(cause instanceof Error && cause.message === keyUnavailable ? keyUnavailable : t('this_browser_could_not_sign_the_edit'));
     } finally {
       setBusy(false);
     }
@@ -81,8 +80,8 @@ function ForkEditor({ data }: { data: ForkPageData }) {
 
   return (
     <form className='fork-form' onSubmit={submit}>
-      <label htmlFor='wording'>Your wording</label>
-      <p id='wording-hint'>Keep the proposed paragraph or edit it. The rest of the article carries over.</p>
+      <label htmlFor='wording'>{t('your_wording')}</label>
+      <p id='wording-hint'>{t('keep_the_proposed_paragraph_or_edit_it')}</p>
       <textarea
         id='wording'
         aria-describedby='wording-hint'
@@ -92,7 +91,7 @@ function ForkEditor({ data }: { data: ForkPageData }) {
         maxLength={forkLimits.wording}
         rows={7}
       />
-      <label htmlFor='fork-source'>Source URL</label>
+      <label htmlFor='fork-source'>{t('source_url_label')}</label>
       <input
         id='fork-source'
         type='url'
@@ -102,20 +101,19 @@ function ForkEditor({ data }: { data: ForkPageData }) {
         required
         maxLength={forkLimits.source}
       />
-      <label htmlFor='fork-author'>Display name</label>
+      <label htmlFor='fork-author'>{t('display_name')}</label>
       <input id='fork-author' value={author} onChange={(event) => setAuthor(event.target.value)} required maxLength={forkLimits.author} autoComplete='nickname' />
       <p>
-        Your signing key stays in this browser. Anyone with the link can read this edit, your display name and your source. Your wording is shared under{' '}
-        <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
+        <Trans i18nKey='fork_consent' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer' /> }} />
       </p>
       {signer.notice}
-      {error && <p role='alert'>{error}</p>}
+      {error && <p role='alert'>{localizeError(error)}</p>}
       <button className='fork-primary' type='submit' disabled={signer.blocked || busy}>
-        {busy ? 'Signing…' : 'Sign and create link'}
+        {busy ? t('signing') : t('sign_and_create_link')}
       </button>
       {!signer.account && error === keyUnavailable && (
         <button className='text-button' type='submit' value='temporary'>
-          Sign for this tab
+          {t('sign_for_this_tab')}
         </button>
       )}
     </form>
@@ -123,6 +121,7 @@ function ForkEditor({ data }: { data: ForkPageData }) {
 }
 
 function SignedFork({ data }: { data: ForkPageData }) {
+  const { t } = useTranslation();
   const { record, blocks, passage, baseline } = data;
   if (!record) return null;
   const edited: Block = { kind: 'paragraph', text: record.wording };
@@ -131,20 +130,20 @@ function SignedFork({ data }: { data: ForkPageData }) {
     <>
       <p className='fork-wording'>{edited.text}</p>
       <p className='fork-source'>
-        Source ·{' '}
+        {t('source')}{' '}
         <a href={record.source} rel='ugc noreferrer'>
           {record.source}
         </a>
       </p>
       <details className='fork-detail'>
-        <summary>Verified signature · {record.author}</summary>
-        <p>This browser verified the edit and display name against this Ed25519 public key.</p>
+        <summary>{t('verified_signature', { author: record.author })}</summary>
+        <p>{t('this_browser_verified_the_edit_and_display')}</p>
         <code>{record.publicKey}</code>
       </details>
       <section className='fork-changes'>
-        <h2>Changes from the proposal</h2>
+        <h2>{t('changes_from_the_proposal')}</h2>
         {parent.text === edited.text ? (
-          <p>Adopted the proposed wording and added a source.</p>
+          <p>{t('adopted_the_proposed_wording_and_added_a')}</p>
         ) : (
           <div className='history-changes'>
             <DiffBlock before={parent} after={edited} />
@@ -152,7 +151,7 @@ function SignedFork({ data }: { data: ForkPageData }) {
         )}
       </section>
       <details className='fork-detail fork-full'>
-        <summary>Read the full version</summary>
+        <summary>{t('read_the_full_version')}</summary>
         <div className='passage-text'>
           {blocks.map((block, index) => (
             <BlockText key={index} block={index === passage ? edited : block} />
@@ -161,46 +160,44 @@ function SignedFork({ data }: { data: ForkPageData }) {
       </details>
       <ShareLink />
       <p className='attribution'>
-        Based on the demo excerpt of <a href={wikipediaRevisionUrl(baseline.wikipediaRevision)}>Wikipedia revision {baseline.wikipediaRevision}</a> and its editorial
-        revisions. Text is shared under CC BY-SA 4.0.
+        <Trans
+          i18nKey='fork_origin'
+          components={{ wikiLink: <a href={wikipediaRevisionUrl(baseline.wikipediaRevision)} /> }}
+          values={{ revision: baseline.wikipediaRevision }}
+        />
       </p>
     </>
   );
 }
 
 export function ForkPage() {
+  const { t } = useTranslation();
   const data = useLoaderData<typeof loadFork>();
   if (data.status !== 'ready') {
     const invalid = data.status === 'invalid';
     return (
       <section className='status'>
-        <title>Fork unavailable – Infinipedia</title>
-        <h1>{invalid ? 'This edit could not be verified' : 'Original proposal unavailable'}</h1>
-        <p>
-          {invalid
-            ? 'Ask the sender for the complete link or return to the proposal to start a new version.'
-            : 'This link refers to a proposal outside the current demo.'}
-        </p>
-        <Link to={invalid ? data.history : '/'}>{invalid ? 'Back to proposal history' : 'Back to Infinipedia'}</Link>
+        <title>{t('fork_unavailable_infinipedia')}</title>
+        <h1>{invalid ? t('this_edit_could_not_be_verified') : t('original_proposal_unavailable')}</h1>
+        <p>{invalid ? t('ask_the_sender_for_the_complete_link') : t('this_link_refers_to_a_proposal_outside')}</p>
+        <Link to={invalid ? data.history : '/'}>{invalid ? t('back_to_proposal_history') : t('back_to_infinipedia')}</Link>
       </section>
     );
   }
   const { title, proposal, record } = data;
   return (
     <article className='fork-page'>
-      <title>{`${title} – ${record ? 'Signed version' : 'Start a version'} – Infinipedia`}</title>
+      <title>{`${title} – ${record ? t('signed_version') : t('start_a_version')} – Infinipedia`}</title>
       <Link className='fork-back' to={data.history}>
-        {title} revision history
+        {t('revision_history_title', { title })}
       </Link>
-      <h1>{record ? title : `Start your version of ${title}`}</h1>
+      <h1>{record ? title : t('start_version', { title })}</h1>
       {record && (
         <p className='fork-byline'>
-          A version by <strong>{record.author}</strong>
+          <Trans i18nKey='version_by' components={{ author: <strong>{record.author}</strong> }} />
         </p>
       )}
-      <p className='fork-origin'>
-        Based on {proposal.author}’s proposal for {groups[proposal.group].name}, “{proposal.summary}”.
-      </p>
+      <p className='fork-origin'>{t('fork_proposal', { author: proposal.author, group: groups[proposal.group].name, summary: proposal.summary })}</p>
       {record ? <SignedFork data={data} /> : <ForkEditor key={proposal.cid} data={data} />}
     </article>
   );

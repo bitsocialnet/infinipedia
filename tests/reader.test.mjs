@@ -52,6 +52,8 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   await a.getByRole('combobox').fill('https://en.wikipedia.org/wiki/Tea');
   await a.getByRole('combobox').press('Enter');
   await a.getByRole('heading', { name: 'Tea', exact: true }).waitFor();
+  await a.getByRole('link', { name: 'English Wikipedia', exact: true }).waitFor();
+  await a.getByRole('link', { name: 'Wikipedia revision 42', exact: true }).waitFor();
   await a.getByRole('link', { name: 'water', exact: true }).waitFor();
   assert.equal(await a.locator('a[href^="javascript:"]').count(), 0);
   assert.equal(await a.evaluate(() => window.testSideEffect), undefined);
@@ -111,6 +113,8 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     return page.url();
   };
   const link = await edit(a, 'Tara', 'Steep leaves in hot water.');
+  assert.equal(await a.locator('.fork-byline strong').innerText(), 'Tara');
+  await a.getByRole('link', { name: 'Wikipedia revision 42', exact: true }).waitFor();
   await t.test('a downloaded version opens in a separate browser and is verified before saving', async () => {
     const received = await reader();
     const download = a.waitForEvent('download');

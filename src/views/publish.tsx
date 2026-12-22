@@ -1,3 +1,5 @@
+import { localizeError } from '../lib/translations';
+import { useTranslation, Trans } from 'react-i18next';
 import { useDraftSigner } from '../components/signing-identity';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,6 +11,7 @@ import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { cidOf, shortCid } from '../lib/cid';
 
 function Editor({ previous, options, start }: { previous?: Issue; options: Selection[]; start?: string }) {
+  const { t } = useTranslation();
   const signer = useDraftSigner();
   const navigate = useNavigate();
   const [picked, setPicked] = useState(() => {
@@ -24,7 +27,7 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const issueNumber = (previous?.index.earlier.length ?? -1) + 2;
-  const headline = previous ? 'Prepare issue ' + issueNumber : 'Create an edition';
+  const headline = previous ? t('prepare_issue', { number: issueNumber }) : t('create_an_edition');
   function pick(title: string, token: string) {
     const next = new Map(picked);
     if (next.get(title) === token) next.delete(title);
@@ -46,13 +49,13 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
     setBusy(true);
     setError('');
     try {
-      if (draft.feed && !validFeed(draft.feed)) throw new Error('Use the raw GitHub link to a public JSON file. You can also leave this blank.');
+      if (draft.feed && !validFeed(draft.feed)) throw new Error(t('use_the_raw_github_link_to_a'));
       const token = await signInBrowser({ kind: 'issue', prior: previous?.token, draft }, temporary, signer.account?.publicKey);
       const issue = await readIssue(token);
       if (!temporary) await keepIssue(issue, !signer.account);
       await navigate('/edition/' + token, { state: { temporary } });
     } catch (cause) {
-      setError(cause instanceof Error && cause.constructor === Error ? cause.message : 'Could not save the issue in this browser. Check site storage and try again.');
+      setError(cause instanceof Error && cause.constructor === Error ? cause.message : t('could_not_save_the_issue_in_this'));
     } finally {
       setBusy(false);
     }
@@ -60,32 +63,36 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
   return (
     <div className='publishing'>
       <title>{headline + ' – Infinipedia'}</title>
-      <Link to='/library'>Library</Link>
+      <Link to='/library'>{t('library')}</Link>
       <h1>{headline}</h1>
-      <p className='publisher-intro'>Give readers a set of versions they can follow. Each writer keeps their byline, sources and signed history.</p>
+      <p className='publisher-intro'>{t('give_readers_a_set_of_versions_they')}</p>
       <form onSubmit={sign}>
         <fieldset disabled={busy} className='pub-main'>
-          <legend>Editorial identity</legend>
-          <label htmlFor='edition-name'>Edition name</label>
-          <input required id='edition-name' value={name} onChange={(e) => setName(e.target.value)} placeholder='e.g. The Field Notebook' maxLength={issueLimits.name} />
-          <label htmlFor='edition-principles'>What guides your choices?</label>
+          <legend>{t('editorial_identity')}</legend>
+          <label htmlFor='edition-name'>{t('edition_name')}</label>
+          <input
+            required
+            id='edition-name'
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('e_g_the_field_notebook')}
+            maxLength={issueLimits.name}
+          />
+          <label htmlFor='edition-principles'>{t('what_guides_your_choices')}</label>
           <textarea
             id='edition-principles'
             rows={3}
             required
             value={principles}
             onChange={(e) => setPrinciples(e.target.value)}
-            placeholder='What can readers expect from your edition?'
+            placeholder={t('what_can_readers_expect_from_your_edition')}
             maxLength={issueLimits.principles}
           />
-          <p>One edition per browser signing key. Use this browser to sign future issues. Keep your links, since clearing site data can remove your key.</p>
+          <p>{t('one_edition_per_browser_signing_key_use')}</p>
           <details open={!!previous?.index.feed}>
-            <summary>Automatic updates (optional)</summary>
-            <p>
-              Share by link alone or give followers a public file to check. You can download the signed file after creating this issue and host it in your own GitHub
-              repository. Nothing is uploaded here.
-            </p>
-            <label htmlFor='update-address'>Update address</label>
+            <summary>{t('automatic_updates_optional')}</summary>
+            <p>{t('share_by_link_alone_or_give_followers')}</p>
+            <label htmlFor='update-address'>{t('update_address')}</label>
             <input
               id='update-address'
               type='url'
@@ -94,14 +101,14 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
               onChange={(e) => setFeed(e.target.value)}
               placeholder='https://raw.githubusercontent.com/…'
             />
-            <p>Use the same file for each release. Example address</p>
+            <p>{t('use_the_same_file_for_each_release')}</p>
             <code>https://raw.githubusercontent.com/owner/repo/main/infinipedia.json</code>
-            {previous && previous.index.feed !== draft.feed && <p>Changing the address requires sending readers a new issue link.</p>}
+            {previous && previous.index.feed !== draft.feed && <p>{t('changing_the_address_requires_sending_readers_a')}</p>}
           </details>
         </fieldset>
         <fieldset className='pub-pick' disabled={busy}>
-          <legend>Choose from your library</legend>
-          <p>Select one version per article, up to {issueLimits.articles}. Choosing another version replaces the previous selection for that title.</p>
+          <legend>{t('choose_from_your_library')}</legend>
+          <p>{t('select_versions', { limit: issueLimits.articles })}</p>
           {options.map(({ passage, token, cid }) => {
             const edit = passage.edits.at(-1)!;
             const { title } = passage.original;
@@ -115,14 +122,14 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
                   </span>
                 </label>
                 <details>
-                  <summary>Review passage</summary>
+                  <summary>{t('review_passage')}</summary>
                   <p>{edit.wording}</p>
                   <a href={edit.source} target='_blank' rel='ugc noreferrer'>
-                    Source at {new URL(edit.source).hostname}
+                    {t('source_at', { host: new URL(edit.source).hostname })}
                   </a>{' '}
                   ·{' '}
                   <Link target='_blank' rel='noreferrer' to={'/v/' + token}>
-                    All changes
+                    {t('all_changes')}
                   </Link>
                 </details>
               </div>
@@ -131,44 +138,36 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
         </fieldset>
         <div className='pub-final'>
           <h2>
-            Issue {issueNumber} · {picked.size} {picked.size === 1 ? 'article' : 'articles'}
+            {t('issue_number', { number: issueNumber })} · {picked.size === 1 ? t('1_article') : t('article_number', { number: picked.size })}
           </h2>
           {previous && (
             <p>
-              Continues{' '}
+              {t('continues')}{' '}
               <Link to={'/edition/' + previous.token}>
                 {previous.index.name} · {shortCid(previous.cid)}
               </Link>
             </p>
           )}
           <p>
-            Anyone with the link can read the selected versions and their history under{' '}
-            <a target='_blank' rel='noreferrer' href='https://creativecommons.org/licenses/by-sa/4.0/'>
-              CC BY-SA 4.0
-            </a>
-            . Only the items you choose go in the link.
+            <Trans i18nKey='publish_license' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer' /> }} />
           </p>
           {signer.notice}
-          {!changed && <p>Change your selection or statement to sign another issue.</p>}
+          {!changed && <p>{t('change_your_selection_or_statement_to_sign')}</p>}
           {!!error && (
             <p role='alert'>
-              {error === keyUnavailable
-                ? standalone
-                  ? 'Could not use a saved key. Retry or sign a one-off issue. Keep the link or file. You cannot publish updates to a one-off issue.'
-                  : 'Updates require a saved signing key. Retry with site storage enabled in the same browser.'
-                : error}
+              {error === keyUnavailable ? (standalone ? t('could_not_use_a_saved_key_retry') : t('updates_require_a_saved_signing_key_retry')) : localizeError(error)}
             </p>
           )}
           <div className='version-actions'>
             <button className='fork-primary' disabled={signer.blocked || !changed || busy || !picked.size} type='submit'>
-              {busy ? 'Signing…' : 'Sign and create issue'}
+              {busy ? t('signing') : t('sign_and_create_issue')}
             </button>
             {!signer.account && error === keyUnavailable && standalone && (
               <button className='text-button' type='submit' value='temporary' disabled={busy}>
-                Sign a one-off issue
+                {t('sign_a_one_off_issue')}
               </button>
             )}
-            <Link to='/library'>Cancel</Link>
+            <Link to='/library'>{t('cancel')}</Link>
           </div>
         </div>
       </form>
@@ -178,6 +177,7 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
 
 // Show the actual verified text before signing a selection, even if local display metadata has changed.
 function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue }) {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const [options, setOptions] = useState<Selection[]>();
   const [broken, setBroken] = useState(0);
@@ -210,26 +210,19 @@ function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue 
   if (!options)
     return (
       <p className='status' role='status'>
-        Checking your saved versions…
+        {t('checking_your_saved_versions')}
       </p>
     );
   return (
     <>
-      {!!broken && (
-        <p role='alert'>
-          Skipped {broken} saved {broken === 1 ? 'link' : 'links'} that could not be verified.
-        </p>
-      )}
+      {!!broken && <p role='alert'>{broken === 1 ? t('skipped_a_saved_link_that_could_not') : t('unverified_links', { number: broken })}</p>}
       {options.length ? (
         <Editor previous={previous} options={options} start={params.get('include') ?? undefined} />
       ) : (
         <div className='publishing'>
-          <h1>Create an edition</h1>
-          <p className='publisher-intro'>
-            Start with one passage. Write your version of an article or save a writer’s signed link to your library. Then come back here to select the articles your
-            readers will see.
-          </p>
-          <Link to='/discover'>Explore questions</Link> · <Link to='/'>Find an article</Link>
+          <h1>{t('create_an_edition')}</h1>
+          <p className='publisher-intro'>{t('start_with_one_passage_write_your_version')}</p>
+          <Link to='/discover'>{t('explore_questions')}</Link> · <Link to='/'>{t('find_an_article')}</Link>
         </div>
       )}
     </>
@@ -237,13 +230,14 @@ function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue 
 }
 
 export function PublishPage() {
+  const { t } = useTranslation();
   const saved = useLibrary();
   const { entries, ready, error } = useIssues();
-  if (!ready) return <p className='status'>Checking your edition…</p>;
+  if (!ready) return <p className='status'>{t('checking_your_edition')}</p>;
   if (error)
     return (
       <p className='status' role='alert'>
-        {error}
+        {localizeError(error)}
       </p>
     );
   const previous = entries.find((entry) => entry.mine)?.issue;

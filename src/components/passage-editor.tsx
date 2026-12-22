@@ -1,3 +1,5 @@
+import { localizeError } from '../lib/translations';
+import { useTranslation, Trans } from 'react-i18next';
 import { useDraftSigner } from '../components/signing-identity';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +9,7 @@ import { limits, readPassage, type Passage } from '../lib/passage';
 import { DiffBlock } from './text';
 
 export function PassageEditor({ passage, onClose }: { passage: Passage; onClose: () => void }) {
+  const { t } = useTranslation();
   const signer = useDraftSigner();
   const { original, edits } = passage;
   const before = edits.at(-1)?.wording ?? original.quote;
@@ -46,11 +49,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
       }
       await navigate('/v/' + token, { state: { unsaved, temporary } });
     } catch (cause) {
-      setError(
-        cause instanceof Error && cause.constructor === Error
-          ? cause.message
-          : 'Could not sign this version. Check that this browser allows site storage and uses HTTPS or localhost.',
-      );
+      setError(cause instanceof Error && cause.constructor === Error ? cause.message : t('could_not_sign_this_version_check_that'));
     } finally {
       setBusy(false);
     }
@@ -67,14 +66,14 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
       }}
     >
       <div className='sheet-heading'>
-        <h2 id='edit-title'>Your version of {original.title}</h2>
+        <h2 id='edit-title'>{t('your_version', { title: original.title })}</h2>
         <button disabled={busy} type='button' className='text-button' onClick={onClose}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
       <form className='fork-form editor-layout' onSubmit={submit}>
         <div className='edit-fields'>
-          <label htmlFor='new-wording'>Your wording</label>
+          <label htmlFor='new-wording'>{t('your_wording')}</label>
           <textarea
             ref={editor}
             readOnly={busy}
@@ -85,11 +84,19 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
             value={wording}
             onChange={(event) => setWording(event.target.value)}
           />
-          <label htmlFor='new-reason'>Why change it?</label>
-          <input readOnly={busy} required type='text' id='new-reason' name='reason' maxLength={limits.reason} placeholder='Explain what the source adds or corrects' />
-          <label htmlFor='new-source'>Source URL</label>
+          <label htmlFor='new-reason'>{t('why_change_it')}</label>
+          <input
+            readOnly={busy}
+            required
+            type='text'
+            id='new-reason'
+            name='reason'
+            maxLength={limits.reason}
+            placeholder={t('explain_what_the_source_adds_or_corrects')}
+          />
+          <label htmlFor='new-source'>{t('source_url_label')}</label>
           <input readOnly={busy} required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
-          <label htmlFor='new-author'>Display name</label>
+          <label htmlFor='new-author'>{t('display_name')}</label>
           <input
             readOnly={busy}
             required
@@ -102,7 +109,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
           />
         </div>
         <details ref={preview} className='preview-panel'>
-          <summary>Preview changes</summary>
+          <summary>{t('preview_changes')}</summary>
           <div className='history-changes edit-preview'>
             {wording.trim() && wording.trim() !== before ? (
               <DiffBlock before={{ kind: 'paragraph', text: before }} after={{ kind: 'paragraph', text: wording.trim() }} />
@@ -113,21 +120,17 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
         </details>
         <div className='edit-finish'>
           <p className='edit-consent'>
-            Anyone with this link can read your edit, name and source under{' '}
-            <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer'>
-              CC BY-SA 4.0
-            </a>
-            . Your key stays in this browser. Wikipedia is unchanged.
+            <Trans i18nKey='edit_consent' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer' /> }} />
           </p>
           {signer.notice}
-          {error && <p role='alert'>{error}</p>}
+          {error && <p role='alert'>{localizeError(error)}</p>}
           <div className='sign-actions'>
             <button className='fork-primary' type='submit' disabled={signer.blocked || busy || wording.trim() === before}>
-              {busy ? 'Signing…' : 'Sign and create link'}
+              {busy ? t('signing') : t('sign_and_create_link')}
             </button>
             {!signer.account && error === keyUnavailable && (
               <button className='text-button' type='submit' value='temporary'>
-                Sign for this tab
+                {t('sign_for_this_tab')}
               </button>
             )}
           </div>

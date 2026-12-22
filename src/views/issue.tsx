@@ -1,3 +1,5 @@
+import { localizeError } from '../lib/translations';
+import { useTranslation, Trans } from 'react-i18next';
 import { useState } from 'react';
 import { Link, useLoaderData, useLocation, type LoaderFunctionArgs } from 'react-router-dom';
 import { ShareLink } from '../components/share-link';
@@ -18,6 +20,7 @@ export async function loadIssue({ params }: LoaderFunctionArgs) {
 }
 
 function IssueReader({ issue }: { issue: Issue }) {
+  const { t } = useTranslation();
   const { entries, ready } = useIssues();
   const installed = entries.find((entry) => entry.issue.id === issue.id);
   const following = useFollows().includes(issue.id);
@@ -38,75 +41,70 @@ function IssueReader({ issue }: { issue: Issue }) {
       await keepIssue(issue);
       if (!following) toggleFollow(id);
     } catch (cause) {
-      setError(cause instanceof Error && cause.constructor === Error ? cause.message : 'Could not save this edition. Check site storage in this browser.');
+      setError(cause instanceof Error && cause.constructor === Error ? cause.message : t('could_not_save_this_edition_check_site'));
     } finally {
       setBusy(false);
     }
   }
   return (
     <article className='issue'>
-      <title>{index.name + ' · Issue ' + number + ' – Infinipedia'}</title>
+      <title>{t('issue_title', { name: index.name, number })}</title>
       <header>
-        <p className='issue-meta'>
-          Signed edition · Issue {number} · {formatDate(index.issuedAt)}
-        </p>
+        <p className='issue-meta'>{t('signed_issue', { number, date: formatDate(index.issuedAt) })}</p>
         <h1>{index.name}</h1>
         <p className='publisher-intro'>{index.principles}</p>
         <div className='version-actions'>
-          {older && <Link to={'/edition/' + installed.issue.token}>Open the issue saved in this browser</Link>}
+          {older && <Link to={'/edition/' + installed.issue.token}>{t('open_the_issue_saved_in_this_browser')}</Link>}
           {!older && (!following || !current) && (
             <button type='button' disabled={!ready || busy} className='fork-primary' onClick={() => void follow()}>
-              {newer ? (following ? 'Use issue ' + number : 'Follow from issue ' + number) : 'Follow ' + index.name}
+              {newer ? (following ? t('use_issue', { number }) : t('follow_from', { number })) : t('follow_name', { name: index.name })}
             </button>
           )}
-          {current && following && <Link to='/groups'>Following · Manage in Groups</Link>}
-          {current && mine && <Link to='/publish'>Prepare next issue</Link>}
+          {current && following && <Link to='/groups'>{t('following_manage_in_groups')}</Link>}
+          {current && mine && <Link to='/publish'>{t('prepare_next_issue')}</Link>}
           <details className='issue-identity'>
-            <summary>Publisher identity</summary>
-            <p>The issue is signed by the key below. Anyone can choose a display name. Each contributor signs their own changes.</p>
+            <summary>{t('publisher_identity')}</summary>
+            <p>{t('the_issue_is_signed_by_the_key')}</p>
             <code>{index.publicKey}</code>
-            <p>Issue ID</p>
+            <p>{t('issue_id')}</p>
             <code>{cid}</code>
-            {!!index.earlier.length && <p>Previous issue · {shortCid(index.earlier.at(-1)!)}</p>}
+            {!!index.earlier.length && <p>{t('previous_issue', { id: shortCid(index.earlier.at(-1)!) })}</p>}
           </details>
         </div>
         {state?.temporary ? (
-          <p className='choose-note'>One-off issue. Copy the link or download the file to keep it. This temporary publisher key cannot sign future issues.</p>
+          <p className='choose-note'>{t('one_off_issue_copy_the_link_or')}</p>
         ) : older ? (
-          <p>This issue is older or has a different history. Your saved copy stays in place.</p>
+          <p>{t('this_issue_is_older_or_has_a')}</p>
         ) : (
           <>
             {index.feed && !mine ? (
               <p className='issue-info'>
-                Following checks this public file for signed updates when you visit Infinipedia. The host receives your request.{' '}
+                {t('following_checks_this_public_file_for_signed')}{' '}
                 <a href={index.feed} target='_blank' rel='noreferrer'>
                   {index.feed}
                 </a>
               </p>
             ) : (
               <p className='issue-info'>
-                {index.feed ? 'Publish new issues at the same update address.' : 'Updates travel by link. Open the publisher’s next issue to update your copy.'} Following
-                gives this edition priority on matching articles.
+                {index.feed ? t('publish_new_issues_at_the_same_update') : t('updates_travel_by_link_open_the_publishers')}{' '}
+                {t('following_gives_this_edition_priority_on_matching')}
               </p>
             )}
           </>
         )}
-        {error && <p role='alert'>{error}</p>}
-        <ShareLink label='Share this issue' file={mine && current && index.feed ? undefined : { issue: token }} />
+        {error && <p role='alert'>{localizeError(error)}</p>}
+        <ShareLink label={t('share_this_issue')} file={mine && current && index.feed ? undefined : { issue: token }} />
         {mine && current && index.feed && (
           <details className='issue-file' open>
-            <summary>Publish updates</summary>
+            <summary>{t('publish_updates')}</summary>
             <p>
-              <a href={fileUrl({ issue: token })} download={index.feed.split('/').at(-1)}>
-                Download signed JSON
-              </a>{' '}
-              and put it at your public address. Replace that file when you release a new issue. Nothing has been uploaded.
+              <Trans i18nKey='download_issue' components={{ download: <a href={fileUrl({ issue: token })} download={index.feed.split('/').at(-1)} /> }} />
             </p>
             <code>{index.feed}</code>
           </details>
         )}
       </header>
-      <h2 className='issue-heading'>{selections.length === 1 ? 'In this issue' : selections.length + ' articles in this issue'}</h2>
+      <h2 className='issue-heading'>{selections.length === 1 ? t('in_this_issue') : t('issue_articles', { number: selections.length })}</h2>
       {selections.map(({ passage, token: link, cid: selectionId }) => {
         const edit = passage.edits.at(-1)!;
         const { title, live } = passage.original;
@@ -116,17 +114,17 @@ function IssueReader({ issue }: { issue: Issue }) {
               <h2>
                 <Link to={'/v/' + link}>{title}</Link>
               </h2>
-              <p>By {edit.author}</p>
+              <p>{t('by_author', { author: edit.author })}</p>
             </div>
             <div>
               <p>{edit.wording}</p>
               <p>{edit.reason}</p>
               <div className='version-actions'>
-                <Link to={'/v/' + link}>Review changes</Link>
+                <Link to={'/v/' + link}>{t('review_changes')}</Link>
                 <a href={edit.source} rel='ugc noreferrer'>
-                  Source at {new URL(edit.source).hostname}
+                  {t('source_at', { host: new URL(edit.source).hostname })}
                 </a>
-                {current && <Link to={'/wiki/' + pathForTitle(title) + '?v=' + id + (live ? '&full=1' : '')}>Read in article</Link>}
+                {current && <Link to={'/wiki/' + pathForTitle(title) + '?v=' + id + (live ? '&full=1' : '')}>{t('read_in_article')}</Link>}
               </div>
             </div>
           </section>
@@ -134,11 +132,11 @@ function IssueReader({ issue }: { issue: Issue }) {
       })}
       {current && !!installed.past.length && (
         <details className='issue-file'>
-          <summary>Previous issues saved here</summary>
+          <summary>{t('previous_issues_saved_here')}</summary>
           <ul>
             {installed.past.map((link, i) => (
               <li key={i}>
-                <Link to={'/edition/' + link}>Open earlier issue {i + 1 === 1 ? '(most recent)' : ''}</Link>
+                <Link to={'/edition/' + link}>{i === 0 ? t('open_earlier_issue_most_recent') : t('open_earlier_issue')}</Link>
               </li>
             ))}
           </ul>
@@ -149,13 +147,14 @@ function IssueReader({ issue }: { issue: Issue }) {
 }
 
 export function IssuePage() {
+  const { t } = useTranslation();
   const issue = useLoaderData<typeof loadIssue>();
   if (!issue)
     return (
       <section className='status'>
-        <h1>This edition could not be verified</h1>
-        <p>Check the full link and that this browser supports signing and compression.</p>
-        <Link to='/groups'>Groups you follow</Link>
+        <h1>{t('this_edition_could_not_be_verified')}</h1>
+        <p>{t('check_the_full_link_and_that_this')}</p>
+        <Link to='/groups'>{t('groups_you_follow')}</Link>
       </section>
     );
   return <IssueReader issue={issue} key={issue.cid} />;
