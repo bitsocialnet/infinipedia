@@ -7,7 +7,7 @@ import { refreshEdition, useEdition } from '../lib/edition-store';
 import { toggleFollow, useFollows } from '../lib/follows';
 
 export function EditionStatus() {
-  const { edition, status } = useEdition();
+  const { edition, status, retryAt } = useEdition();
   const latest = edition?.entries.at(-1);
   return (
     <div className='edition-status'>
@@ -17,10 +17,17 @@ export function EditionStatus() {
         {status === 'current' && 'Up to date with the publisher.'}
         {status === 'included' && 'Showing the verified edition included with Infinipedia.'}
         {status === 'saved' && 'Showing the last verified edition saved in this browser.'}
-        {status === 'unavailable' && (edition ? 'Publisher unavailable or update unverified. Showing the last verified edition.' : 'No verified edition is available.')}
+        {retryAt > 0 ? (
+          <>
+            Gateway rate limit. Check again after {new Date(retryAt).toLocaleTimeString()}.{' '}
+            {edition ? 'Showing the last verified edition.' : 'No verified edition is available.'}
+          </>
+        ) : (
+          status === 'unavailable' && (edition ? 'Publisher unavailable or update unverified. Showing the last verified edition.' : 'No verified edition is available.')
+        )}
         {latest && <> Latest edit: {latest.summary}</>}
       </p>
-      <button type='button' className='text-button' onClick={() => void refreshEdition()} disabled={status === 'checking' || status === 'loading'}>
+      <button type='button' className='text-button' onClick={() => void refreshEdition(true)} disabled={status === 'checking' || status === 'loading' || retryAt > 0}>
         Check for updates
       </button>
       <details>
