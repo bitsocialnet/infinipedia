@@ -4,6 +4,18 @@
 
 The [design sketch](../how-it-could-work.md) describes possible infrastructure. This plan describes what a reader or writer should be able to do and how we'll learn whether it matters. These are bets to test. The [README](../README.md) describes what actually ships.
 
+## First review checkpoint
+
+| Area | Available in the local build | What still needs evidence |
+| --- | --- | --- |
+| Reading and writing | English Wikipedia search, links, article context, change preview, signed versions, replies, local library, links and files | Can someone explain and send a useful change on their own phone? |
+| Discovery | Interactive Pluto example, 20 AI-assisted questions with two sources each, filters, related topics, followable openings | Editorial review, source quality and whether readers choose another question |
+| Editions | One publisher per saved key, signed issues, contributor credit, following, priority, optional public file updates | Independent publisher onboarding, real publishing cadence and reliability outside the test setup |
+| Return visits | Recent edits, Talk topics, comparison with a year ago, exact revision comparisons and a manual watchlist | Do writers return to review changes? Which updates justify a notification? |
+| Audience | [Pilot script and public examples](reader-pilot.md) | Recruitment, real sends and independent retention are still untested |
+
+**Next decision.** Review the five-minute path below and run the first five sessions before adding more guides, multi-editor moderation or network infrastructure. Keep the results of observed sessions separate from browser tests. The public demo may run a different revision.
+
 ## First audience
 
 | Who | What they want | What we'd look for |
@@ -46,6 +58,8 @@ Make an edition as easy to start as a blog. Give it a stable identity, editorial
 Start with a single publisher. Then add collaborators, proposals, moderation, adoption of other writers' work with credit and a way to take a rejected edit elsewhere. Test with an independent publisher who has no repository access. Other candidates include a science desk, an economics school, a plain-language edition for students, a Bitcoin community and historians working from different national perspectives.
 
 ### 5. Recruit editors and test demand
+
+Use the [pilot script](reader-pilot.md) to start with a small group, record where people need help and decide which assumption to test next.
 
 With permission for outreach, find 10–20 people who have already published a specific, sourced criticism of Wikipedia. Offer to help them put that example into Infinipedia. Watch someone try it unaided, then help if needed. Ask where they would normally publish the correction and whether they'd actually send this link. Follow up after a week. Record why they did or didn't return.
 

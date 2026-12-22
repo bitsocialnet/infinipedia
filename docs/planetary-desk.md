@@ -43,4 +43,6 @@ ipfs name publish --key=planetary-desk "/ipfs/$edition_cid"
 
 Readers follow the group once. Its edition becomes their first choice until they reorder or unfollow it. The client checks the stable IPNS gateway when a follower opens an article, returns to the tab or reconnects. **Groups you follow → Planetary Desk → Check for updates** refreshes it explicitly. A verified newer issue must extend the history the reader already has. When the gateway fails, readers can still use their last verified issue or the signed one included with the app.
 
+Automatic checks are limited to one per minute in the tab. After an HTTP 429 response, both manual and automatic checks pause for at least a minute. The client uses the gateway’s `Retry-After` header when the browser can read it, with a maximum wait of one day. When local storage is available, that pause also carries over to other tabs and reloads.
+
 For local testing, set `VITE_PLANETARY_EDITION_URL` to an HTTP endpoint serving the signed index before starting or building the client. The endpoint must allow browser reads from the client origin. This changes the transport only. The pinned public key still controls which editions the reader accepts. For offline Kubo publishing, run an isolated daemon with `ipfs --offline daemon` and add `--allow-offline` to the name publish command.
