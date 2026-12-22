@@ -58,7 +58,7 @@ test('an account signs passages and editions, receives email verification and re
     if (res.url().includes('account.worker-')) workerCsp = res.headers()['content-security-policy'];
   });
   await context.route('**/.well-known/bitsocial-account', (route) =>
-    offline ? route.abort() : route.fulfill({ json: { v: 1, api }, headers: { 'Access-Control-Allow-Origin': '*' } }),
+    offline ? route.abort() : route.fulfill({ json: { v: 1, api, settings: 'https://accounts.example/?account=app' }, headers: { 'Access-Control-Allow-Origin': '*' } }),
   );
   await context.route(api + '/**', (route) => {
     const req = route.request();
@@ -114,6 +114,12 @@ test('an account signs passages and editions, receives email verification and re
   assert.equal(backup.length, 43);
   assert.match(workerCsp, /wasm-unsafe-eval/);
   await button(dialog, 'Hide key').click();
+  await dialog.getByText(/Save your key now/).waitFor();
+  assert.equal(await dialog.getByRole('link', { name: /accounts.example/ }).getAttribute('href'), 'https://accounts.example/?account=app');
+  await button(dialog, 'Show backup key').click();
+  await button(dialog, 'I saved my backup key').click();
+  await button(dialog, 'Show backup key').waitFor();
+  assert.equal(await dialog.getByText(/Save your key now/).count(), 0);
   assert.equal(await dialog.locator('code').textContent(), signer.address);
   await button(dialog, 'Close').click();
   const edit = await sign(page, 'New author');

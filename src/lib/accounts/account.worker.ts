@@ -34,8 +34,10 @@ async function perform({ request, expected }: Job): Promise<Reply> {
     return { account };
   };
   if (request.type === 'export' && saved) {
-    const result = saved.account.backedUp ? { account: saved.account } : await persist({ ...saved, account: { ...saved.account, backedUp: true } });
-    return { ...result, backup: saved.seed.replace(/=+$/, '') };
+    return { account: saved.account, backup: saved.seed.replace(/=+$/, '') };
+  }
+  if (request.type === 'backup-saved' && saved) {
+    return persist({ ...saved, account: { ...saved.account, backedUp: true } });
   }
   if (request.type === 'import' && !saved) {
     const imported = await create(normalizeBareKey(request.key));

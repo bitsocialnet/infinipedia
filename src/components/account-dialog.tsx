@@ -193,16 +193,23 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
               {t('bitsocial_backup_key')}
               <input readOnly autoComplete='off' spellCheck={false} className='key' value={backup.key} onFocus={(event) => event.currentTarget.select()} />
             </label>
-            <button className='fork-primary' type='button' onClick={() => show('manage')}>
-              {t('hide_key')}
-            </button>
+            <div className='account-actions'>
+              {!account.backedUp && (
+                <button className='fork-primary' type='button' disabled={!!busy} onClick={() => void submit({ type: 'backup-saved' })}>
+                  {t('account_backed_up')}
+                </button>
+              )}
+              <button className='text-button' type='button' disabled={!!busy} onClick={() => show('manage')}>
+                {t('hide_key')}
+              </button>
+            </div>
           </>
         )}
         {account && view === 'node' && <NodeForm account={account} busy={!!busy} submit={submit} />}
         {account && view === 'logout' && (
           <>
             <p>{t('this_removes_the_bitsocial_key_and_session')}</p>
-            {(!account.backedUp || !account.login) && <p>{t('keep_a_backup_first_without_a_working')}</p>}
+            {!account.login ? <p>{t('keep_a_backup_first_without_a_working')}</p> : !account.backedUp && <p>{t('account_confirm_backup')}</p>}
             <button type='button' className='fork-primary' disabled={!!busy} onClick={() => void submit({ type: 'logout' })}>
               {t('sign_out_on_this_device')}
             </button>
@@ -403,6 +410,11 @@ function AccountPanel({ account, busy, submit, show }: { account: Account; busy:
           <button className='text-button' type='button' disabled={busy} onClick={() => void submit({ type: 'export' })}>
             {t('show_backup_key')}
           </button>
+          {login?.service.settings && (
+            <a href={login.service.settings} target='_blank' rel='noopener noreferrer'>
+              {t('account_service_endpoint', { host: new URL(login.service.settings).host })} ↗
+            </a>
+          )}
           {!pending && (
             <button className='text-button' type='button' disabled={busy} onClick={() => show('credentials')}>
               {login ? t('change_email_or_password') : t('recover_email_login')}

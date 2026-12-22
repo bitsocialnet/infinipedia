@@ -7,6 +7,7 @@ export type Request =
   | { type: 'discover'; host: string }
   | { type: 'import'; key: string }
   | { type: 'export' }
+  | { type: 'backup-saved' }
   | { type: 'logout' }
   | { type: 'profile'; action: ProfileAction; own?: Host | null }
   | { type: 'verify'; password: string; code: string }
