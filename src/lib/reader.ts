@@ -48,7 +48,11 @@ function inline(element: Element) {
       return;
     }
     if (tag === 'BR') runs.push({ text: ' ' });
-    if (tag === 'IMG' && node.classList.contains('mwe-math-fallback-image-inline')) runs.push({ text: node.getAttribute('alt') || '' });
+    if (tag === 'IMG' && node.matches('.mwe-math-fallback-image-inline, .mwe-math-fallback-image-display')) {
+      // MediaWiki can include both MathML and a TeX image fallback for the same formula.
+      if (!node.closest('.mwe-math-element')?.querySelector('math')) runs.push({ text: node.getAttribute('alt') || '' });
+      return;
+    }
     if (tag === 'A') {
       const href = node.getAttribute('href') || '';
       if (href.startsWith('#cite_note')) {
@@ -94,7 +98,7 @@ export function extractReading(html: string): Reading {
   const body = fragment.querySelector('.mw-parser-output') ?? fragment;
   body
     .querySelectorAll(
-      'script, style, noscript, iframe, svg, form, .mw-editsection, .noprint, .navbox, .vertical-navbox, .metadata, .toc, #toc, .shortdescription, .mw-cite-backlink, .mwe-math-mathml-inline, [hidden]',
+      'script, style, noscript, iframe, svg, form, .mw-editsection, .noprint, .navbox, .vertical-navbox, .metadata, .toc, #toc, .shortdescription, .mw-cite-backlink, [hidden]',
     )
     .forEach((el) => el.remove());
   const references = new Map<string, Run[]>();

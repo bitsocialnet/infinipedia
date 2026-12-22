@@ -9,6 +9,7 @@ const tea = (lead) => `<div class="mw-parser-output">
   <div class="mw-heading"><h2 id="Preparation">Preparation</h2></div>
   <p>Steep leaves in <a href="/wiki/Water">water</a>.<sup class="reference"><a href="#cite_note-1"><span>[</span>1<span>]</span></a></sup></p>
   <p>It can also be served cold.</p>
+  <p>Root <span class="mwe-math-element"><span class="mwe-math-mathml-inline mwe-math-mathml-a11y"><math><semantics><msqrt><mn>9</mn></msqrt><annotation encoding="application/x-tex">sqrtTeX</annotation></semantics></math></span><img class="mwe-math-fallback-image-inline" alt="sqrtTeX"></span> and <span class="mwe-math-element"><img class="mwe-math-fallback-image-inline" alt="y"></span>.</p>
   <p>The ratio is <math class="mwe-math-element"><mfrac><msup><mi>x</mi><mn>2</mn></msup><mn>4</mn></mfrac></math>.</p>
   <p>Use the identity <math><mrow>${'<mi>x</mi><mo>+</mo>'.repeat(24)}<mn>1</mn></mrow></math> here.</p>
   <table class="wikitable"><caption>Tea types</caption><tr><th colspan="2">Name</th></tr>
@@ -64,6 +65,8 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   assert.equal(await a.getByRole('link', { name: 'A guide to tea' }).getAttribute('href'), 'https://example.org/tea');
   await a.getByRole('button', { name: 'Close reference' }).click();
   await a.locator('math mfrac msup').waitFor();
+  assert.equal(await a.locator('math msqrt').count(), 1);
+  assert.equal(await a.getByText(/sqrtTeX/).count(), 0);
   await t.test('long inline formulas scroll within the paragraph on a phone', async () => {
     const widths = await a
       .locator('.formula')
@@ -82,6 +85,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   await a.getByRole('link', { name: 'A guide to tea' }).waitFor();
   await a.getByRole('button', { name: 'Write a version', exact: true }).click();
   await a.getByRole('button', { name: 'The ratio is (x^(2))/(4).' }).waitFor();
+  await a.getByRole('button', { name: 'Root √(9) and y.', exact: true }).waitFor();
   await a.getByRole('button', { name: /Steep leaves in water/ }).click();
   assert.equal(await a.getByLabel('Your wording').inputValue(), 'Steep leaves in water.');
   await t.test('the editor fits a phone and keyboard users can return to their paragraph', async () => {
