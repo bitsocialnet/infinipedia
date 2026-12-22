@@ -1,15 +1,42 @@
-import { useEffect } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
+import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
+import { observeAccount } from '../lib/accounts/client';
+import { AccountButton } from './account-button';
+import { AppearanceButton } from './appearance';
+import { LanguageButton } from './language-button';
 import { SearchBox } from './search-box';
 
 const repo = 'https://github.com/bitsocialnet/infinipedia';
 
 export function Layout() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
-  const followingDesk = useFollows().includes('planetary');
+  const content = useRef<HTMLElement>(null);
+  const follows = useFollows();
+  const followingDesk = follows.includes('planetary');
+  const { entries } = useIssues();
+  useIssueChanges();
+  useEffect(observeAccount, []);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.hidden) return;
+      for (const { issue, mine } of entries) if (!mine && follows.includes(issue.id)) void checkIssue(issue);
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [entries, follows]);
   useEffect(() => {
     void initializeEdition();
     if (followingDesk) return watchEditionUpdates();
@@ -17,39 +44,53 @@ export function Layout() {
   useEffect(() => {
     if (followingDesk) void refreshEdition();
   }, [followingDesk, pathname]);
-  const onHome = pathname === '/';
 
-  useEffect(() => {
+  // Reset the page before the reader's section effect scrolls to a pasted Wikipedia anchor.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
   return (
     <div className='shell'>
-      <a className='skip-link' href='#content'>
-        Skip to content
+      <a
+        className='skip-link'
+        href='#content'
+        onClick={(event) => {
+          // The router owns the URL fragment. Leave the article and its query intact.
+          event.preventDefault();
+          content.current?.focus({ preventScroll: true });
+          content.current?.scrollIntoView({ block: 'start' });
+        }}
+      >
+        {t('skip_to_content')}
       </a>
       <header className='topbar'>
-        <Link to='/' className='topbar-logo' aria-label='Infinipedia home'>
+        <Link to='/' className='topbar-logo' aria-label={t('infinipedia_home')}>
           <img src={logoUrl} alt='' width={168} height={36} />
         </Link>
-        {!onHome && <SearchBox compact />}
-        <nav className='topbar-nav' aria-label='Main'>
-          <NavLink to='/groups'>Groups you follow</NavLink>
-          <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a>
+        <SearchBox compact />
+        <nav className='topbar-nav' aria-label={t('main')}>
+          <NavLink to='/discover'>{t('discover')}</NavLink>
+          <NavLink to='/library'>{t('library')}</NavLink>
+          <NavLink to='/groups' aria-label={t('groups_you_follow')}>
+            {t('groups')}
+          </NavLink>
         </nav>
+        <div className='topbar-tools'>
+          <LanguageButton />
+          <AppearanceButton />
+          <AccountButton />
+        </div>
       </header>
-      <p className='demo-note'>The baseline comes from Wikipedia. Planetary Desk signs its editions. The other editorial groups are examples.</p>
-      <main id='content' className='content'>
+      <main ref={content} id='content' className='content' tabIndex={-1}>
         <Outlet />
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. Planetary Desk updates travel over IPNS. Individual forks travel in share links. Your
-          browser verifies both. Article text comes from English Wikipedia and is available under{' '}
-          <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the editorial revisions are under the same license.
+          <Trans i18nKey='footer_notice' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' /> }} />
         </p>
         <p>
-          <a href={repo}>Source and design notes</a>
+          <a href={`${repo}/blob/master/how-it-could-work.md`}>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
         </p>
       </footer>
     </div>

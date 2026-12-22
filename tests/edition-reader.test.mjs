@@ -156,6 +156,35 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     await page.locator('.contested a').filter({ hasText: ceres.title }).click();
     await page.getByText(lead, { exact: true }).waitFor();
   }
+  await t.test('rate limits keep the verified issue and stop requests across navigation, focus and reload', async (subtest) => {
+    let requests = 0;
+    await page.clock.install();
+    await page.route(publisherUrl, (route) => {
+      requests++;
+      const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '120' };
+      return requests === 1 ? route.fulfill({ status: 429, headers, body: '' }) : route.fulfill({ headers, body: accepted });
+    });
+    subtest.after(() => page.unroute(publisherUrl));
+    await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
+    const check = page.getByRole('button', { name: 'Check for updates' });
+    await check.click();
+    await page.getByText(/Gateway rate limit/).waitFor();
+    assert.equal(await check.isDisabled(), true);
+    await home.click();
+    await page.locator('.contested a').filter({ hasText: ceres.title }).click();
+    await page.getByText(lead, { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
+    await page.reload();
+    await page.getByText(/Gateway rate limit/).waitFor();
+    await page.clock.fastForward(61000);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    assert.equal(await check.isDisabled(), true);
+    assert.equal(requests, 1);
+    await page.clock.fastForward(60000);
+    await check.click();
+    await page.getByText(/Up to date with the publisher/).waitFor();
+    assert.equal(requests, 2);
+  });
   await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
   await page.getByRole('button', { name: 'Unfollow Planetary Desk' }).click();
   await home.click();

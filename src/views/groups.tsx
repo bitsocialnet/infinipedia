@@ -1,9 +1,15 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { localizeError } from '../lib/translations';
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useCatalog } from '../lib/catalog';
+import { checkIssue, removeIssue, useIssues, useIssueStatus, type Installed } from '../lib/issue-store';
 import { Link } from 'react-router-dom';
 import { EditionStatus } from '../components/planetary-desk';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { curatedArticles } from '../data/articles';
-import { editorialGroupIds, groups, type Group, type GroupId } from '../data/groups';
+import { editorialGroupIds, type Group, type GroupId } from '../data/groups';
+import { guides } from '../data/guides';
 import { pathForTitle } from '../lib/article';
 import { moveFollow, resetFollows, toggleFollow, useFollows } from '../lib/follows';
 import { Stripes } from '../components/text';
@@ -14,13 +20,78 @@ const titlesBy = (id: GroupId) =>
     .map(([title]) => title);
 
 function writerLine(group: Group) {
-  if (group.writer === 'edition') return 'Signed editorial group · AI-assisted first issue';
-  if (group.writer === 'ai') return `AI writer, ${group.editors} human reviewers`;
-  if (group.writer === 'import') return 'Imported from the Wikipedia dump';
-  return `${group.editors} editors`;
+  if (group.writer === 'publisher') return i18next.t('signed_reader_edition');
+  if (group.writer === 'guide') return i18next.t('included_with_infinipedia_ai_assisted');
+  if (group.writer === 'edition') return i18next.t('signed_editorial_group_ai_assisted_first_issue');
+  if (group.writer === 'ai') return i18next.t('example_group_ai_assisted');
+  if (group.writer === 'import') return i18next.t('english_wikipedia');
+  return i18next.t('example_group');
+}
+
+function SavedIssue({ entry }: { entry: Installed }) {
+  const { t } = useTranslation();
+  const { issue, mine } = entry;
+  const status = useIssueStatus(issue.id);
+  const following = useFollows().includes(issue.id);
+  const [failed, setFailed] = useState(false);
+  const { index } = issue;
+  return (
+    <div className='edition-status'>
+      <p>
+        <Link to={'/edition/' + issue.token}>
+          {t('issue_number', { number: index.earlier.length + 1 })} ·{' '}
+          {issue.selections.length === 1 ? t('1_article') : t('article_number', { number: issue.selections.length })}
+        </Link>{' '}
+        · {t('key_digest', { digest: index.publicKey.slice(0, 8) })}
+      </p>
+      {mine ? (
+        <Link to='/publish'>{t('prepare_next_issue')}</Link>
+      ) : index.feed ? (
+        <>
+          <p>
+            {following ? t('checks_for_updates_at') : t('following_will_check_for_updates_at')}{' '}
+            <a rel='noreferrer' href={index.feed}>
+              {index.feed}
+            </a>
+          </p>
+          {following && (
+            <>
+              <p role='status'>
+                {status === 'current' && t('this_is_the_latest_issue_at_the')}
+                {status === 'checking' && t('checking_for_updates')}
+                {status === 'updated' && t('updated_to_a_new_signed_issue')}
+                {status === 'unavailable' && t('update_unavailable_or_unverified_keeping_the_last')}
+              </p>
+              <button type='button' className='text-button' disabled={status === 'checking'} onClick={() => void checkIssue(issue, true)}>
+                {t('check_for_new_issue')}
+              </button>
+            </>
+          )}
+        </>
+      ) : (
+        <p>{t('open_a_new_link_from_this_publisher')}</p>
+      )}
+      {!following && !mine && (
+        <p>
+          <button
+            type='button'
+            className='text-button'
+            onClick={() => {
+              if (window.confirm(t('remove_issues', { name: index.name }))) void removeIssue(issue.id).catch(() => setFailed(true));
+            }}
+          >
+            {t('remove_saved_issues')}
+          </button>
+        </p>
+      )}
+      {failed && <p role='alert'>{t('could_not_remove_these_issues_try_again')}</p>}
+    </div>
+  );
 }
 
 function GroupCard({ group, children }: { group: Group; children?: ReactNode }) {
+  const { t } = useTranslation();
+  const saved = useIssues().entries.find((entry) => entry.issue.id === group.id);
   const titles = group.id === 'planetary' ? planetaryTitles : titlesBy(group.id);
   return (
     <li className='group-card' style={{ '--pigment': group.pigment } as CSSProperties}>
@@ -30,12 +101,18 @@ function GroupCard({ group, children }: { group: Group; children?: ReactNode }) 
         <p className='group-writer'>{writerLine(group)}</p>
         <p>{group.description}</p>
         {group.id === 'planetary' && <EditionStatus />}
+        {saved && <SavedIssue entry={saved} />}
+        {group.id === 'guides' && (
+          <p>
+            <Link to='/discover'>{t('sourced_openings', { number: guides.length })}</Link>
+          </p>
+        )}
         {titles.length > 0 && (
           <p className='group-titles'>
-            Publishes its own version of{' '}
+            {t('publishes_its_own_version_of')}{' '}
             {titles.map((title, index) => (
               <span key={title}>
-                {index > 0 && ' and '}
+                {index > 0 && ', '}
                 <Link to={`/wiki/${pathForTitle(title)}?v=${group.id}`}>{title}</Link>
               </span>
             ))}
@@ -49,33 +126,38 @@ function GroupCard({ group, children }: { group: Group; children?: ReactNode }) 
 }
 
 export function GroupsPage() {
-  const follows = useFollows();
-  const others = editorialGroupIds.filter((id) => !follows.includes(id));
+  const { t } = useTranslation();
+  const groups = useCatalog();
+  const { ready, error, entries } = useIssues();
+  const follows = useFollows().filter((id) => groups[id]);
+  const others = [...entries.map((e) => e.issue.id), ...editorialGroupIds].filter((id) => !follows.includes(id));
 
   return (
     <div className='groups-page'>
-      <title>Groups you follow – Infinipedia</title>
-      <h1>Groups you follow</h1>
-      <p className='groups-lede'>
-        On every article you read the version of the first group in this list that publishes one. If none does, you read the Wikipedia baseline. Your choices stay in this
-        browser.
-      </p>
+      <title>{t('groups_you_follow_infinipedia')}</title>
+      <h1>{t('groups_you_follow')}</h1>
+      <p className='groups-lede'>{t('on_every_article_you_read_the_version')}</p>
 
-      <h2>In order of preference</h2>
+      <p>
+        <Link to='/publish'>{entries.some((entry) => entry.mine) ? t('prepare_your_next_issue') : t('create_an_edition')}</Link>
+      </p>
+      {!ready && <p role='status'>{t('checking_saved_editions')}</p>}
+      {!!error && <p role='alert'>{localizeError(error)}</p>}
+      <h2>{t('in_order_of_preference')}</h2>
       {follows.length === 0 ? (
-        <p className='groups-empty'>You follow no groups, so every article shows the Wikipedia baseline. Follow a group below to read its versions.</p>
+        <p className='groups-empty'>{t('you_follow_no_groups_so_every_article')}</p>
       ) : (
         <ol className='group-list'>
           {follows.map((id, index) => (
             <GroupCard key={id} group={groups[id]}>
-              <button type='button' onClick={() => moveFollow(id, -1)} disabled={index === 0} aria-label={`Move ${groups[id].name} up`}>
-                Move up
+              <button type='button' onClick={() => moveFollow(id, -1)} disabled={index === 0} aria-label={t('move_up', { name: groups[id].name })}>
+                {t('move_up_label')}
               </button>
-              <button type='button' onClick={() => moveFollow(id, 1)} disabled={index === follows.length - 1} aria-label={`Move ${groups[id].name} down`}>
-                Move down
+              <button type='button' onClick={() => moveFollow(id, 1)} disabled={index === follows.length - 1} aria-label={t('move_down', { name: groups[id].name })}>
+                {t('move_down_label')}
               </button>
-              <button type='button' onClick={() => toggleFollow(id)} aria-label={`Unfollow ${groups[id].name}`}>
-                Unfollow
+              <button type='button' onClick={() => toggleFollow(id)} aria-label={t('unfollow_name', { name: groups[id].name })}>
+                {t('unfollow')}
               </button>
             </GroupCard>
           ))}
@@ -83,18 +165,18 @@ export function GroupsPage() {
       )}
       <ul className='group-list group-list-fallback'>
         <GroupCard group={groups.baseline}>
-          <p className='group-fixed'>Always last</p>
+          <p className='group-fixed'>{t('always_last')}</p>
         </GroupCard>
       </ul>
 
       {others.length > 0 && (
         <>
-          <h2>Other groups</h2>
+          <h2>{t('other_groups')}</h2>
           <ul className='group-list'>
             {others.map((id) => (
               <GroupCard key={id} group={groups[id]}>
-                <button type='button' className='button-primary' onClick={() => toggleFollow(id)} aria-label={`Follow ${groups[id].name}`}>
-                  Follow
+                <button type='button' className='button-primary' onClick={() => toggleFollow(id)} aria-label={t('follow_name', { name: groups[id].name })}>
+                  {t('follow')}
                 </button>
               </GroupCard>
             ))}
@@ -103,7 +185,7 @@ export function GroupsPage() {
       )}
 
       <button type='button' className='text-button' onClick={resetFollows}>
-        Reset to the default list
+        {t('reset_to_the_default_list')}
       </button>
     </div>
   );

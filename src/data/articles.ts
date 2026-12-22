@@ -6,8 +6,10 @@ import plutoBaseline from './baseline/pluto.json';
 import shakespeareBaseline from './baseline/shakespeare-authorship-question.json';
 import { planetaryBaselines } from './planetary-baselines';
 import type { GroupId } from './groups';
+import type { Reading } from '../lib/reader';
 
 export type BaselineSnapshot = {
+  reading?: Reading;
   title: string;
   wikipediaRevision: number;
   wikipediaTimestamp: string;

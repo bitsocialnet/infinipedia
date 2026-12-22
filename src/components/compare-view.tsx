@@ -1,14 +1,20 @@
+import { useGuideLabels } from '../lib/guide-labels';
+import { useTranslation, Trans } from 'react-i18next';
+import { articleSource } from '../lib/wikipedia';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { groups, type GroupId } from '../data/groups';
-import { compareBlocks, countWords, wordDiff } from '../lib/align';
-import { versionFor, versionLabel, type Article, type Version } from '../lib/article';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useCatalog, versionLabel } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
+import { guideForTitle } from '../data/guides';
+import { compareBlocks, countWords, wordDiff, type Row } from '../lib/align';
+import { pathForTitle, versionFor, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
-
-const groupName = (id: GroupId) => groups[id].name;
+import { SelectionCredit } from './selection';
+import { Activity } from './activity';
+import { CopyPage } from './guide';
 
 function wordsChanged(left: Block[], right: Block[]) {
   let removed = 0;
@@ -22,31 +28,43 @@ function wordsChanged(left: Block[], right: Block[]) {
 }
 
 export function CompareView({ article, group }: { article: Article; group: GroupId }) {
+  const { t } = useTranslation();
+  const { questionLabel } = useGuideLabels();
+  const groups = useCatalog();
+  const groupName = (id: GroupId) => groups[id].name;
   const [params, setParams] = useSearchParams();
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const source = articleSource(params);
+  const full = source.size ? '&' + source : '';
 
   if (article.versions.length === 1) {
     return (
       <div className='compare-empty'>
-        <p>There is only one version of {article.title}: the Wikipedia baseline. When a group publishes its own revision, you can compare it here.</p>
+        <p>{t('only_wikipedia', { title: article.title })}</p>
+        <Link to={'/wiki/' + pathForTitle(article.title) + '?edit=1' + full}>{t('write_a_version')}</Link>
+        <Activity title={article.title} revision={article.baseline.wikipediaRevision} />
       </div>
     );
   }
 
   const pick = (key: 'a' | 'b', fallback: GroupId): Version => {
     const id = params.get(key) as GroupId | null;
-    return (id && id in groups && versionFor(article, id)) || versionFor(article, fallback)!;
+    return (id && Object.hasOwn(groups, id) && versionFor(article, id)) || versionFor(article, fallback)!;
   };
   const left = pick('a', 'baseline');
   const right = pick('b', group === 'baseline' ? article.versions[0].groups[0] : group);
+  const personal = right.selection ?? left.selection;
   const leftGroup = left.groups[0];
   const rightGroup = right.groups[0];
+  const guide = guideForTitle(article.title);
+  const path = '/wiki/' + pathForTitle(article.title);
+  const canonical = path + '/compare?a=' + leftGroup + '&b=' + rightGroup + full;
+  const pluto = article.title === 'Pluto' && [leftGroup, rightGroup].includes('geoscience') && [leftGroup, rightGroup].includes('baseline');
 
   const choose = (key: 'a' | 'b', value: string) => {
     const next = new URLSearchParams(params);
-    next.set(key, value);
+    next.set('a', key === 'a' ? value : leftGroup);
+    next.set('b', key === 'b' ? value : rightGroup);
     setParams(next, { replace: true });
-    setExpanded(new Set());
   };
 
   const rows = compareBlocks(left.blocks, right.blocks);
@@ -77,46 +95,83 @@ export function CompareView({ article, group }: { article: Article; group: Group
 
   return (
     <div className='compare' style={pigmentVars(leftGroup, rightGroup)}>
+      {pluto ? (
+        <section className='pluto-explainer'>
+          <p className='comparison-quote'>
+            <Trans i18nKey='pluto_definition' components={{ term: <span />, change: leftGroup === 'baseline' ? <del /> : <ins /> }} />
+          </p>
+          <PlutoSources />
+        </section>
+      ) : (
+        guide &&
+        [leftGroup, rightGroup].includes('guides') &&
+        left.cid !== right.cid && (
+          <section className='guide-explainer'>
+            <h2>{questionLabel(guide)}</h2>
+            <p lang='en'>{guide.lead}</p>
+            <Link to={'/discover/' + guide.slug}>{t('read_the_arguments_and_sources_in_infinipedia')}</Link>
+          </section>
+        )
+      )}
       <div className='compare-controls'>
-        {picker('a', left, 'From')}
-        {picker('b', right, 'To')}
+        {picker('a', left, t('from'))}
+        {picker('b', right, t('to'))}
       </div>
 
       {left.cid === right.cid ? (
-        <p className='compare-summary'>You picked the same version twice. Choose two different versions to see where they disagree.</p>
+        <p className='compare-summary'>{t('you_picked_the_same_version_twice_choose')}</p>
       ) : (
         <>
+          <div className='compare-actions'>
+            {personal ? (
+              <CopyPage label={t('copy_signed_version_link')} path={'/v/' + personal.token} />
+            ) : (
+              <CopyPage label={t('copy_comparison_link')} path={canonical} />
+            )}
+            <Link to={path + '?v=' + rightGroup + full + '&edit=1'}>{t('write_a_version')}</Link>
+          </div>
           <p className='compare-summary'>
-            {changed.length === 1 ? 'They differ in one place' : `They differ in ${changed.length} places`}: {totals.removed} words only in the first, {totals.added} only
-            in the second. <del>Struck text</del> is only in {versionLabel(left, groupName)}; <ins>marked text</ins> is only in {versionLabel(right, groupName)}.
+            {changed.length === 0 ? t('the_text_matches') : changed.length === 1 ? t('one_changed_passage') : t('changes_count', { number: changed.length })}
+            {changed.length > 0 && (
+              <>
+                {' '}
+                <Trans i18nKey='unique_words' components={{ left: <del />, right: <ins /> }} values={{ removed: totals.removed, added: totals.added }} />
+              </>
+            )}
           </p>
           {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
-          <div className='compare-body'>
-            {rows.map((row, index) => {
-              if (row.type === 'same') {
-                if (expanded.has(index)) return row.blocks.map((block, offset) => <BlockText key={`${index}-${offset}`} block={block} />);
-                const paragraphs = row.blocks.filter((block) => block.kind === 'paragraph').length;
-                return (
-                  <button key={index} type='button' className='compare-fold' onClick={() => setExpanded((current) => new Set(current).add(index))}>
-                    {paragraphs === 0 ? 'Show the matching heading' : `Show ${paragraphs} matching ${paragraphs === 1 ? 'paragraph' : 'paragraphs'}`}
-                  </button>
-                );
-              }
-              const length = Math.max(row.left.length, row.right.length);
-              return (
-                <div key={index} className='compare-change'>
-                  {Array.from({ length }, (_, offset) => (
-                    <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
-                  ))}
-                  {article.title === 'Pluto' &&
-                    (left.groups.includes('geoscience') || right.groups.includes('geoscience')) &&
-                    (row.left.includes(left.blocks[0]) || row.right.includes(right.blocks[0])) && <PlutoSources />}
-                </div>
-              );
-            })}
-          </div>
+          {[left, right].map((side) => side.selection && <SelectionCredit key={side.cid} selection={side.selection} />)}
+          <CompareRows rows={rows} key={left.cid + right.cid} />
         </>
       )}
+    </div>
+  );
+}
+
+export function CompareRows({ rows }: { rows: Row[] }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  return (
+    <div className='compare-body'>
+      {rows.map((row, index) => {
+        if (row.type === 'same') {
+          if (expanded.has(index)) return row.blocks.map((block, offset) => <BlockText key={`${index}-${offset}`} block={block} />);
+          const paragraphs = row.blocks.filter((block) => block.kind === 'paragraph').length;
+          return (
+            <button key={index} type='button' className='compare-fold' onClick={() => setExpanded((current) => new Set(current).add(index))}>
+              {paragraphs === 0 ? t('show_the_matching_heading') : paragraphs === 1 ? t('show_one_match') : t('show_matching', { number: paragraphs })}
+            </button>
+          );
+        }
+        const length = Math.max(row.left.length, row.right.length);
+        return (
+          <div key={index} className='compare-change'>
+            {Array.from({ length }, (_, offset) => (
+              <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

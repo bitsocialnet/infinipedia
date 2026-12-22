@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { openSite } from './browser.mjs';
+import { readPassage } from '../src/lib/passage.ts';
+import { readIssue } from '../src/lib/issue.ts';
+import { identity } from '../src/lib/accounts/identity.ts';
+import { normalizeBareKey } from '../src/lib/accounts/bsip26.ts';
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const login = async (page) => {
+  await page.getByLabel('Email', { exact: true }).fill('one@example.org');
+  await page.getByLabel('Password', { exact: true }).fill('this is a test password');
+  await button(page.getByRole('dialog'), 'Log in').click();
+};
+async function logout(page) {
+  await button(page, 'Sign out').click();
+  await button(page, 'Sign out on this device').click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+}
+async function sign(page, name) {
+  await button(page, 'Write a version').click();
+  await page.locator('#passage-1 .choose-passage').click();
+  await page.getByLabel('Your wording').fill('Text by ' + name);
+  await page.getByLabel('Why change it?').fill('Add detail.');
+  await page.getByLabel('Source URL').fill('https://example.org/source');
+  if (name === 'Guest') await page.getByLabel('Display name').fill(name);
+  else assert.equal(await page.getByLabel('Display name').inputValue(), name);
+  await button(page, 'Sign and create link').click();
+  await page.locator('.version-page').waitFor();
+  return (await readPassage(page.url().split('/v/')[1])).edits.at(-1);
+}
+async function publish(page, name) {
+  await page.getByRole('link', { name: 'Start an edition with this version' }).click();
+  await page.getByLabel('Edition name').fill(name);
+  await page.getByLabel('What guides your choices?').fill('Keep the history of the article.');
+  await button(page, 'Sign and create issue').click();
+  await page.waitForURL('**/#/edition/**');
+  return (await readIssue(page.url().split('/edition/')[1])).index;
+}
+
+test('an account signs passages and editions, receives email verification and restores its key without replacing the guest', async (t) => {
+  const { origin, browser } = await openSite(t);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  const dialog = page.getByRole('dialog');
+  const api = 'https://accounts.example/api';
+  const token = 'dummy-account-token-for-tests';
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const requests = [];
+  let registration;
+  let verified = false;
+  let offline = false;
+  let revocations = 0;
+  let workerCsp;
+  context.on('response', (res) => {
+    if (res.url().includes('account.worker-')) workerCsp = res.headers()['content-security-policy'];
+  });
+  await context.route('**/.well-known/bitsocial-account', (route) =>
+    offline ? route.abort() : route.fulfill({ json: { v: 1, api, settings: 'https://accounts.example/?account=app' }, headers: { 'Access-Control-Allow-Origin': '*' } }),
+  );
+  await context.route(api + '/**', (route) => {
+    const req = route.request();
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const body = req.postDataJSON();
+    requests.push({ url: req.url(), body });
+    const reply = (json, status = 200) => route.fulfill({ json, status, headers });
+    switch (req.url().split('/').at(-1)) {
+      case 'challenge':
+        return reply({ challenge: 'signed-request', expiresAt: Date.now() + 30000 });
+      case 'signup':
+        registration = body;
+        return reply({ verification: 'email' }, 202);
+      case 'verify':
+        if (body.code !== '12345678') return reply({ error: 'invalid_code' }, 401);
+        verified = body.authSecret === registration.authSecret && body.expectedPublicKey === registration.keyProof.publicKey;
+        return reply({ token });
+      case 'login':
+        if (!body.mfaCode) return reply({ error: 'mfa_required' }, 401);
+        return reply({ token, encryptedKey: registration.encryptedKey });
+      case 'logout':
+        if (req.headers().authorization === 'Bearer ' + token) revocations++;
+        return reply({});
+      default:
+        return route.abort();
+    }
+  });
+  const wiki = origin + '#/wiki/Pluto';
+  await page.goto(wiki);
+  const guest = await sign(page, 'Guest');
+  await publish(page, 'Guest issue');
+  await page.goto(wiki);
+  assert.equal(requests.length, 0);
+  await button(page, 'Create account').click();
+  await dialog.getByLabel('Public display name').fill('New author');
+  await dialog.getByLabel('Email', { exact: true }).fill('typo@example.org');
+  await dialog.getByLabel('New password').fill('this is a test password');
+  await button(dialog, 'Create account').click();
+  await dialog.getByText(/does not exist until/).waitFor();
+  const pendingKey = registration.keyProof.publicKey;
+  await page.reload();
+  await button(page, 'Bitsocial account').click();
+  await dialog.getByText(/typo@example.org/).waitFor();
+  assert.equal(await button(dialog, 'Change email or password').count(), 1);
+  await button(dialog, 'Change email or password').click();
+  assert.equal(await dialog.getByText('Change service').count(), 0);
+  const email = dialog.getByLabel('Email', { exact: true });
+  assert.equal(await email.inputValue(), 'typo@example.org');
+  await email.fill('one@example.org');
+  await dialog.getByLabel('New password').fill('this is a test password');
+  await button(dialog, 'Create account').click();
+  await dialog.getByText(/one@example.org/).waitFor();
+  assert.equal(registration.keyProof.publicKey, pendingKey);
+  assert.equal(registration.email, 'one@example.org');
+  await dialog.getByLabel('Password', { exact: true }).fill('this is a test password');
+  await dialog.getByLabel('Verification code').fill('00000000');
+  await button(dialog, 'Verify email').click();
+  await dialog.getByRole('alert').waitFor();
+  await dialog.getByLabel('Verification code').fill('12345678');
+  await button(dialog, 'Verify email').click();
+  await button(dialog, 'Show backup key').click();
+  assert.equal(verified, true);
+  const backup = await dialog.getByLabel('Bitsocial backup key').inputValue();
+  const signer = await identity(normalizeBareKey(backup));
+  assert.equal(backup.length, 43);
+  assert.match(workerCsp, /wasm-unsafe-eval/);
+  await button(dialog, 'Hide key').click();
+  await dialog.getByText(/Save your key now/).waitFor();
+  assert.equal(await dialog.getByRole('link', { name: /accounts.example/ }).getAttribute('href'), 'https://accounts.example/?account=app');
+  await button(dialog, 'Show backup key').click();
+  await button(dialog, 'I saved my backup key').click();
+  await button(dialog, 'Show backup key').waitFor();
+  assert.equal(await dialog.getByText(/Save your key now/).count(), 0);
+  assert.equal(await dialog.locator('code').textContent(), signer.address);
+  await button(dialog, 'Close').click();
+  const edit = await sign(page, 'New author');
+  assert.equal(edit.publicKey, signer.publicKey);
+  assert.notEqual(edit.publicKey, guest.publicKey);
+  await page.getByText('Signed by New author', { exact: true }).click();
+  assert.equal(await page.locator('.signing-address').innerText(), signer.address);
+  const issue = await publish(page, 'Account issue');
+  assert.equal(issue.publicKey, signer.publicKey);
+  await page.locator('.issue-identity summary').click();
+  assert.equal(await page.locator('.issue-identity .signing-address').innerText(), signer.address);
+  assert(!page.url().includes(backup));
+  await page.reload();
+  await button(page, 'Bitsocial account').click();
+  await logout(page);
+  assert.equal(revocations, 1);
+  await page.goto(origin + '#/publish');
+  assert.equal(await page.getByLabel('Edition name').inputValue(), 'Guest issue');
+  await page.goto(wiki);
+  await button(page, 'Log in').click();
+  await login(page);
+  await dialog.getByLabel('Authenticator code').fill('123456');
+  await button(dialog, 'Log in').click();
+  await dialog.getByText(signer.address).waitFor();
+  await button(dialog, 'Close').click();
+  await page.goto(origin + '#/publish');
+  assert.equal(await page.getByLabel('Edition name').inputValue(), 'Account issue');
+
+  const inProgress = await context.newPage();
+  inProgress.setDefaultTimeout(5000);
+  await inProgress.goto(origin + '#/publish');
+  const name = inProgress.getByLabel('Edition name');
+  await name.fill('Unfinished second issue');
+  await page.goto(wiki);
+  await button(page, 'Write a version').click();
+  await page.locator('#passage-1 .choose-passage').click();
+  await page.getByLabel('Your wording').fill('An unfinished edit');
+  const peer = await context.newPage();
+  await peer.goto(wiki);
+  await button(peer, 'Bitsocial account').click();
+  await logout(peer);
+  await page.getByText(/signing identity changed/).waitFor();
+  await button(inProgress, 'Log in').waitFor();
+  assert.equal(await name.inputValue(), 'Unfinished second issue');
+  assert(await button(inProgress, 'Sign and create issue').isDisabled());
+  assert(await button(page, 'Sign and create link').isDisabled());
+  assert.equal(await page.getByLabel('Your wording').inputValue(), 'An unfinished edit');
+  await page.keyboard.press('Escape');
+  await peer.close();
+  offline = true;
+  await button(page, 'Log in').click();
+  await dialog.getByText(/account service is unavailable/).waitFor();
+  await button(dialog, 'Use a backup key').click();
+  await dialog.getByLabel('Bitsocial backup key').fill(backup);
+  await button(dialog, 'Import key').click();
+  await dialog.getByText(signer.address).waitFor();
+  await button(inProgress, 'Bitsocial account').waitFor();
+  assert.equal(await name.inputValue(), 'Unfinished second issue');
+  assert(await button(inProgress, 'Sign and create issue').isEnabled());
+  await inProgress.close();
+  await button(dialog, 'Close').click();
+  await page.goto(origin + '#/publish');
+  assert.equal(await page.getByLabel('Edition name').inputValue(), 'Account issue');
+  const sent = JSON.stringify(requests) + (await page.evaluate(() => JSON.stringify(localStorage)));
+  for (const secret of [backup, 'this is a test password', token]) assert(!sent.includes(secret));
+  assert.deepEqual(errors, []);
+});

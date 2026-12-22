@@ -1,0 +1,153 @@
+.article-title,
+.watchlist > div,
+.watchlist li,
+.revision-pair,
+.watch-button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+.article-title {
+  max-width: var(--measure);
+  flex-wrap: nowrap;
+}
+.article-title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.watch-button {
+  flex: none;
+  font-size: 0.9375rem;
+  flex-direction: column;
+  align-items: end;
+  gap: 0;
+}
+.watch-button button {
+  padding: 0.25rem 0;
+}
+.watch-button button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+.watch-button a {
+  font-size: 0.8125rem;
+}
+.watch-button span[role='alert'] {
+  max-width: 9rem;
+}
+.watchlist {
+  margin-bottom: 2rem;
+}
+.watchlist p {
+  color: var(--ink-2);
+  margin: 0.25rem 0 0.75rem;
+  max-width: var(--measure);
+}
+.watchlist ul,
+.activity ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.watchlist li,
+.activity ol li {
+  padding: 0.9rem 0;
+  border-block-start: 1px solid var(--rule);
+}
+.watchlist li {
+  align-items: center;
+  font-size: 0.9375rem;
+}
+.watchlist li div {
+  flex: 1 1 14rem;
+}
+.watchlist li div a {
+  font: 550 1.3rem/1.15 var(--serif);
+}
+.watchlist li small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.activity {
+  margin-bottom: 1.25rem;
+  max-width: var(--measure);
+  padding: 0 0 0.4rem;
+  border-bottom: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+  font: 400 1rem/1.45 var(--sans);
+}
+.compare-empty .activity {
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule-strong);
+}
+.activity h2 {
+  margin: 0 0 0.7rem;
+  font: 550 1.6rem/1.1 var(--serif);
+}
+.activity > p,
+.activity ol small,
+.revision-notice {
+  color: var(--ink-2);
+  font: 400 0.9375rem/1.45 var(--sans);
+}
+.activity > p {
+  margin: 0.85rem 0;
+}
+.activity ol li p {
+  margin: 0.25rem 0 0.5rem;
+}
+.activity ul {
+  padding-left: 1.25rem;
+}
+.activity ul li + li {
+  margin-top: 0.5rem;
+}
+.wiki-changes {
+  margin: 0 auto;
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+.wiki-changes h1 {
+  font: 500 clamp(2.3rem, 6vw, 3.7rem)/1.05 var(--serif);
+  margin: 0.8rem 0 1.4rem;
+}
+.wiki-changes .compare-body {
+  margin: 1.3rem 0 2rem;
+  max-width: var(--measure);
+}
+.wiki-changes .compare-body p {
+  font: 400 clamp(1.175rem, 2.5vw, 1.3rem)/1.55 var(--serif);
+}
+.wiki-changes .version-actions {
+  margin-top: 1.15rem;
+}
+.change-count {
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+.revision-pair {
+  border-block: 1px solid var(--rule-strong);
+  justify-content: start;
+  gap: 0.55rem 2rem;
+  padding: 0.8rem 0;
+}
+.revision-pair :is(del, ins) {
+  padding: 0 0.25rem;
+  margin-right: 0.2rem;
+}
+@media (max-width: 540px) {
+  .article-title {
+    gap: 0.5rem;
+  }
+  .watch-button {
+    font-size: 0.875rem;
+  }
+  .watchlist li div {
+    flex-basis: 100%;
+  }
+}

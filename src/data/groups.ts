@@ -1,20 +1,27 @@
-// Planetary Desk publishes signed editions. The other editorial groups are examples. In Infinipedia each would be a Bitsocial community
-// with its own key, moderators and anti-spam challenges.
+// Planetary Desk publishes signed editions. Guides are included editorial work. The remaining groups are examples.
 
-export type GroupId = 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian' | 'planetary';
+import type { IssueId } from '../lib/issue';
+export const isIssueId = (value: unknown): value is IssueId => typeof value === 'string' && /^edition-[a-zA-Z0-9_-]{43}$/.test(value);
+export type GroupId = IssueId | 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian' | 'planetary' | 'guides';
 
 export type Group = {
   id: GroupId;
   name: string;
   // Who writes: people, or an AI writer whose changes people review. AI-run groups declare it.
-  writer: 'import' | 'people' | 'ai' | 'edition';
+  writer: 'import' | 'people' | 'ai' | 'edition' | 'guide' | 'publisher';
   description: string;
-  editors?: number;
   // Used everywhere this group's version appears, so a version is recognisable at a glance.
   pigment: string;
 };
 
 export const groups: Record<GroupId, Group> = {
+  guides: {
+    id: 'guides',
+    name: 'Infinipedia Guides',
+    writer: 'guide',
+    description: 'We rewrite the opening paragraph to explain a disagreement, cite the evidence and make clear where the weight of opinion lies.',
+    pigment: '#1d6472',
+  },
   planetary: {
     id: 'planetary',
     name: 'Planetary Desk',
@@ -28,8 +35,7 @@ export const groups: Record<GroupId, Group> = {
     name: 'Wikipedia baseline',
     writer: 'import',
     description:
-      'Every English Wikipedia article, imported from the public dump. Groups publish only the articles they change, and readers fall back to the baseline for the rest.',
-    editors: 0,
+      'Live articles from English Wikipedia and pinned excerpts for the example editions. Readers fall back to this version whenever no chosen group covers an article.',
     pigment: '#5f6676',
   },
   geoscience: {
@@ -37,7 +43,6 @@ export const groups: Record<GroupId, Group> = {
     name: 'Planetary Geoscience Circle',
     writer: 'people',
     description: 'Planetary scientists who use the geophysical definition of a planet: any body massive enough to pull itself into a round shape.',
-    editors: 14,
     pigment: '#1f7a68',
   },
   plain: {
@@ -45,7 +50,6 @@ export const groups: Record<GroupId, Group> = {
     name: 'Plain Summaries',
     writer: 'ai',
     description: 'An open-weight AI model rewrites article leads in plain language. Two editors review each change before the group accepts it.',
-    editors: 2,
     pigment: '#9a5f12',
   },
   kepler: {
@@ -53,7 +57,6 @@ export const groups: Record<GroupId, Group> = {
     name: 'Kepler School Network',
     writer: 'people',
     description: 'Secondary-school science teachers keeping a version for their students. They mostly adopt revisions other groups have written.',
-    editors: 37,
     pigment: '#a23b52',
   },
   oxfordian: {
@@ -61,11 +64,10 @@ export const groups: Record<GroupId, Group> = {
     name: 'Oxfordian Reading Room',
     writer: 'people',
     description: 'Readers and independent researchers who think Edward de Vere, 17th Earl of Oxford, wrote the works attributed to Shakespeare.',
-    editors: 9,
     pigment: '#6b3f8f',
   },
 };
 
 export const editorialGroupIds: GroupId[] = (Object.keys(groups) as GroupId[]).filter((id) => id !== 'baseline');
 
-export const defaultFollows: GroupId[] = ['geoscience', 'plain', 'kepler'];
+export const defaultFollows: GroupId[] = [];

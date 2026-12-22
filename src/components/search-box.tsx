@@ -1,20 +1,23 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { curatedArticles } from '../data/articles';
+import { guideForTitle, guides } from '../data/guides';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { useEdition } from '../lib/edition-store';
 import { pathForTitle } from '../lib/article';
-import { searchTitles } from '../lib/wikipedia';
+import { searchTitles, wikipediaSearch } from '../lib/wikipedia';
 
-const curatedTitles = Object.keys(curatedArticles);
+const curatedTitles = [...new Set([...Object.keys(curatedArticles), ...guides.map((guide) => guide.title)])];
 
 export const versionCount = (title: string, hasEdition: boolean) => {
-  const curated = curatedArticles[title];
+  const curated = Object.hasOwn(curatedArticles, title) ? curatedArticles[title] : undefined;
   const examples = curated ? new Set(curated.index.map((entry) => entry.revision)).size : 0;
-  return 1 + examples + Number(hasEdition && planetaryTitles.includes(title));
+  return 1 + examples + Number(hasEdition && planetaryTitles.includes(title)) + Number(!!guideForTitle(title));
 };
 
 export function SearchBox({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
   const { edition } = useEdition();
   const navigate = useNavigate();
   const listId = useId();
@@ -24,9 +27,10 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const [active, setActive] = useState(-1);
 
   const trimmed = query.trim();
+  const { title: titleQuery, query: targetQuery } = wikipediaSearch(trimmed);
 
   useEffect(() => {
-    if (!trimmed) return;
+    if (!trimmed || /^https?:\/\//i.test(trimmed)) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       searchTitles(trimmed, controller.signal)
@@ -46,19 +50,25 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
 
   const lower = trimmed.toLowerCase();
   const curatedMatches = lower ? curatedTitles.filter((title) => title.toLowerCase().includes(lower)) : [];
-  const options = trimmed ? [...curatedMatches, ...results.filter((title) => !curatedMatches.includes(title))].slice(0, 8) : [];
+  const options = /^https?:\/\//i.test(trimmed)
+    ? titleQuery
+      ? [titleQuery]
+      : []
+    : trimmed
+      ? [...curatedMatches, ...results.filter((title) => !curatedMatches.includes(title))].slice(0, 8)
+      : [];
   const expanded = open && options.length > 0;
 
   const go = (title: string) => {
     setOpen(false);
     setQuery('');
     setResults([]);
-    navigate(`/wiki/${pathForTitle(title)}`);
+    navigate(`/wiki/${pathForTitle(title)}` + targetQuery);
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const chosen = active >= 0 ? options[active] : trimmed;
+    const chosen = active >= 0 ? options[active] : (options.find((option) => option.toLowerCase() === titleQuery.toLowerCase()) ?? titleQuery);
     if (chosen) go(chosen);
   };
 
@@ -79,7 +89,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   return (
     <form role='search' className={compact ? 'search search-compact' : 'search'} onSubmit={onSubmit}>
       <label htmlFor={`${listId}-input`} className={compact ? 'visually-hidden' : 'search-label'}>
-        Look up any article
+        {t('look_up_any_article')}
       </label>
       <div className='search-field'>
         <input
@@ -92,10 +102,11 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete='off'
           spellCheck={false}
-          placeholder={compact ? 'Search Infinipedia' : 'Pluto, Shakespeare authorship question, Tea…'}
+          placeholder={compact ? t('search_or_paste_a_wikipedia_link') : t('article_title_or_english_wikipedia_link')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
+            setResults([]);
             setOpen(true);
             setActive(-1);
           }}
@@ -103,8 +114,13 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
-        <button type='submit'>Read</button>
+        <button type='submit'>{t('read')}</button>
       </div>
+      {trimmed && !titleQuery && (
+        <p className='search-hint' role='status'>
+          {t('use_a_title_or_an_english_wikipedia')}
+        </p>
+      )}
       {expanded && (
         <ul id={listId} role='listbox' className='search-options'>
           {options.map((title, index) => {
@@ -120,7 +136,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
                 onClick={() => go(title)}
               >
                 <span>{title}</span>
-                {versions > 1 && <span className='search-option-note'>{versions} versions</span>}
+                {versions > 1 && <span className='search-option-note'>{t('versions_number', { number: versions })}</span>}
               </li>
             );
           })}

@@ -5,19 +5,39 @@ import { accessEditionCache } from './edition-cache';
 
 const savedKey = 'infinipedia:planetary-desk:' + identity.publicKey;
 const changedKey = savedKey + ':changed';
+const limitKey = savedKey + ':retry';
 const remoteUrl = import.meta.env.VITE_PLANETARY_EDITION_URL || `https://${identity.ipns}.ipns.dweb.link/`;
 const seedUrl = new URL('./editions/planetary-desk.json', document.baseURI).href;
 
 type Status = 'loading' | 'included' | 'saved' | 'checking' | 'current' | 'unavailable';
-let snapshot: { edition: VerifiedEdition | null; status: Status } = { edition: null, status: 'loading' };
+let snapshot: { edition: VerifiedEdition | null; status: Status; retryAt: number } = { edition: null, status: 'loading', retryAt: 0 };
 const listeners = new Set<() => void>();
 let initial: Promise<void> | undefined;
 let updating: Promise<void> | undefined;
-let checkAgain = false;
+let lastCheck = 0;
+let cooldownTimer: number | undefined;
 
-function set(status: Status, edition = snapshot.edition) {
-  snapshot = { status, edition };
+function set(status: Status, edition = snapshot.edition, retryAt = snapshot.retryAt) {
+  snapshot = { status, edition, retryAt };
   for (const listener of listeners) listener();
+}
+
+function cooldown(until: number) {
+  const delay = until - Date.now();
+  if (!Number.isFinite(delay) || delay <= 0 || delay > 86_400_000) return false;
+  window.clearTimeout(cooldownTimer);
+  set('unavailable', snapshot.edition, until);
+  cooldownTimer = window.setTimeout(() => set(snapshot.status, snapshot.edition, 0), delay);
+  return true;
+}
+
+function rateLimited() {
+  if (snapshot.retryAt > Date.now()) return true;
+  try {
+    return cooldown(Number(localStorage.getItem(limitKey)));
+  } catch {
+    return false;
+  }
 }
 
 function subscribe(listener: () => void) {
@@ -34,6 +54,18 @@ export function useEdition() {
 // Bound the decoded response even when a gateway streams it without a Content-Length.
 async function fetchEdition(url: string) {
   const response = await fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+  if (response.status === 429 && url === remoteUrl) {
+    // A cross-origin gateway may not expose Retry-After to the browser.
+    const header = response.headers.get('Retry-After') ?? '';
+    const retry = /^\d+$/.test(header) ? Date.now() + Number(header) * 1000 : Date.parse(header);
+    const until = Date.now() + Math.min(86_400_000, Math.max(60_000, (retry || 0) - Date.now()));
+    cooldown(until);
+    try {
+      localStorage.setItem(limitKey, String(until));
+    } catch {
+      // The current tab still observes the cooldown without storage.
+    }
+  }
   if (!response.ok || !response.body) throw new Error('Edition unavailable.');
   const reader = response.body.getReader();
   const bytes: Uint8Array<ArrayBuffer>[] = [];
@@ -102,6 +134,8 @@ export function initializeEdition() {
 
 async function update() {
   await initializeEdition();
+  if (rateLimited()) return;
+  lastCheck = Date.now();
   set('checking');
   try {
     const remote = await fetchEdition(remoteUrl);
@@ -138,17 +172,10 @@ async function update() {
   }
 }
 
-export function refreshEdition() {
-  if (updating) {
-    checkAgain = true;
-    return updating;
-  }
-  updating = (async () => {
-    do {
-      checkAgain = false;
-      await update();
-    } while (checkAgain);
-  })().finally(() => {
+export function refreshEdition(manual = false) {
+  if (updating) return updating;
+  if (!manual && Date.now() - lastCheck < 60_000) return Promise.resolve();
+  updating = update().finally(() => {
     updating = undefined;
   });
   return updating;
@@ -161,6 +188,7 @@ export function watchEditionUpdates() {
   const storage = (event: StorageEvent) => {
     if (event.key === changedKey) void restoreCache();
     if (event.key === savedKey) void restoreSaved(event.newValue);
+    if (event.key === limitKey) cooldown(Number(event.newValue));
   };
   window.addEventListener('online', refresh);
   window.addEventListener('focus', refresh);

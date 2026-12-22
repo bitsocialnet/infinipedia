@@ -6,3 +6,5 @@ build/
 .env*
 .playwright-cli/
 .vercel
+public/translations/.update-translations.lock
+public/translations/*/.update-translations-*/

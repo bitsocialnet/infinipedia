@@ -1,0 +1,32 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { build, preview } from 'vite';
+
+export async function openSite(t) {
+  const outDir = await mkdtemp(join(tmpdir(), 'infinipedia-reader-'));
+  t.after(() => rm(outDir, { recursive: true, force: true }));
+  const config = { logLevel: 'error', build: { outDir } };
+  await build(config);
+  const deployment = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const deployedHeaders = {
+    name: 'deployment-headers',
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = new URL(request.url, 'http://localhost').pathname;
+        for (const { source, headers } of deployment.headers) {
+          if (!new RegExp('^' + source + '$').test(path)) continue;
+          for (const { key, value } of headers) response.setHeader(key, value);
+        }
+        next();
+      });
+    },
+  };
+  const server = await preview({ ...config, plugins: [deployedHeaders], preview: { host: '127.0.0.1', port: 0 } });
+  t.after(() => server.close());
+  const origin = server.resolvedUrls.local[0];
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  return { origin, browser };
+}
