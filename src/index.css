@@ -167,15 +167,6 @@ ins {
   text-decoration: underline;
 }
 
-.demo-note {
-  margin: 0;
-  padding: 0.45rem var(--gutter);
-  background: var(--paper-sunk);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
-
 .content {
   max-width: 80rem;
   margin: 0 auto;
@@ -314,47 +305,6 @@ ins {
 }
 
 /* Home */
-.hero {
-  max-width: 54rem;
-  margin: 1.5rem 0 4.5rem;
-}
-
-.hero-versions {
-  display: grid;
-  gap: 1.75rem;
-  margin: 0 0 2.5rem;
-}
-
-.hero-versions blockquote {
-  margin: 0;
-}
-
-.hero-versions p {
-  margin: 0 0 0.5rem;
-  font-family: var(--serif);
-  font-size: clamp(1.75rem, 3.8vw, 2.875rem);
-  font-weight: 450;
-  line-height: 1.15;
-  letter-spacing: -0.005em;
-  text-wrap: pretty;
-}
-
-.hero-versions footer {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.hero-lede {
-  max-width: 36rem;
-  margin: 0 0 1.75rem;
-  color: var(--ink-2);
-  font-size: 1.125rem;
-  line-height: 1.55;
-}
-
 .home-section {
   max-width: 54rem;
   margin-top: 3.5rem;
@@ -409,8 +359,7 @@ ins {
   font-size: 0.875rem;
 }
 
-.home-note,
-.home-how p {
+.home-note {
   max-width: 40rem;
   color: var(--ink-2);
   line-height: 1.6;
@@ -1170,7 +1119,6 @@ ins {
   }
 }
 
-.hero-versions figcaption,
 .fork-action {
   font-size: 0.9375rem;
   font-weight: 600;

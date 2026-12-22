@@ -5,6 +5,7 @@ import '@fontsource-variable/eb-garamond/wght-italic.css';
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import './index.css';
 import './reader.css';
+import './discover.css';
 import { App } from './app';
 
 // Development inspectors (Agentation, element-source); the guarded import is dropped from production builds.

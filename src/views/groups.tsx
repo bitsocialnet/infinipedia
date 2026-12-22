@@ -4,6 +4,7 @@ import { EditionStatus } from '../components/planetary-desk';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { curatedArticles } from '../data/articles';
 import { editorialGroupIds, groups, type Group, type GroupId } from '../data/groups';
+import { guides } from '../data/guides';
 import { pathForTitle } from '../lib/article';
 import { moveFollow, resetFollows, toggleFollow, useFollows } from '../lib/follows';
 import { Stripes } from '../components/text';
@@ -14,6 +15,7 @@ const titlesBy = (id: GroupId) =>
     .map(([title]) => title);
 
 function writerLine(group: Group) {
+  if (group.writer === 'guide') return 'Included with Infinipedia · AI-assisted';
   if (group.writer === 'edition') return 'Signed editorial group · AI-assisted first issue';
   if (group.writer === 'ai') return 'Example group · AI-assisted';
   if (group.writer === 'import') return 'English Wikipedia';
@@ -30,6 +32,11 @@ function GroupCard({ group, children }: { group: Group; children?: ReactNode }) 
         <p className='group-writer'>{writerLine(group)}</p>
         <p>{group.description}</p>
         {group.id === 'planetary' && <EditionStatus />}
+        {group.id === 'guides' && (
+          <p>
+            <Link to='/discover'>Explore {guides.length} sourced openings</Link>
+          </p>
+        )}
         {titles.length > 0 && (
           <p className='group-titles'>
             Publishes its own version of{' '}

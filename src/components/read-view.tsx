@@ -10,6 +10,7 @@ import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
 import { ArticleTable, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
 import { PassageEditor } from './passage-editor';
 import { limits, type Original } from '../lib/passage';
+import { guideForTitle } from '../data/guides';
 
 const groupName = (id: GroupId) => groups[id].name;
 
@@ -63,6 +64,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
   }, [article, version]);
 
   const writer = groups[version.groups[0]].writer;
+  const guide = guideForTitle(article.title);
   const followedSame = follows.filter((id) => (versionFor(article, id) ?? article.versions.at(-1))!.cid === version.cid).length;
   const differing = glosses.size;
 
@@ -80,7 +82,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
         >
           {choosing ? 'Cancel selection' : 'Write a version'}
         </button>
-        {!article.live && <Link to={path + '?full=1'}>Read full Wikipedia article</Link>}
+        {!article.live && <Link to={path + '?full=1&v=baseline'}>Read full Wikipedia article</Link>}
         {article.live && params.has('full') && <Link to={path}>Back to editions</Link>}
       </div>
       {choosing && (
@@ -88,7 +90,12 @@ export function ReadView({ article, version, group, follows }: { article: Articl
           Choose a paragraph to rewrite. You’ll be able to preview and cite your change before sharing.
         </p>
       )}
-      {article.live ? (
+      {guide && !choosing && (
+        <Link to={'/discover/' + guide.slug} className='article-question'>
+          {guide.question}
+        </Link>
+      )}
+      {article.live && writer === 'import' ? (
         <p className='live-credit' id='reading-byline'>
           From <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)}>English Wikipedia</a>
         </p>
@@ -101,6 +108,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
             </p>
             <p className='byline-detail'>
               {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
+              {writer === 'guide' && 'AI-assisted opening with sources. The rest is from Wikipedia. '}
               {(writer === 'ai' || writer === 'people') && 'Example edition. '}
               {writer === 'import' &&
                 (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
@@ -122,7 +130,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
       {reading && (reading.sections.size > 0 || reading.facts.length > 0) && (
         <div className='reading-index'>
           {reading.sections.size > 0 && (
-            <details className='mobile-contents'>
+            <details className={others.length ? 'article-contents' : 'mobile-contents'}>
               <summary>Contents</summary>
               <nav aria-label='Article contents'>
                 {[...reading.sections].map(([id, index]) => (
@@ -185,7 +193,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                       <small>This paragraph is too long to share in a link.</small>
                     </>
                   )
-                ) : reading && block.kind === 'paragraph' ? (
+                ) : reading && block.kind === 'paragraph' && !(writer === 'guide' && index === 0) ? (
                   <RichText reading={reading} runs={reading.lines[index]} />
                 ) : (
                   <BlockText block={block} />
@@ -222,7 +230,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                           )}
                           <p className='gloss-links'>
                             {versions.map((other) => (
-                              <Link key={other.cid} className='gloss-link' to={`/wiki/${pathForTitle(article.title)}?v=${other.groups[0]}`}>
+                              <Link key={other.cid} className='gloss-link' to={path + '?v=' + other.groups[0] + (params.get('full') === '1' ? '&full=1' : '')}>
                                 Read {possessive(groups[other.groups[0]].name)} version
                               </Link>
                             ))}

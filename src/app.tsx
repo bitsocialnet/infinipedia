@@ -4,6 +4,7 @@ import { ArticlePage } from './views/article';
 import { GroupsPage } from './views/groups';
 import { HomePage } from './views/home';
 import { LibraryPage } from './views/library';
+import { DiscoverPage, GuidePage } from './views/discover';
 
 // Hash routes, so the static build works from any path, including an IPFS gateway.
 const router = createHashRouter([
@@ -11,6 +12,8 @@ const router = createHashRouter([
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'discover', element: <DiscoverPage /> },
+      { path: 'discover/:slug', element: <GuidePage /> },
       { path: 'wiki/:title', element: <ArticlePage mode='read' /> },
       { path: 'wiki/:title/compare', element: <ArticlePage mode='compare' /> },
       { path: 'wiki/:title/history', element: <ArticlePage mode='history' /> },

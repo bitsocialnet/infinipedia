@@ -58,6 +58,8 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
             <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>Wikipedia revision {revision.wikipediaRevision}</a>
             {revision.createdAt && ` of ${formatDate(revision.createdAt)}`}.
           </>
+        ) : group === 'guides' ? (
+          <>AI-assisted opening by {revision.author}, distributed with Infinipedia. This revision is unsigned.</>
         ) : revision.sources ? (
           <>
             Published by {revision.author} on {formatDate(revision.createdAt)}. Verified in the group’s signed index.
@@ -117,6 +119,8 @@ export function HistoryView({ article, version, group }: { article: Article; ver
         <p>
           {group === 'baseline' ? (
             <>The baseline has one revision per import. Groups that change this article build their revisions on top of it.</>
+          ) : group === 'guides' ? (
+            <>Infinipedia Guides supplies the first paragraph and sources. The remainder comes from the Wikipedia revision shown below.</>
           ) : group === 'planetary' ? (
             <>Planetary Desk’s signed index selects this revision. Each change below names its parent, back to the Wikipedia excerpt.</>
           ) : (
@@ -137,7 +141,7 @@ export function HistoryView({ article, version, group }: { article: Article; ver
         ))}
       </ol>
 
-      {group !== 'baseline' && group !== 'planetary' && (
+      {group !== 'baseline' && group !== 'planetary' && group !== 'guides' && (
         <>
           <h2 className='history-heading'>Edit proposals</h2>
           {proposals.length === 0 ? (

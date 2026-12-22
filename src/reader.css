@@ -427,7 +427,7 @@ body:has(.edit-sheet[open]) {
   .mobile-contents {
     display: none;
   }
-  .reading-index:not(:has(dl)) {
+  .reading-index:not(:has(dl, .article-contents)) {
     display: none;
   }
   .reading:has(.live-credit) {

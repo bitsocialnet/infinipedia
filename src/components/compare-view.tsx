@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { groups, type GroupId } from '../data/groups';
+import { guideForTitle } from '../data/guides';
 import { compareBlocks, countWords, wordDiff } from '../lib/align';
-import { versionFor, versionLabel, type Article, type Version } from '../lib/article';
+import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
-import { pathForTitle } from '../lib/article';
+import { CopyPage } from './guide';
 
 const groupName = (id: GroupId) => groups[id].name;
 
@@ -38,16 +38,22 @@ export function CompareView({ article, group }: { article: Article; group: Group
 
   const pick = (key: 'a' | 'b', fallback: GroupId): Version => {
     const id = params.get(key) as GroupId | null;
-    return (id && id in groups && versionFor(article, id)) || versionFor(article, fallback)!;
+    return (id && Object.hasOwn(groups, id) && versionFor(article, id)) || versionFor(article, fallback)!;
   };
   const left = pick('a', 'baseline');
   const right = pick('b', group === 'baseline' ? article.versions[0].groups[0] : group);
   const leftGroup = left.groups[0];
   const rightGroup = right.groups[0];
+  const guide = guideForTitle(article.title);
+  const path = '/wiki/' + pathForTitle(article.title);
+  const full = params.get('full') === '1' ? '&full=1' : '';
+  const canonical = path + '/compare?a=' + leftGroup + '&b=' + rightGroup + full;
+  const pluto = article.title === 'Pluto' && [leftGroup, rightGroup].includes('geoscience') && [leftGroup, rightGroup].includes('baseline');
 
   const choose = (key: 'a' | 'b', value: string) => {
     const next = new URLSearchParams(params);
-    next.set(key, value);
+    next.set('a', key === 'a' ? value : leftGroup);
+    next.set('b', key === 'b' ? value : rightGroup);
     setParams(next, { replace: true });
     setExpanded(new Set());
   };
@@ -80,6 +86,22 @@ export function CompareView({ article, group }: { article: Article; group: Group
 
   return (
     <div className='compare' style={pigmentVars(leftGroup, rightGroup)}>
+      {pluto ? (
+        <section className='pluto-explainer'>
+          <p className='comparison-quote'>Pluto is a {leftGroup === 'baseline' ? <del>dwarf</del> : <ins>dwarf</ins>} planet.</p>
+          <PlutoSources />
+        </section>
+      ) : (
+        guide &&
+        [leftGroup, rightGroup].includes('guides') &&
+        left.cid !== right.cid && (
+          <section className='guide-explainer'>
+            <h2>{guide.question}</h2>
+            <p>{guide.lead}</p>
+            <Link to={'/discover/' + guide.slug}>Read the arguments and sources in Infinipedia Guides</Link>
+          </section>
+        )
+      )}
       <div className='compare-controls'>
         {picker('a', left, 'From')}
         {picker('b', right, 'To')}
@@ -89,9 +111,18 @@ export function CompareView({ article, group }: { article: Article; group: Group
         <p className='compare-summary'>You picked the same version twice. Choose two different versions to see where they disagree.</p>
       ) : (
         <>
+          <div className='compare-actions'>
+            <CopyPage label='Copy comparison link' path={canonical} />
+            <Link to={path + '?v=' + rightGroup + full + '&edit=1'}>Write a version</Link>
+          </div>
           <p className='compare-summary'>
-            {changed.length === 1 ? 'They differ in one place' : `They differ in ${changed.length} places`}: {totals.removed} words only in the first, {totals.added} only
-            in the second. <del>Struck text</del> is only in {versionLabel(left, groupName)}; <ins>marked text</ins> is only in {versionLabel(right, groupName)}.
+            {changed.length === 0 ? 'The text matches.' : changed.length === 1 ? 'One changed passage.' : `${changed.length} changes.`}
+            {changed.length > 0 && (
+              <>
+                {' '}
+                <del>{totals.removed} words</del> only in the first version. <ins>{totals.added} words</ins> only in the second.
+              </>
+            )}
           </p>
           {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
           <div className='compare-body'>
@@ -111,9 +142,6 @@ export function CompareView({ article, group }: { article: Article; group: Group
                   {Array.from({ length }, (_, offset) => (
                     <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
                   ))}
-                  {article.title === 'Pluto' &&
-                    (left.groups.includes('geoscience') || right.groups.includes('geoscience')) &&
-                    (row.left.includes(left.blocks[0]) || row.right.includes(right.blocks[0])) && <PlutoSources />}
                 </div>
               );
             })}

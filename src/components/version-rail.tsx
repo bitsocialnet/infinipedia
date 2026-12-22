@@ -1,11 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { groups, type GroupId } from '../data/groups';
-import { pathForTitle, type Article, type Version } from '../lib/article';
+import { pathForTitle, versionFor, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
 import { jumpTo } from './rich-text';
 
-const writerNote = { edition: 'Signed edition', import: 'Wikipedia contributors', people: 'Example group', ai: 'Example group' } as const;
+const writerNote = { edition: 'Signed edition', import: 'Wikipedia contributors', people: 'Example group', ai: 'Example group', guide: 'AI-assisted opening' } as const;
 
 function followNote(version: Version, follows: GroupId[]) {
   if (version.groups[0] === 'baseline') return 'Everyone falls back to it.';
@@ -16,6 +16,7 @@ function followNote(version: Version, follows: GroupId[]) {
 }
 
 export function VersionRail({ article, current, group, mode, follows }: { article: Article; current: Version; group: GroupId; mode: Mode; follows: GroupId[] }) {
+  const [params] = useSearchParams();
   const base = `/wiki/${pathForTitle(article.title)}${mode === 'read' ? '' : `/${mode}`}`;
   const sources = article.versions.reduce((total, version) => total + version.groups.length, 0);
   const reading = article.baseline.reading;
@@ -54,9 +55,16 @@ export function VersionRail({ article, current, group, mode, follows }: { articl
           const selected = version.cid === current.cid;
           // Link to the selected group when it shares this version, so the URL keeps the reader's choice.
           const target = selected ? group : version.groups[0];
+          const query = new URLSearchParams();
+          if (params.get('full') === '1') query.set('full', '1');
+          if (mode === 'compare') {
+            const from = versionFor(article, params.get('a') as GroupId) ?? versionFor(article, 'baseline')!;
+            query.set('a', (from.cid === version.cid ? (article.versions.find((entry) => entry.cid !== version.cid) ?? from) : from).groups[0]);
+            query.set('b', target);
+          } else query.set('v', target);
           return (
             <li key={version.cid}>
-              <Link to={`${base}?v=${target}`} className='rail-item' aria-current={selected ? 'true' : undefined}>
+              <Link to={base + '?' + query} className='rail-item' aria-current={selected ? 'true' : undefined}>
                 <Stripes ids={version.groups} />
                 <span className='rail-item-text'>
                   {version.groups.map((id) => (

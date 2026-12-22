@@ -17,7 +17,6 @@ export function Layout() {
   useEffect(() => {
     if (followingDesk) void refreshEdition();
   }, [followingDesk, pathname]);
-  const onHome = pathname === '/';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -32,8 +31,9 @@ export function Layout() {
         <Link to='/' className='topbar-logo' aria-label='Infinipedia home'>
           <img src={logoUrl} alt='' width={168} height={36} />
         </Link>
-        {!onHome && <SearchBox compact />}
+        <SearchBox compact />
         <nav className='topbar-nav' aria-label='Main'>
+          <NavLink to='/discover'>Discover</NavLink>
           <NavLink to='/library'>Library</NavLink>
           <NavLink to='/groups' aria-label='Groups you follow'>
             Groups
@@ -45,8 +45,9 @@ export function Layout() {
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an experimental encyclopedia on Bitsocial. Edits travel in share links. Planetary Desk signs its editions. Other built-in groups are examples.
-          Text by English Wikipedia contributors and Infinipedia editors is available under <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
+          Infinipedia is an experimental encyclopedia for Bitsocial. Edits travel in share links. Planetary Desk signs its editions. Infinipedia Guides uses AI
+          assistance. Other built-in groups are examples. Text by English Wikipedia contributors and Infinipedia editors is available under{' '}
+          <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
         </p>
         <p>
           <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a> · <a href={repo}>Source and design notes</a>

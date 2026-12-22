@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
-import { chromium } from 'playwright';
-import { build, preview } from 'vite';
+import { openSite } from './browser.mjs';
 
 const tea = (lead) => `<div class="mw-parser-output">
   <table class="infobox"><tr><th>Type</th><td>Drink</td></tr></table>
@@ -18,15 +14,7 @@ const tea = (lead) => `<div class="mw-parser-output">
   <p>More <a href="javascript:void(0)">books</a>.</p></div>`;
 
 test('a reader can edit an arbitrary passage and another reader can continue from the shared link', async (t) => {
-  const outDir = await mkdtemp(join(tmpdir(), 'infinipedia-reader-'));
-  t.after(() => rm(outDir, { recursive: true, force: true }));
-  const config = { logLevel: 'error', build: { outDir } };
-  await build(config);
-  const server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
-  t.after(() => server.close());
-  const origin = server.resolvedUrls.local[0];
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  const { origin, browser } = await openSite(t);
   const pageErrors = [];
   let revision = 42;
   const loaded = [];

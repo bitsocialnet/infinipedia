@@ -1,7 +1,8 @@
 // Resolves a title into its versions: the Wikipedia baseline plus every group that publishes its own
 // revision. Groups whose current revisions have the same CID publish the same version and are grouped.
 import { curatedArticles, type BaselineSnapshot, type CuratedArticle, type ProposalSpec } from '../data/articles';
-import type { GroupId } from '../data/groups';
+import { groups, type GroupId } from '../data/groups';
+import { guideForTitle } from '../data/guides';
 import { applyEdits, parseBlocks, type Block } from './blocks';
 import { baselineRecord } from './baseline-record';
 import type { EditionSource } from './edition';
@@ -64,7 +65,18 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
     acceptances: [{ group: 'baseline', acceptedBy: baselineImporter, acceptedAt: `${baseline.snapshotAt}T00:00:00Z` }],
     history: [root],
   };
-  if (!curated) return { title: baseline.title, baseline, live, versions: [baselineVersion], proposals: [] };
+  const guide = guideForTitle(baseline.title);
+  const defaults = [baselineVersion];
+  if (guide && baselineVersion.blocks[0]?.kind === 'paragraph') {
+    // A bundled editorial overlay replaces only the opening paragraph. Keep all later links and references.
+    const sources = guide.sides.map((side) => side.source);
+    const blocks: Block[] = [{ kind: 'paragraph', text: guide.lead }, ...baselineVersion.blocks.slice(1)];
+    const body = guide.lead + root.body.slice(baselineVersion.blocks[0].text.length);
+    const cid = await cidOf({ parent: root.cid, author: groups.guides.name, lead: guide.lead, sources, summary: guide.question });
+    const revision = { author: groups.guides.name, cid, parentCid: root.cid, body, sources, summary: guide.question, createdAt: '' };
+    defaults.unshift({ cid, body, blocks, groups: ['guides'], acceptances: [], history: [revision, root] });
+  }
+  if (!curated) return { title: baseline.title, baseline, live, versions: defaults, proposals: [] };
 
   // Revisions are listed parents first, so each parent is built before its children.
   const revisions = new Map<string, { revision: Revision; history: Revision[] }>([['baseline', { revision: root, history: [root] }]]);
@@ -126,7 +138,7 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
     proposals.push({ ...spec, createdAt, body: record.body, cid: await cidOf(record), parentCid: parentRevision.cid });
   }
 
-  return { title: baseline.title, baseline, live, versions: [...versions.values(), baselineVersion], proposals };
+  return { title: baseline.title, baseline, live, versions: [...versions.values(), ...defaults], proposals };
 }
 
 // Wikipedia titles start with a capital letter and use spaces; URLs use underscores.
@@ -136,7 +148,13 @@ export const titleFromPath = (path: string) => {
 };
 export const pathForTitle = (title: string) => encodeURIComponent(title.replace(/ /g, '_'));
 
+// React's use() must see the same promise on the render after suspension, including on failure.
 const cache = new Map<string, Promise<ArticleResult>>();
+const cacheKey = (title: string, full: boolean, revision?: number) => JSON.stringify([title, full, revision]);
+
+export function retryArticle(title: string, full: boolean, revision?: number) {
+  cache.delete(cacheKey(title, full, revision));
+}
 
 async function resolve(title: string, full: boolean, revision?: number): Promise<ArticleResult> {
   const curated = !full && Object.hasOwn(curatedArticles, title) && curatedArticles[title];
@@ -154,16 +172,16 @@ async function resolve(title: string, full: boolean, revision?: number): Promise
 }
 
 export function loadArticle(title: string, full = false, revision?: number) {
-  const key = JSON.stringify([title, full, revision]);
+  const key = cacheKey(title, full, revision);
   let pending = cache.get(key);
   if (!pending) {
     pending = resolve(title, full, revision);
-    cache.set(key, pending);
-    // Let a failed fetch be retried on the next visit instead of caching the failure.
-    void pending.then((result) => {
-      if (result.status === 'error') cache.delete(key);
-    });
+    // A single large article can contain thousands of text runs. Keep a small recent set.
+    if (cache.size >= 12) cache.delete(cache.keys().next().value!);
+  } else {
+    cache.delete(key);
   }
+  cache.set(key, pending);
   return pending;
 }
 
