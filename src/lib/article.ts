@@ -26,6 +26,9 @@ export type Acceptance = { group: GroupId; acceptedBy: string; acceptedAt: strin
 
 export type Version = {
   cid: string;
+  // A live source can render differently as Wikipedia templates change.
+  // Keep its revision identity separate from the CID of the rendered text.
+  sourceId?: string;
   body: string;
   blocks: Block[];
   groups: GroupId[];
@@ -60,8 +63,10 @@ async function baselineRevision(baseline: BaselineSnapshot): Promise<Revision> {
 
 async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle | undefined, live: boolean): Promise<Article> {
   const root = await baselineRevision(baseline);
+  const sourceId = live ? await cidOf({ wiki: 'en.wikipedia.org', title: baseline.title, revision: baseline.wikipediaRevision }) : undefined;
   const baselineVersion: Version = {
     cid: root.cid,
+    sourceId,
     body: root.body,
     blocks: baseline.reading?.blocks ?? parseBlocks(root.body),
     groups: ['baseline'],
@@ -75,9 +80,11 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
     const sources = guide.sides.map((side) => side.source);
     const blocks: Block[] = [{ kind: 'paragraph', text: guide.lead }, ...baselineVersion.blocks.slice(1)];
     const body = guide.lead + root.body.slice(baselineVersion.blocks[0].text.length);
-    const cid = await cidOf({ parent: root.cid, author: groups.guides.name, lead: guide.lead, sources, summary: guide.question });
+    const overlay = { author: groups.guides.name, lead: guide.lead, sources, summary: guide.question };
+    const cid = await cidOf({ parent: root.cid, ...overlay });
+    const guideSource = sourceId ? await cidOf({ parent: sourceId, ...overlay }) : undefined;
     const revision = { author: groups.guides.name, cid, parentCid: root.cid, body, sources, summary: guide.question, createdAt: '' };
-    defaults.unshift({ cid, body, blocks, groups: ['guides'], acceptances: [], history: [revision, root] });
+    defaults.unshift({ cid, sourceId: guideSource, body, blocks, groups: ['guides'], acceptances: [], history: [revision, root] });
   }
   if (!curated) return { title: baseline.title, baseline, live, versions: defaults, proposals: [] };
 
@@ -189,3 +196,6 @@ export function loadArticle(title: string, full = false, revision?: number) {
 }
 
 export const versionFor = (article: Article, group: GroupId) => article.versions.find((version) => version.groups.includes(group));
+
+// Older live links and pinned excerpts identify the exact rendered version.
+export const sourceVersion = (article: Article, id: string) => article.versions.find((version) => version.sourceId === id || version.cid === id);

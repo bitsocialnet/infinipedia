@@ -724,5 +724,6 @@
   "local_key_explanation": "Bij deze sleutel horen geen e-maillogin of gehost profiel. Maak nu een back-up. Je kunt de sleutel later bij Forge registreren.",
   "local_key_reminder": "Maak een back-up van je sleutel. Je hebt deze nodig om je identiteit op een ander apparaat te herstellen.",
   "edition_draft_changed": "Het account of het laatste nummer is gewijzigd. Controleer op welk nummer je wilt voortbouwen voordat je ondertekent.",
-  "discard_draft_reload": "Concept weggooien en opnieuw laden"
+  "discard_draft_reload": "Concept weggooien en opnieuw laden",
+  "passage_mismatch": "De passage uit {{name}} komt op deze plek niet meer overeen met het artikel."
 }

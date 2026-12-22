@@ -21,7 +21,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   let file,
     requests = 0,
     revision = 48;
-  async function open(width = 390) {
+  async function open(width = 390, render = (html) => html) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => errors.push(e.message));
@@ -30,7 +30,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
       const title = query.get('page') ?? 'Tea';
       const revid = Number(query.get('oldid')) || revision;
       const text = '<p>' + title + ' overview.</p><p>Original second sentence.</p><h2 id="History">History</h2><p>More <a href="/wiki/Water">information</a>.</p>';
-      return route.fulfill({ json: { parse: { title, revid, text } } });
+      return route.fulfill({ json: { parse: { title, revid, text: render(text) } } });
     });
     await page.route('https://raw.githubusercontent.com/**', (route) => {
       requests++;
@@ -173,6 +173,33 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   await link(reader, 'Following · Manage in Groups').click();
   await reader.getByText(/latest issue at the update address/).waitFor();
   assert.equal(requests, 1);
+  await t.test('a live revision can re-render elsewhere but its selected paragraph must still match in place', async () => {
+    for (const [render, matches] of [
+      [(html) => html.replace('Tea overview.', 'Tea overview, updated 1 year ago.'), true],
+      [(html) => html.replace('Original second sentence.', 'A different sentence.'), false],
+      [(html) => '<p>New paragraph.</p>' + html, false],
+    ]) {
+      const page = await open(390, render);
+      try {
+        await page.goto(tea);
+        await page.getByText(/Original passage confirmed|Could not confirm the original/).waitFor();
+        assert.equal(await page.getByText(/Original passage confirmed/).count(), matches ? 1 : 0);
+        await page.goto(first);
+        await button(page, 'Follow ' + editionName).click();
+        await link(page, 'Following · Manage in Groups').waitFor();
+        await page.goto(origin + '#/wiki/Tea');
+        if (matches) await page.getByText('The version published by ' + editionName, { exact: true }).waitFor();
+        else {
+          await page.locator('.live-credit').waitFor();
+          await page.getByText(/no longer matches the article/).waitFor();
+          assert.equal(await link(page, 'Read the saved passage').getAttribute('href'), '#/v/' + tokenFrom(tea));
+        }
+        assert.equal(await page.getByText(wording, { exact: true }).count(), matches ? 1 : 0);
+      } finally {
+        await page.close();
+      }
+    }
+  });
   await fits(reader);
   await reader.goto(origin + '#/wiki/Tea');
   await reader.getByText('The version published by ' + editionName, { exact: true }).waitFor();

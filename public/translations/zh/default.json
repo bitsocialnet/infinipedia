@@ -724,5 +724,6 @@
   "local_key_explanation": "此密钥尚未关联邮箱登录或托管的个人资料。请立即备份，稍后可在 Forge 注册。",
   "local_key_reminder": "请备份密钥。在其他设备上恢复此身份时需要这把密钥。",
   "edition_draft_changed": "账号或最新一期已更改。签名前，请确认要接续哪一期。",
-  "discard_draft_reload": "放弃草稿并重新加载"
+  "discard_draft_reload": "放弃草稿并重新加载",
+  "passage_mismatch": "{{name}} 中的段落与文章此处的内容已不再匹配。"
 }

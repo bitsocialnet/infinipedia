@@ -4,7 +4,7 @@ import { Link, useLoaderData, useLocation, type LoaderFunctionArgs } from 'react
 import { PassageEditor } from '../components/passage-editor';
 import { BlockText, DiffBlock } from '../components/text';
 import { useCatalog } from '../lib/catalog';
-import { loadArticle, pathForTitle, type Version } from '../lib/article';
+import { loadArticle, pathForTitle, sourceVersion, type Version } from '../lib/article';
 import { useEdition } from '../lib/edition-store';
 import { withEdition } from '../lib/edition-version';
 import { useIssues } from '../lib/issue-store';
@@ -39,13 +39,12 @@ function OriginalPassage({ original, wording }: { original: Original; wording: s
         if (!active) return;
         if (result.status !== 'ok') return setConfirmation('unavailable');
         const article = withEdition(result.article, edition);
-        const lineage =
-          article.versions.find((entry) => entry.cid === original.version) ??
-          article.versions.find((entry) => entry.history.some((revision) => revision.cid === original.version));
+        const lineage = sourceVersion(article, original.version) ?? article.versions.find((entry) => entry.history.some((revision) => revision.cid === original.version));
         const ancestor = lineage?.history.find((revision) => revision.cid === original.version);
         const version = lineage && ancestor && lineage.cid !== original.version ? { ...lineage, blocks: parseBlocks(ancestor.body) } : lineage;
         if (
           article.title !== title ||
+          article.live !== live ||
           article.baseline.wikipediaRevision !== revision ||
           !version ||
           version.blocks[passage]?.kind !== 'paragraph' ||

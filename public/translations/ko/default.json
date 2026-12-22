@@ -724,5 +724,6 @@
   "local_key_explanation": "이 키에는 이메일 로그인이나 호스팅된 프로필이 없습니다. 지금 백업하세요. 나중에 Forge에 등록할 수 있습니다.",
   "local_key_reminder": "키를 백업하세요. 다른 기기에서 이 신원을 복원하려면 키가 필요합니다.",
   "edition_draft_changed": "계정 또는 최신 호가 변경되었습니다. 서명하기 전에 어느 호를 이어서 작성할지 확인하세요.",
-  "discard_draft_reload": "초안 삭제 후 새로고침"
+  "discard_draft_reload": "초안 삭제 후 새로고침",
+  "passage_mismatch": "{{name}}의 문단이 더 이상 이 위치의 글과 일치하지 않습니다."
 }

@@ -724,5 +724,6 @@
   "local_key_explanation": "Esta chave não tem login por e-mail nem perfil hospedado. Faça um backup agora. Você pode registrá-la no Forge depois.",
   "local_key_reminder": "Faça um backup da chave. Você precisará dela para restaurar esta identidade em outro dispositivo.",
   "edition_draft_changed": "A conta ou o último número mudou. Confira a qual número você quer dar continuidade antes de assinar.",
-  "discard_draft_reload": "Descartar rascunho e recarregar"
+  "discard_draft_reload": "Descartar rascunho e recarregar",
+  "passage_mismatch": "O trecho de {{name}} não corresponde mais ao artigo neste ponto."
 }

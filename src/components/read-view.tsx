@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { namesOf, useCatalog, versionLabel } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
-import { pathForTitle, type Article, type Version } from '../lib/article';
+import { pathForTitle, sourceVersion, type Article, type Version } from '../lib/article';
 import { articleSource, wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
@@ -36,7 +36,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
   const [params] = useSearchParams();
   const [choosing, setChoosing] = useState(params.get('edit') === '1');
   const selection = version.selection;
-  const parent = selection ? article.versions.find((v) => v.cid === selection.passage.original.version)! : version;
+  const parent = selection ? sourceVersion(article, selection.passage.original.version)! : version;
   const reading = article.baseline.reading;
   const photos = usePhotos(reading);
   const section = params.get('section');
@@ -185,7 +185,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
                             original: {
                               title: article.title,
                               revision: article.baseline.wikipediaRevision,
-                              version: parent.cid,
+                              version: parent.sourceId ?? parent.cid,
                               live: article.live,
                               passage: index,
                               quote: block.text,

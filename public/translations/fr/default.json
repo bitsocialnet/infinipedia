@@ -724,5 +724,6 @@
   "local_key_explanation": "Cette clé ne donne accès ni à une connexion par e-mail ni à un profil hébergé. Sauvegardez-la maintenant. Vous pourrez l’enregistrer sur Forge plus tard.",
   "local_key_reminder": "Sauvegardez votre clé. Elle vous permettra de restaurer cette identité sur un autre appareil.",
   "edition_draft_changed": "Le compte ou le dernier numéro a changé. Vérifiez quel numéro vous souhaitez poursuivre avant de signer.",
-  "discard_draft_reload": "Abandonner le brouillon et recharger"
+  "discard_draft_reload": "Abandonner le brouillon et recharger",
+  "passage_mismatch": "Le passage de {{name}} ne correspond plus au texte de l’article à cet endroit."
 }

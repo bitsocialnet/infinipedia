@@ -724,5 +724,6 @@
   "local_key_explanation": "Esta clave no tiene acceso por correo ni perfil alojado. Guarda una copia de seguridad ahora. Puedes registrarla en Forge más adelante.",
   "local_key_reminder": "Guarda una copia de la clave. La necesitarás para recuperar esta identidad en otro dispositivo.",
   "edition_draft_changed": "Ha cambiado la cuenta o el último número. Comprueba qué número quieres continuar antes de firmar.",
-  "discard_draft_reload": "Descartar borrador y recargar"
+  "discard_draft_reload": "Descartar borrador y recargar",
+  "passage_mismatch": "El pasaje de {{name}} ya no coincide con el artículo en este punto."
 }

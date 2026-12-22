@@ -45,10 +45,12 @@ export function SavedForArticle({ article }: { article: Article }) {
             </p>
           );
         }
+        const differentRevision = original.revision !== article.baseline.wikipediaRevision;
         return (
           <p key={issue.id}>
-            {t('other_start', { name: issue.index.name })} <Link to={'/v/' + selection.token}>{t('read_the_saved_passage')}</Link>
-            {original.revision !== article.baseline.wikipediaRevision && (
+            {differentRevision ? t('other_start', { name: issue.index.name }) : t('passage_mismatch', { name: issue.index.name })}{' '}
+            <Link to={'/v/' + selection.token}>{t('read_the_saved_passage')}</Link>
+            {differentRevision && (
               <>
                 {' '}
                 · <Link to={changesUrl(article.title, original.revision, article.baseline.wikipediaRevision)}>{t('compare_wikipedia_revisions')}</Link>

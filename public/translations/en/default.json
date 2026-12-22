@@ -724,5 +724,6 @@
   "local_key_explanation": "This key has no email login or hosted profile. Back it up now. You can register it with Forge later.",
   "local_key_reminder": "Back up your key. You’ll need it to restore this identity on another device.",
   "edition_draft_changed": "The account or latest issue has changed. Check which issue you want to continue before signing.",
-  "discard_draft_reload": "Discard draft and reload"
+  "discard_draft_reload": "Discard draft and reload",
+  "passage_mismatch": "The passage from {{name}} no longer matches the article at this location."
 }

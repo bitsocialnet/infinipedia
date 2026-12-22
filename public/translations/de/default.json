@@ -724,5 +724,6 @@
   "local_key_explanation": "Dieser Schlüssel hat weder eine E-Mail-Anmeldung noch ein gehostetes Profil. Sichere ihn jetzt. Du kannst ihn später bei Forge registrieren.",
   "local_key_reminder": "Sichere deinen Schlüssel. Ohne ihn kannst du diese Identität auf keinem anderen Gerät wiederherstellen.",
   "edition_draft_changed": "Das Konto oder die letzte Ausgabe hat sich geändert. Prüfe vor dem Signieren, welche Ausgabe du fortsetzen möchtest.",
-  "discard_draft_reload": "Entwurf verwerfen und neu laden"
+  "discard_draft_reload": "Entwurf verwerfen und neu laden",
+  "passage_mismatch": "Die Passage aus „{{name}}“ stimmt an dieser Stelle nicht mehr mit dem Artikel überein."
 }

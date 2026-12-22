@@ -1,4 +1,4 @@
-import type { Article, Version } from './article';
+import { sourceVersion, type Article, type Version } from './article';
 import type { Installed } from './issue-store';
 import type { Selection } from './issue';
 import type { Block } from './blocks';
@@ -12,7 +12,7 @@ function selectedBlocks(article: Article, selection: Selection) {
     passage: { original, edits },
   } = selection;
   if (article.live !== original.live || article.baseline.wikipediaRevision !== original.revision) return;
-  const parent = article.versions.find((v) => v.cid === original.version);
+  const parent = sourceVersion(article, original.version);
   const old = parent?.blocks[original.passage];
   if (!parent || old?.kind !== 'paragraph' || old.text !== original.quote) return;
   const edit = edits.at(-1)!;
