@@ -28,6 +28,8 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? '');
 export default function AccountDialog({ initial, close }: { initial: 'login' | 'signup' | 'manage'; close: () => void }) {
   const { t } = useTranslation();
   const { account, unavailable } = useAccount();
+  const [revision, setRevision] = useState(account?.revision);
+  const [host, setHost] = useState(defaultHost);
   const [screen, setScreen] = useState<View>(account?.pending ? 'verify' : initial);
   const [busy, setBusy] = useState<Request['type']>();
   const [error, setError] = useState<Failure>();
@@ -41,7 +43,13 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
         ? 'manage'
         : screen;
   const locked = busy !== undefined && busy !== 'profile';
+  // A worker refreshes the account before its result arrives. While idle, a
+  // different revision means the dialog belongs to an earlier session.
+  const stale = !busy && revision !== account?.revision;
   useEffect(() => () => preparing.current?.abort(), []);
+  useEffect(() => {
+    if (stale) preparing.current?.abort();
+  }, [stale]);
 
   function show(next: View) {
     setError(undefined);
@@ -51,7 +59,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
   }
 
   const submit: Submit = async (request) => {
-    if (busy || preparing.current) return;
+    if (busy || preparing.current || stale) return;
     setError(undefined);
     setInfo('');
     if (request.type === 'signup' && request.service.antispam?.type === 'turnstile') {
@@ -70,13 +78,16 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       }
     }
     setBusy(request.type);
-    const response = await accountRequest(request, account?.revision);
+    const response = await accountRequest(request, revision);
     if (request.type === 'logout') {
       if (!response.error) {
         close();
         return;
       }
-      if (response.error === 'logout_offline') show('login');
+      if (response.error === 'logout_offline') {
+        setRevision(undefined);
+        show('login');
+      }
     }
     if (response.error) {
       setError(response.error);
@@ -88,6 +99,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       setBusy(undefined);
       return;
     }
+    setRevision(next.revision);
     if (response.backup) {
       show('backup');
       setBackup({ key: response.backup, owner: next.publicKey });
@@ -101,6 +113,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       if ((signup || request.type === 'login') && (next.ownNode || next.login?.service.node)) {
         setBusy('profile');
         const hosted = await accountRequest({ type: 'profile', action: signup ? 'create' : 'lookup' }, next.revision);
+        if (hosted.account) setRevision(hosted.account.revision);
         if (hosted.error) setError(hosted.error);
       }
     }
@@ -120,12 +133,19 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       void submit({ type: pending.kind, email: pending.email, service: pending.service, password, mfaCode: field(data, 'mfa') });
     } else void submit({ type: 'verify', password, code: field(data, 'code') });
   }
+  if (stale) {
+    return (
+      <ToolDialog title={t('bitsocial_account')} done={t('close')} close={close} className='account-dialog'>
+        <p role='alert'>{accountError('account_changed')}</p>
+      </ToolDialog>
+    );
+  }
   return (
     <ToolDialog title={titles[view]()} done={t('close')} close={close} locked={locked} className='account-dialog'>
       <div className='account-content' key={view}>
         {unavailable && <p role='alert'>{accountError('storage_failed')}</p>}
         {(view === 'signup' || view === 'login' || view === 'credentials') && (
-          <LoginForm mode={view} account={account} submit={submit} show={show} busy={!!busy || !!info} error={error} />
+          <LoginForm mode={view} account={account} host={host} setHost={setHost} submit={submit} show={show} busy={!!busy || !!info} error={error} />
         )}
         {view === 'import' && (
           <form
@@ -214,6 +234,8 @@ function Mfa() {
 function LoginForm({
   mode,
   account,
+  host,
+  setHost,
   submit,
   show,
   busy,
@@ -221,6 +243,8 @@ function LoginForm({
 }: {
   mode: 'signup' | 'login' | 'credentials';
   account?: Account;
+  host: string;
+  setHost: (host: string) => void;
   submit: Submit;
   show: (view: View) => void;
   busy: boolean;
@@ -228,7 +252,6 @@ function LoginForm({
 }) {
   const { t } = useTranslation();
   const pinned = account?.login?.service;
-  const [host, setHost] = useState(defaultHost);
   const [discovery, setDiscovery] = useState<{ service?: AccountService; error?: Failure }>();
   const [attempt, retry] = useState(0);
   const [mfa, setMfa] = useState(false);
@@ -245,6 +268,7 @@ function LoginForm({
   }, [host, attempt, pinned]);
   function discover(value: string) {
     setHost(value.trim());
+    setMfa(false);
     setDiscovery(undefined);
     retry((n) => n + 1);
   }
