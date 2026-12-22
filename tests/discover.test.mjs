@@ -78,6 +78,13 @@ test('discover a question and follow the editors across articles', async (t) => 
       .evaluate((a) => a.getBoundingClientRect().bottom < innerHeight),
   );
   await page.getByRole('link', { name: 'Discover', exact: true }).click();
+  await t.test('skip to content focuses the main area without changing the hash route', async () => {
+    await page.getByRole('heading', { name: 'Discover', exact: true }).waitFor();
+    const url = page.url();
+    await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+    assert.equal(page.url(), url);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'content');
+  });
   await page.getByRole('button', { name: 'Technology' }).click();
   await page.getByLabel('Filter questions').fill('Llama');
   await page.getByText('1 question', { exact: true }).waitFor();

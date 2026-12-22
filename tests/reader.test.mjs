@@ -199,5 +199,26 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await a.getByText('Water is a substance.').waitFor();
     assert.match(a.url(), /#\/wiki\/Water/);
   });
+  await t.test('pasting a section scrolls to it on the first and subsequent visits', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(5000);
+    const filler = '<p>A paragraph long enough to fill the reader.</p>'.repeat(20);
+    await page.route('https://en.wikipedia.org/**', (route) =>
+      route.fulfill({ json: { parse: { title: 'Tea', revid: 44, text: filler + '<h2 id="Tea_culture">Tea culture</h2>' + filler } } }),
+    );
+    for (const attempt of ['first', 'cached']) {
+      await page.goto(origin + '#/wiki/Pluto');
+      await page.getByText('The Wikipedia baseline', { exact: true }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const input = page.getByRole('combobox', { name: 'Look up any article' });
+      await input.fill('https://en.wikipedia.org/wiki/Tea#Tea_culture');
+      await input.press('Enter');
+      const target = page.locator('#passage-20:focus');
+      await target.waitFor();
+      const top = await target.evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(top >= 0 && top < 100, attempt + ' visit left the target at ' + top);
+    }
+    await page.close();
+  });
   assert.deepEqual(pageErrors, []);
 });

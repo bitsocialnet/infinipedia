@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
@@ -10,6 +10,7 @@ const repo = 'https://github.com/bitsocialnet/infinipedia';
 
 export function Layout() {
   const { pathname } = useLocation();
+  const content = useRef<HTMLElement>(null);
   const follows = useFollows();
   const followingDesk = follows.includes('planetary');
   const { entries } = useIssues();
@@ -37,13 +38,23 @@ export function Layout() {
     if (followingDesk) void refreshEdition();
   }, [followingDesk, pathname]);
 
-  useEffect(() => {
+  // Reset the page before the reader's section effect scrolls to a pasted Wikipedia anchor.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
   return (
     <div className='shell'>
-      <a className='skip-link' href='#content'>
+      <a
+        className='skip-link'
+        href='#content'
+        onClick={(event) => {
+          // The router owns the URL fragment. Leave the article and its query intact.
+          event.preventDefault();
+          content.current?.focus({ preventScroll: true });
+          content.current?.scrollIntoView({ block: 'start' });
+        }}
+      >
         Skip to content
       </a>
       <header className='topbar'>
@@ -59,7 +70,7 @@ export function Layout() {
           </NavLink>
         </nav>
       </header>
-      <main id='content' className='content'>
+      <main ref={content} id='content' className='content' tabIndex={-1}>
         <Outlet />
       </main>
       <footer className='footer'>
