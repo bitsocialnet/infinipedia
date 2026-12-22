@@ -62,6 +62,43 @@ test('language selection changes the interface in place and keeps signed links p
     await page.close();
   });
 
+  await t.test('an explicit language wins while the browser default is still downloading', async () => {
+    const page = await reader('it-IT');
+    const started = page.waitForRequest('**/translations/it/default.json');
+    const release = Promise.withResolvers();
+    await page.route('**/translations/it/default.json', async (route) => {
+      await release.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(origin);
+      await started;
+      const cancelled = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/translations/it/default.json'));
+      await choose(page, 'en');
+      await cancelled;
+      assert.equal(await page.evaluate(() => localStorage.getItem('infinipedia.language')), 'en');
+    } finally {
+      release.resolve();
+      await page.close();
+    }
+  });
+
+  await t.test('a manual choice applies to the current visit even when storage is unavailable', async () => {
+    const page = await reader();
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Storage disabled', 'SecurityError');
+        },
+      });
+    });
+    await page.goto(origin);
+    await choose(page, 'es');
+    await page.reload();
+    await page.locator('html[lang=en] .language-button').waitFor();
+    await page.close();
+  });
+
   await t.test('a cancelled or failed download leaves the current language and allows a retry', async () => {
     const page = await reader();
     await page.goto(origin);

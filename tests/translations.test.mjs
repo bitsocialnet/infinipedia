@@ -10,6 +10,16 @@ const locales = (await readdir(root, { withFileTypes: true })).filter((dir) => d
 const catalog = async (code) => JSON.parse(await readFile(new URL(code + '/default.json', root), 'utf8'));
 const english = await catalog('en');
 
+test('every literal translation used in the reader has a catalog entry', async () => {
+  const src = new URL('../src/', import.meta.url);
+  const literal = /(?:\bt\(\s*|\bi18nKey\s*=\s*\{?\s*)['"]([^'"]+)['"]/g;
+  for (const file of await readdir(src, { recursive: true })) {
+    if (!/\.tsx?$/.test(file)) continue;
+    const code = await readFile(new URL(file, src), 'utf8');
+    for (const [, key] of code.matchAll(literal)) assert.ok(Object.hasOwn(english, key), file + ' uses an unknown key ' + key);
+  }
+});
+
 function tokens(message) {
   return message.match(/\{\{[^{}]+\}\}|<[^>]+>/g)?.sort() ?? [];
 }
