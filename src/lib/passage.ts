@@ -1,5 +1,6 @@
 import { decode, encode } from './base64url.ts';
 import { canonicalJson, cidOf } from './cid.ts';
+import { maxToken, packLink, unpackLink } from './link.ts';
 import { validSource } from './fork.ts';
 
 // A passage travels in the fragment. Keep the quote even when its revision can no longer be loaded.
@@ -8,8 +9,7 @@ export type Original = { title: string; revision: number; version: string; live:
 export type Change = { wording: string; reason: string; source: string; author: string };
 export type SignedEdit = Change & { parent: string; publicKey: string; signature: string };
 export type Passage = { original: Original; edits: SignedEdit[] };
-export const limits = { wording: 6000, reason: 480, source: 1200, author: 60, edits: 12, token: 32000 };
-const maxDocument = 96 * 1024;
+export const limits = { wording: 6000, reason: 480, source: 1200, author: 60, edits: 12, token: maxToken };
 const format = 'infinipedia-passage-v1';
 const bytes = (value: unknown) => new TextEncoder().encode(canonicalJson(value));
 
@@ -55,33 +55,11 @@ export async function addEdit(passage: Passage, change: Change, key: CryptoKeyPa
   const signature = encode(new Uint8Array(await crypto.subtle.sign('Ed25519', key.privateKey, bytes(edit))));
   const data = bytes({ format, original, edits: [...edits, { ...edit, signature }] });
   const tooLong = 'This link is too long. Shorten the edit or start again from the article.';
-  if (data.length > maxDocument) throw new Error(tooLong);
-  const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'));
-  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
-  if (compressed.length > limits.token * 0.75) throw new Error(tooLong);
-  return encode(compressed);
-}
-
-async function unpack(token: string) {
-  if (!token || token.length > limits.token) throw new Error('Invalid link size.');
-  const input = new Blob([decode(token)]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
-  const chunks = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await input.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxDocument) {
-      await input.cancel();
-      throw new Error('Invalid link size.');
-    }
-    chunks.push(value);
-  }
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await new Blob(chunks).arrayBuffer())) as Passage & { format: string };
+  return packLink(data, tooLong);
 }
 
 export async function readPassage(token: string): Promise<Passage> {
-  const result = await unpack(token);
+  const result = await unpackLink<Passage & { format: string }>(token);
   if (result?.format !== format || Object.keys(result).length !== 3 || !Array.isArray(result.edits) || result.edits.length < 1 || result.edits.length > limits.edits)
     throw new Error('Unknown passage format.');
   const { original, edits } = result;
