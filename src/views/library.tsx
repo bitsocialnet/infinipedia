@@ -1,8 +1,44 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Watchlist } from '../components/watchlist';
 import { useIssues } from '../lib/issue-store';
 import { forgetVersion, useLibrary } from '../lib/library';
+import { fileRoute } from '../lib/link';
+
+function OpenFile() {
+  const navigate = useNavigate();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function open(file: File) {
+    setBusy(true);
+    setError(false);
+    try {
+      await navigate(await fileRoute(file));
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className='fork-detail library-file'>
+      <summary>Open a signed file</summary>
+      <p>Open a version or issue downloaded from Infinipedia. Your browser checks the signatures. You decide whether to save or follow.</p>
+      <input
+        type='file'
+        accept='.json,application/json'
+        disabled={busy}
+        aria-label='Version or issue file'
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void open(file);
+        }}
+      />
+      {error && <p role='alert'>Could not open this file. Choose an Infinipedia version or issue in JSON format.</p>}
+    </details>
+  );
+}
 
 export function LibraryPage() {
   const versions = useLibrary();
@@ -14,6 +50,7 @@ export function LibraryPage() {
       <title>Library – Infinipedia</title>
       <h1>Library</h1>
       <p>Versions you’ve created or saved in this browser. Keep a copy of a link elsewhere to use it on another device.</p>
+      <OpenFile />
       {ready && (
         <div className='library-edition'>
           <div>

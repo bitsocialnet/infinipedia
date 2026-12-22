@@ -150,7 +150,7 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
         )}
       </div>
       {!saved && error && <p role='alert'>Could not save in this browser. Copy the link to keep your version.</p>}
-      <ShareLink />
+      <ShareLink file={{ version: token }} />
       {saved && (
         <p className='own-issue'>
           <Link to={'/publish?include=' + saved.id}>{own ? 'Add to your next issue' : 'Start an edition with this version'}</Link>

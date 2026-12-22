@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { fileUrl, type SharedFile } from '../lib/link';
 
-export function ShareLink({ label = 'Share this version' }: { label?: string }) {
+export function ShareLink({ label = 'Share this version', file }: { label?: string; file?: SharedFile }) {
   const [message, setMessage] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const url = window.location.href;
@@ -37,7 +38,14 @@ export function ShareLink({ label = 'Share this version' }: { label?: string }) 
             Share…
           </button>
         )}
-        <span role='status'>{message || (url.length > 2000 ? 'This link contains the signed text. Some apps may shorten long links.' : '')}</span>
+        {file && (
+          <a href={fileUrl(file)} download={'issue' in file ? 'infinipedia-issue.json' : 'infinipedia-version.json'}>
+            {'issue' in file ? 'Download issue file' : 'Download version file'}
+          </a>
+        )}
+        <span role='status'>
+          {message || (url.length > 2000 ? 'Some apps shorten long links. ' + (file ? 'Send the file to open in Library.' : 'Check the entire link arrived.') : '')}
+        </span>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { keepIssue, useIssues } from '../lib/issue-store';
 import { toggleFollow, useFollows } from '../lib/follows';
 import { pathForTitle } from '../lib/article';
 import { shortCid } from '../lib/cid';
+import { fileUrl } from '../lib/link';
 
 export async function loadIssue({ params }: LoaderFunctionArgs) {
   try {
@@ -92,12 +93,12 @@ function IssueReader({ issue }: { issue: Issue }) {
           <p className='choose-note'>Signed with a temporary key. You can only sign another issue with this identity until you reload or close this tab.</p>
         )}
         {error && <p role='alert'>{error}</p>}
-        <ShareLink label='Share this issue' />
+        <ShareLink label='Share this issue' file={mine && current && index.feed ? undefined : { issue: token }} />
         {mine && current && index.feed && (
           <details className='issue-file' open>
             <summary>Publish updates</summary>
             <p>
-              <a href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ issue: token }))} download={index.feed.split('/').at(-1)}>
+              <a href={fileUrl({ issue: token })} download={index.feed.split('/').at(-1)}>
                 Download signed JSON
               </a>{' '}
               and put it at your public address. Replace that file when you release a new issue. Nothing has been uploaded.

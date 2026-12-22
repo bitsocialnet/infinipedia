@@ -71,6 +71,18 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   const firstFile = JSON.parse(decodeURIComponent((await link(writer, 'Download signed JSON').getAttribute('href')).split(',')[1]));
   assert.equal(firstFile.issue, tokenFrom(first));
   file = firstFile.issue;
+  await t.test('a local issue file is portable and does not follow the publisher or contact its host', async () => {
+    const page = await open(320);
+    await page.goto(origin + '#/library');
+    await page.getByText('Open a signed file').click();
+    await fits(page);
+    await page.getByLabel('Version or issue file').setInputFiles({ name: 'file.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(firstFile)) });
+    await page.waitForURL(first);
+    await button(page, 'Follow ' + editionName).waitFor();
+    await link(page, 'Download issue file').waitFor();
+    assert.equal(requests, 0);
+    await page.close();
+  });
   const reader = await open(360);
   await reader.goto(first);
   await button(reader, 'Follow ' + editionName).waitFor();

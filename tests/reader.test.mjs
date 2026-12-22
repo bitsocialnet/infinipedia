@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { openSite } from './browser.mjs';
 
 const tea = (lead) => `<div class="mw-parser-output">
@@ -110,6 +111,34 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     return page.url();
   };
   const link = await edit(a, 'Tara', 'Steep leaves in hot water.');
+  await t.test('a downloaded version opens in a separate browser and is verified before saving', async () => {
+    const received = await reader();
+    const download = a.waitForEvent('download');
+    await a.getByRole('link', { name: 'Download version file' }).click();
+    const file = await download;
+    const path = await file.path();
+    const version = link.split('/').at(-1);
+    assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), { version });
+    const open = async () => {
+      await received.goto(origin + '#/library');
+      await received.getByText('Open a signed file').click();
+      return received.getByLabel('Version or issue file');
+    };
+    const input = await open();
+    for (const invalid of [{ url: link }, { version, issue: version }, { version: '../wiki/Pluto' }, { version: 'x'.repeat(33000) }]) {
+      await input.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalid)) });
+      await received.getByRole('alert').waitFor();
+      assert.equal(received.url(), origin + '#/library');
+    }
+    await input.setInputFiles(path);
+    await received.waitForURL(link);
+    await received.getByText('Original passage confirmed', { exact: false }).waitFor();
+    await received.getByRole('button', { name: 'Save to library' }).waitFor();
+    const tampered = { version: version.slice(0, -7) };
+    await (await open()).setInputFiles({ name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(tampered)) });
+    await received.getByRole('heading', { name: 'This link could not be verified' }).waitFor();
+    await received.close();
+  });
   await a.getByRole('link', { name: 'Library', exact: true }).click();
   await a.reload();
   await a.getByRole('link', { name: /Tea/ }).first().click();
