@@ -5,6 +5,13 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@babel/runtime@npm:^7.29.7":
+  version: 7.29.20
+  resolution: "@babel/runtime@npm:7.29.20"
+  checksum: 10c0/33ee4d1d255812ee17f6d8db14a0bcef7a123bb6b28efb239f01b39f6bc2ec5bfc92050b5763e22ab7b46a4a5e4d7143b472f8008c5d558816c268b9ae770cc7
+  languageName: node
+  linkType: hard
+
 "@chainsafe/is-ip@npm:^2.0.1":
   version: 2.1.0
   resolution: "@chainsafe/is-ip@npm:2.1.0"
@@ -960,6 +967,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"html-parse-stringify@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "html-parse-stringify@npm:4.0.1"
+  checksum: 10c0/8d7267acbc8b70a50096176e28ba491af89fb31613b6a062bce4b8201b2703fd652bedfbe0db6efe90145379c89524a3319b1b58b8c96a72779b0f49e4c2c180
+  languageName: node
+  linkType: hard
+
+"i18next@npm:26.5.7":
+  version: 26.5.7
+  resolution: "i18next@npm:26.5.7"
+  peerDependencies:
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10c0/c5da205990515dfc0a963682d98506927ed51b5232d87e95b447bbae574d089be551c1c14ccc80ca25fb97665fc321a489009745082b626f665a8be68ea0e8af
+  languageName: node
+  linkType: hard
+
 "infinipedia@workspace:.":
   version: 0.0.0-use.local
   resolution: "infinipedia@workspace:."
@@ -976,6 +1002,7 @@ __metadata:
     diff: "npm:9.0.0"
     element-source: "npm:0.0.5"
     hash-wasm: "npm:4.13.0"
+    i18next: "npm:26.5.7"
     ipns: "npm:11.0.1"
     oxfmt: "npm:0.74.0"
     oxlint: "npm:1.89.0"
@@ -983,6 +1010,7 @@ __metadata:
     portless: "npm:0.19.0"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
+    react-i18next: "npm:17.1.5"
     react-router-dom: "npm:7.18.7"
     typescript: "npm:7.0.2"
     vite: "npm:8.3.5"
@@ -1495,6 +1523,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-i18next@npm:17.1.5":
+  version: 17.1.5
+  resolution: "react-i18next@npm:17.1.5"
+  dependencies:
+    "@babel/runtime": "npm:^7.29.7"
+    html-parse-stringify: "npm:^4.0.1"
+    use-sync-external-store: "npm:^1.6.0"
+  peerDependencies:
+    i18next: ">= 26.2.0"
+    react: ">= 16.8.0"
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    react-dom:
+      optional: true
+    react-native:
+      optional: true
+    typescript:
+      optional: true
+  checksum: 10c0/d48f8024d3a197d06dd280c917929e01732e5a2c345c9619b75bdcd9af17f86827feea0913a3623cb95020e46ddaffaf7ba3a7cf0abb9c180674b7fc749c4e95
+  languageName: node
+  linkType: hard
+
 "react-router-dom@npm:7.18.7":
   version: 7.18.7
   resolution: "react-router-dom@npm:7.18.7"
@@ -1856,6 +1906,15 @@ __metadata:
   version: 8.14.0
   resolution: "undici@npm:8.14.0"
   checksum: 10c0/dac88ed300cffff8ed7ad14c7607668b89e87594dee4362a6d936b0764fad4ac63607a7b77b0f2758c66be6094aa3ce567f2162478f9fbf5ccf47b8f8e447e84
+  languageName: node
+  linkType: hard
+
+"use-sync-external-store@npm:^1.6.0":
+  version: 1.7.0
+  resolution: "use-sync-external-store@npm:1.7.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/6bae7cb778ce611131ec830c4e469fbc2872acefc25d2e4cf1c28b8628690689770742a9f2f0642c95134f9c77041fee60f0352f81ca43f96643b0ed01774726
   languageName: node
   linkType: hard
 

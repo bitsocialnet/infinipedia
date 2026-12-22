@@ -11,7 +11,10 @@ import './history.css';
 import './appearance.css';
 import './accounts.css';
 import { AppearanceProvider } from './components/appearance';
+import { initializeLanguage } from './lib/translations';
 import { App } from './app';
+
+initializeLanguage();
 
 // Development inspectors (Agentation, element-source); the guarded import is dropped from production builds.
 if (import.meta.env.DEV) void import('./lib/dev-tools');
