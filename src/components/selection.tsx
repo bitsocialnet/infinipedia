@@ -5,6 +5,7 @@ import { useIssues } from '../lib/issue-store';
 import { selectionFor } from '../lib/issue-version';
 import { useLibrary } from '../lib/library';
 import { pathForTitle } from '../lib/article';
+import { changesUrl } from './watchlist';
 
 export function SelectionCredit({ selection }: { selection: Selection }) {
   const edit = selection.passage.edits.at(-1)!;
@@ -44,6 +45,12 @@ export function SavedForArticle({ article }: { article: Article }) {
         return (
           <p key={issue.id}>
             {issue.index.name} uses a different starting revision. <Link to={'/v/' + selection.token}>Read the saved passage</Link>
+            {original.revision !== article.baseline.wikipediaRevision && (
+              <>
+                {' '}
+                · <Link to={changesUrl(article.title, original.revision, article.baseline.wikipediaRevision)}>Compare Wikipedia revisions</Link>
+              </>
+            )}
           </p>
         );
       })}

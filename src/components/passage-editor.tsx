@@ -73,13 +73,22 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
       <form className='fork-form editor-layout' onSubmit={submit}>
         <div className='edit-fields'>
           <label htmlFor='new-wording'>Your wording</label>
-          <textarea ref={editor} required id='new-wording' maxLength={limits.wording} rows={5} value={wording} onChange={(event) => setWording(event.target.value)} />
+          <textarea
+            ref={editor}
+            readOnly={busy}
+            required
+            id='new-wording'
+            maxLength={limits.wording}
+            rows={5}
+            value={wording}
+            onChange={(event) => setWording(event.target.value)}
+          />
           <label htmlFor='new-reason'>Why change it?</label>
-          <input required type='text' id='new-reason' name='reason' maxLength={limits.reason} placeholder='Explain what the source adds or corrects' />
+          <input readOnly={busy} required type='text' id='new-reason' name='reason' maxLength={limits.reason} placeholder='Explain what the source adds or corrects' />
           <label htmlFor='new-source'>Source URL</label>
-          <input required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
+          <input readOnly={busy} required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
           <label htmlFor='new-author'>Display name</label>
-          <input required type='text' id='new-author' name='author' maxLength={limits.author} autoComplete='nickname' />
+          <input readOnly={busy} required type='text' id='new-author' name='author' maxLength={limits.author} autoComplete='nickname' />
         </div>
         <details ref={preview} className='preview-panel'>
           <summary>Preview changes</summary>

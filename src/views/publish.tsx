@@ -29,7 +29,8 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
     else next.set(title, token);
     setPicked(next);
   }
-  const draft = { name: name.trim(), principles: principles.trim(), feed: feed.trim(), versions: [...picked.values()] };
+  const draft = { name: name.trim(), principles: principles.trim().replace(/\s+/g, ' '), feed: feed.trim(), versions: [...picked.values()] };
+  const standalone = !previous && !draft.feed;
   const changed =
     !previous ||
     draft.name !== previous.index.name ||
@@ -46,7 +47,7 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
       if (draft.feed && !validFeed(draft.feed)) throw new Error('Use the raw GitHub link to a public JSON file. You can also leave this blank.');
       const token = await signInBrowser({ kind: 'issue', prior: previous?.token, draft }, temporary);
       const issue = await readIssue(token);
-      await keepIssue(issue, true);
+      if (!temporary) await keepIssue(issue, true);
       await navigate('/edition/' + token, { state: { temporary } });
     } catch (cause) {
       setError(cause instanceof Error && cause.constructor === Error ? cause.message : 'Could not save the issue in this browser. Check site storage and try again.');
@@ -146,14 +147,22 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
             . Only the items you choose go in the link.
           </p>
           {!changed && <p>Change your selection or statement to sign another issue.</p>}
-          {!!error && <p role='alert'>{error}</p>}
+          {!!error && (
+            <p role='alert'>
+              {error === keyUnavailable
+                ? standalone
+                  ? 'Could not use a saved key. Retry or sign a one-off issue. Keep the link or file. You cannot publish updates to a one-off issue.'
+                  : 'Updates require a saved signing key. Retry with site storage enabled in the same browser.'
+                : error}
+            </p>
+          )}
           <div className='version-actions'>
             <button className='fork-primary' disabled={!changed || busy || !picked.size} type='submit'>
               {busy ? 'Signing…' : 'Sign and create issue'}
             </button>
-            {error === keyUnavailable && (
+            {error === keyUnavailable && standalone && (
               <button className='text-button' type='submit' value='temporary' disabled={busy}>
-                Sign for this tab
+                Sign a one-off issue
               </button>
             )}
             <Link to='/library'>Cancel</Link>

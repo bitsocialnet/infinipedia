@@ -6,6 +6,11 @@ export const keyUnavailable =
 
 export async function signInBrowser(job: SigningJob, useTemporary: boolean): Promise<string> {
   if (useTemporary) {
+    // Each standalone issue needs its own identity, even when two are created in the same tab.
+    if (job.kind === 'issue') {
+      if (job.prior || job.draft.feed) throw new Error('A continuing edition needs a saved signing key.');
+      return signJob(job, (await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify'])) as CryptoKeyPair);
+    }
     temporary ??= crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']) as Promise<CryptoKeyPair>;
     return signJob(job, await temporary);
   }

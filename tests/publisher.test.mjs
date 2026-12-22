@@ -54,6 +54,35 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   }
   const writer = await open(1150);
   const tea = await write(writer, 'Tea', wording, 'Sam');
+  await t.test('a temporary key cannot strand a publisher after a reload', async () => {
+    const page = await open();
+    await page.addInitScript(() => {
+      window.Worker = class {
+        postMessage() {
+          this.onmessage({ data: { unavailable: true } });
+        }
+        terminate() {}
+      };
+    });
+    await page.goto(tea);
+    await button(page, 'Save to library').click();
+    await link(page, 'Start an edition with this version').click();
+    await page.getByLabel('Edition name').fill('A sample');
+    await page.getByLabel('What guides your choices?').fill('An example.');
+    await button(page, 'Sign and create issue').click();
+    await page.getByText(/cannot publish updates to a one-off issue/).waitFor();
+    await button(page, 'Sign a one-off issue').click();
+    await page.locator('.issue-meta').waitFor();
+    const sample = page.url();
+    await page.goto(origin + '#/library');
+    await page.reload();
+    await page.locator('.library-edition').waitFor();
+    assert.equal(await link(page, 'Prepare next issue').count(), 0, 'a lost key would leave the only publishing slot unusable');
+    await link(page, 'Create an edition').waitFor();
+    await page.goto(sample);
+    await page.locator('.issue-meta').waitFor();
+    await page.close();
+  });
   await link(writer, 'Open article').click();
   await writer.getByText('Saved in your library (1)').click();
   await link(writer, 'Sam · Add information about Tea.').click();
@@ -182,6 +211,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     await reader.goto(origin + '#/wiki/Tea');
     await reader.reload();
     await reader.getByText(/uses a different starting revision/).waitFor();
+    assert.equal(await link(reader, 'Compare Wikipedia revisions').getAttribute('href'), '#/wiki/Tea/changes?from=48&to=49');
     await reader.getByText('Original second sentence.', { exact: true }).waitFor();
     assert.equal(await reader.getByText(wording, { exact: true }).count(), 0);
     await link(reader, 'Read the saved passage').click();

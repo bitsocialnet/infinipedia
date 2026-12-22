@@ -70,7 +70,9 @@ function IssueReader({ issue }: { issue: Issue }) {
             {!!index.earlier.length && <p>Previous issue · {shortCid(index.earlier.at(-1)!)}</p>}
           </details>
         </div>
-        {older ? (
+        {state?.temporary ? (
+          <p className='choose-note'>One-off issue. Copy the link or download the file to keep it. This temporary publisher key cannot sign future issues.</p>
+        ) : older ? (
           <p>This issue is older or has a different history. Your saved copy stays in place.</p>
         ) : (
           <>
@@ -88,9 +90,6 @@ function IssueReader({ issue }: { issue: Issue }) {
               </p>
             )}
           </>
-        )}
-        {state?.temporary && (
-          <p className='choose-note'>Signed with a temporary key. You can only sign another issue with this identity until you reload or close this tab.</p>
         )}
         {error && <p role='alert'>{error}</p>}
         <ShareLink label='Share this issue' file={mine && current && index.feed ? undefined : { issue: token }} />
