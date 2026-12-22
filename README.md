@@ -27,13 +27,21 @@ Infinipedia lets you write a different paragraph for an English Wikipedia articl
 
 ## Try the reader
 
-The public demo may be running an earlier revision. [Run this checkout locally](#run-locally) for the full walkthrough.
+Start with [Pluto](https://infinipedia.net/#/wiki/Pluto) or [run this checkout locally](#run-locally).
 
 1. Switch definitions on the home page. Open **Discover** for 20 questions, including whether Llama 3.1 is open source. Each guide links to two sources and proposes a new opening.
 2. Search for a title or paste an English Wikipedia article or revision URL. Try **Tea** for a live article. Pluto, Ceres, Eris and the Shakespeare authorship question open on pinned excerpts first. Choose **Read full Wikipedia article** for the live text.
 3. Choose **Write a version**, select a paragraph and supply your wording, reason, source and byline. Preview the difference and sign. The original Wikipedia article stays unchanged.
 4. Open the resulting link in a different browser. Inspect the source, signature and original passage. Choose **Build on this version** to send a response that retains both writers’ changes. If a link is too long for a messaging app, download the file and open it in **Library → Open a signed file**.
 5. Choose **Watch** on a title. In **Library**, use **Check Wikipedia** to compare changes since your last review. **History** lets you check recent edits, open Talk topics and compare against a year ago.
+
+## Make the reader yours
+
+Open **Contents** to jump to a section. On a wide screen the current section stays highlighted on the left as you read. **Appearance** on the right controls text size, column width and automatic, light or dark colors. Use **Aa** to reopen it after hiding it or on smaller screens.
+
+The globe in the header changes the interface language, including the questions on Discover. Choose from English, Italian, Spanish, French, German, Dutch, Brazilian Portuguese, Japanese, Korean and Simplified Chinese. Wikipedia articles, source material and signed versions keep their original wording. Your preferences stay in this browser.
+
+Sign as a guest, or open **Log in** to use the same [Bitsocial account](docs/accounts.md) as Forum and Seedit. Infinipedia tries Forge RPC first for account creation and login. While the public service is unavailable, **Create account** offers a local key and **Log in** accepts a backup key. Save the backup before clearing site data or signing out. Your library, watchlist and subscriptions stay on this device.
 
 ## Publish and follow an edition
 
@@ -48,8 +56,9 @@ By default, send another link or file for each issue. For automatic updates, ent
 ## What travels with a link
 
 - A share link carries compressed, signed data after the `#`. Anyone with the full link or file can read the text, previous edits, names and sources. Treat it as public. A valid signature confirms which key signed the data. A display name is self-chosen and the reader still needs to evaluate the source.
-- Keys stay in the browser profile for this site and port. Clearing site data can permanently remove the ability to sign another issue with that key. Keep copies of important links or files. A temporary signature is explicitly labeled at creation. A one-off issue cannot receive new releases.
-- Search suggestions and articles use English Wikipedia. Checking a watchlist sends watched titles to Wikipedia. Confirming the original text may fetch the cited revision. Photos load from Wikimedia, and followed publishers’ update hosts receive requests. There is no product analytics service. The app does not publish to Wikipedia or Bitsocial.
+- Guest keys belong to this browser profile and site. Losing that key can prevent the next issue. A temporary signature is labeled at creation and a one-off issue cannot receive new releases. Keep copies of important links or files.
+- Email registration sends the chosen service an encrypted backup of your Bitsocial key. A hosting node can publish your profile and display name. Signed edits and issues can identify the same author across apps through their public key. Infinipedia never posts the articles to Wikipedia or Bitsocial.
+- Search suggestions and articles use English Wikipedia. Checking a watchlist sends watched titles to Wikipedia. Confirming the original text may fetch the cited revision. Photos load from Wikimedia, and followed publishers’ update hosts receive requests. There is no product analytics service.
 - The reader extracts prose, headings, links, references, tables, supported formulas and selected credited images. Complex templates and page layouts can differ. Revision comparisons cover the extracted text. Use the full Wikipedia diff to inspect changes to markup, citations, tables or images.
 - Links support up to 12 edits of one paragraph, up to 6,000 characters per wording and a compressed token of at most 32,000 characters. Some apps truncate links sooner. A downloaded file carries the same signed data. Neither a file nor a link contains a private key.
 
@@ -71,11 +80,11 @@ corepack yarn preview --host 127.0.0.1 --port 5247 --strictPort
 
 Loopback links work on the same machine. A reader on another machine needs a reachable app or a copy of this build and the signed file. Use a modern browser with Web Crypto Ed25519 and gzip streams over HTTPS or localhost.
 
-To run the tests, install the test browser once with `corepack yarn playwright install chromium --only-shell`, then run `corepack yarn test`. Browser tests use local fixtures for Wikipedia and publisher endpoints. Also run `corepack yarn lint` and `corepack yarn type-check`.
+To run the tests, install the test browser once with `corepack yarn playwright install chromium --only-shell`, then run `corepack yarn test`. The suite uses fixtures for Wikipedia, publishers and accounts. Also run `corepack yarn lint` and `corepack yarn type-check`. See [testing against a local Forge node](docs/accounts.md#local-integration-check) for the optional account integration test.
 
 ## The proposed network
 
-The following sections describe the longer-term design. The current reader uses links, files and browser storage. The Bitsocial publishing and payment infrastructure described below is proposed.
+The following sections describe the longer-term design. The reader already supports Bitsocial identities and profile hosting. Article delivery still uses links, files and browser storage. The publishing and payment infrastructure below is proposed.
 
 Infinipedia is a proposal for an encyclopedia on [Bitsocial](https://bitsocial.net/#master-plan-phase-5). Each editorial group would run a community and publish only the articles it changes. Each signed revision would name its parent, so readers could trace a change or fork any version to start a new group. The design depends on public RPCs, `.bso` names and an indexer, with Bitsocial Chain for voting and payments.
 
@@ -134,6 +143,8 @@ Articles live on IPFS; only small global facts go on the chain. That is the same
 | --- | --- |
 | [Product plan](docs/product-plan.md) | Reader and editor milestones, early users and launch criteria |
 | [First reader and writer pilot](docs/reader-pilot.md) | Example audiences, five-minute exercise and follow-up decisions |
+| [Bitsocial accounts](docs/accounts.md) | Sign in, back up an identity, configure Forge and verify local profile hosting |
+| [Translations](docs/agent-playbooks/translations.md) | Add and check interface languages |
 | [Publishing Planetary Desk](docs/planetary-desk.md) | The separate IPNS publishing workflow for the signed planetary edition |
 | [how-it-could-work.md](how-it-could-work.md) | Revisions, editorial groups, the baseline, edit proposals, the client, search, hosting and Bitsocial Chain |
 | [open-questions.md](open-questions.md) | Design decisions not yet made |

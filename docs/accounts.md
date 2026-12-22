@@ -1,0 +1,40 @@
+# Bitsocial accounts in Infinipedia
+
+Reading, editing and sharing work without a login. A Bitsocial account lets you sign with the same identity on more than one device. Use the service where you created the account, as in Forum and Seedit.
+
+## Choose an identity
+
+- **Guest.** The first signed change creates a browser key. Logging in leaves it in place. Sign out to use it again on this device. A guest key cannot be recovered after clearing site data.
+- **Log in.** Enter your email and password. Supply your authenticator code if required. **Change service** chooses a different provider before you enter credentials.
+- **Create account.** Choose a public display name and a login. If the service requests email verification, enter the code and password. You can resume verification in the account menu. When the service advertises a node, signup also tries to start a public author profile. You can retry hosting separately.
+- **Without a reachable service.** If discovery fails, **Create a key on this device** creates a local identity. Save its backup before leaving the device. **Register this key** can add an email login when the service becomes available. You can always read without registering.
+
+**Keep your backup private.** In the account menu select **Show backup key**. Save the 43-character key somewhere safe. Anyone who holds it can sign as you. To restore, use **Log in → Use a backup key**. Check your public address before signing. For an existing registration, you can recover email login with your key. Use **Change email or password** to update an active login.
+
+Sign-out removes the account from this browser and requests session revocation. The app warns if the service could not confirm revocation. It leaves the guest identity, library, subscriptions, watchlist and appearance choices on this device. Those items do not sync between devices. A key alone cannot reconstruct lost articles or issue history. Keep the signed files too.
+
+## What leaves the browser
+
+- Opening signup or login requests service discovery. The [BSIP-26 client](https://bsips.bitsocial.net/bsip-26) derives an authentication secret and an encryption key locally. Registration sends an email address, a derived authentication secret, an encrypted backup and a signed proof. The password and unencrypted signing key stay in the client. Turnstile loads for signup only if requested by the provider.
+- The [BSIP-14 author profile](https://bsips.bitsocial.net/bsip-14) can expose your public address and display name. The account menu shows its hosting status. **Use your own node** takes a trusted RPC origin and its separate node auth key. Moving an existing profile changes the node it points to. Previous posts remain on the original host.
+- The service and profile host do not receive your articles from Infinipedia. You choose where to send links and files. Recipients can connect signed contributions across apps by their public key. A valid signature identifies a key and makes no claim about the truth of the text.
+
+## Configuration
+
+Production builds default to `wss://rpc.bitsocialforge.com`. Vite development defaults to `ws://localhost:9876`. Override either with a WebSocket origin in `VITE_FORGE_RPC_URL` before starting or building. Never put credentials in a Vite variable. Discovery reads `/.well-known/bitsocial-account` over HTTPS, or HTTP for local development. It provides the API, optional hosting node, settings link and any signup challenge. The public service must allow discovery and account requests from the reader. Check email delivery, verification, MFA, Turnstile and profile hosting on the intended service before inviting people to depend on it.
+
+Use a recent browser with Web Crypto Ed25519, Web Locks, IndexedDB and Web Workers over HTTPS or loopback. The account worker encrypts saved credentials and the seed with a non-extractable device key in IndexedDB. The key and encrypted record share a browser origin. Protect access to your browser profile. A worker and local encryption cannot protect a compromised site or device.
+
+Preserve the distinct page and account worker policies in [vercel.json](../vercel.json) when self-hosting. The worker uses WebAssembly for Argon2id and connects to user-selected HTTPS and WSS services. The page only needs the listed reader endpoints and the optional challenge provider.
+
+## Local integration check
+
+Use a disposable local Forge alpha instance with a fresh data directory and email delivery disabled. The check creates a synthetic account and hosted profile there. It requires a service at `127.0.0.1:9876` that advertises a local HTTP API and a WebSocket node on that same origin. The regular test suite runs without it.
+
+```sh
+node --test tests/forge-local.mjs
+VITE_FORGE_RPC_URL=ws://127.0.0.1:9876 corepack yarn build
+corepack yarn preview --host 127.0.0.1 --port 5247 --strictPort
+```
+
+Open [the local reader](http://127.0.0.1:5247/), create a test account and check its public address and profile status. Sign an edit and open the link in a fresh browser. Log in there, compare addresses, then sign out and confirm that the original browser can still use its own session. Use only disposable accounts on a test service.

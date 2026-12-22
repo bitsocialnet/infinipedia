@@ -6,15 +6,17 @@ The [design sketch](../how-it-could-work.md) describes possible infrastructure. 
 
 ## First review checkpoint
 
-| Area | Available in the local build | What still needs evidence |
+| Area | Available in the reader | What still needs evidence |
 | --- | --- | --- |
 | Reading and writing | English Wikipedia search, links, article context, change preview, signed versions, replies, local library, links and files | Can someone explain and send a useful change on their own phone? |
+| Reading comfort | A section outline that tracks reading position, saved appearance choices and ten interface languages | Can people find a passage on a long article and read it comfortably? Review the translations with native speakers. |
+| Identity | Guest signatures, [Bitsocial keys](accounts.md), backup and restore, Forge login and author profile hosting tested with a local service | Verify public service discovery, email delivery, challenges and recovery on a second device before promoting public login. Can writers distinguish the identity from their local library? |
 | Discovery | Interactive Pluto example, 20 AI-assisted questions with two sources each, filters, related topics, followable openings | Editorial review, source quality and whether readers choose another question |
 | Editions | One publisher per saved key, signed issues, contributor credit, following, priority, optional public file updates | Independent publisher onboarding, real publishing cadence and reliability outside the test setup |
 | Return visits | Recent edits, Talk topics, comparison with a year ago, exact revision comparisons and a manual watchlist | Do writers return to review changes? Which updates justify a notification? |
 | Audience | [Pilot script and public examples](reader-pilot.md) | Recruitment, real sends and independent retention are still untested |
 
-**Next decision.** Review the five-minute path below and run the first five sessions before adding more guides, multi-editor moderation or network infrastructure. Keep the results of observed sessions separate from browser tests. The public demo may run a different revision.
+**Next decision.** Review the five-minute path below and run the first five sessions before adding more guides, multi-editor moderation or network infrastructure. Keep the results of observed sessions separate from browser tests.
 
 ## First audience
 
@@ -91,6 +93,8 @@ Review the connected experience before expanding the platform. A new visitor sho
 3. Find an article they care about.
 4. Change a passage and cite a source.
 5. Send the result to someone who can inspect it and build on it.
+
+Keep that first share possible as a guest. For a returning editor, try a second device. Can they recover their Bitsocial address, open a saved issue and understand which material they still need from the original device? Test with a disposable identity and keep backup keys out of session notes.
 
 Before a broad launch, aim for several independent editors maintaining editions and evidence of repeat use. Test direct links, graceful failure, mobile layout, licensing and attribution, and make the current limits explicit. Tommaso will decide when to post on Hacker News.
 
