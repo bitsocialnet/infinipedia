@@ -1,15 +1,18 @@
+import { useGuideLabels } from '../lib/guide-labels';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { guides, type Guide } from '../data/guides';
 
 export function QuestionList({ entries }: { entries: Guide[] }) {
+  const { questionLabel, topicLabel } = useGuideLabels();
   return (
     <ul className='question-list'>
       {entries.map((entry) => (
         <li key={entry.slug}>
           <Link to={'/discover/' + entry.slug}>
-            <span>{entry.question}</span>
-            <small>{entry.topic}</small>
+            <span>{questionLabel(entry)}</span>
+            <small>{topicLabel(entry.topic)}</small>
           </Link>
         </li>
       ))}
@@ -18,6 +21,7 @@ export function QuestionList({ entries }: { entries: Guide[] }) {
 }
 
 export function RandomQuestion({ except }: { except?: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   return (
     <button
@@ -28,12 +32,13 @@ export function RandomQuestion({ except }: { except?: string }) {
         void navigate('/discover/' + options[Math.floor(Math.random() * options.length)].slug);
       }}
     >
-      Random question
+      {t('random_question')}
     </button>
   );
 }
 
 export function CopyPage({ label, path }: { label: string; path?: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState('');
   const [fallback, setFallback] = useState('');
   const link = path ? new URL('#' + path, document.baseURI).href : window.location.href;
@@ -53,20 +58,21 @@ export function CopyPage({ label, path }: { label: string; path?: string }) {
         }}
         aria-live='polite'
       >
-        {copied === link ? 'Link copied' : label}
+        {copied === link ? t('link_copied') : label}
       </button>
-      {fallback === link && <input aria-label='Copy this link' readOnly value={link} onFocus={(event) => event.target.select()} />}
+      {fallback === link && <input aria-label={t('copy_this_link')} readOnly value={link} onFocus={(event) => event.target.select()} />}
     </span>
   );
 }
 
 export function TwoReadings({ guide }: { guide: Guide }) {
+  const { sideLabel } = useGuideLabels();
   return (
     <div className='two-readings'>
-      {guide.sides.map(({ heading, body, source }) => (
+      {guide.sides.map(({ heading, body, source }, index) => (
         <section key={heading}>
-          <h2>{heading}</h2>
-          <p>{body}</p>
+          <h2>{sideLabel(guide, index)}</h2>
+          <p lang='en'>{body}</p>
           <a href={source.url} target='_blank' rel='noreferrer'>
             {source.label}
           </a>

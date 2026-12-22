@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { curatedArticles } from '../data/articles';
@@ -16,6 +17,7 @@ export const versionCount = (title: string, hasEdition: boolean) => {
 };
 
 export function SearchBox({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
   const { edition } = useEdition();
   const navigate = useNavigate();
   const listId = useId();
@@ -87,7 +89,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   return (
     <form role='search' className={compact ? 'search search-compact' : 'search'} onSubmit={onSubmit}>
       <label htmlFor={`${listId}-input`} className={compact ? 'visually-hidden' : 'search-label'}>
-        Look up any article
+        {t('look_up_any_article')}
       </label>
       <div className='search-field'>
         <input
@@ -100,7 +102,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete='off'
           spellCheck={false}
-          placeholder={compact ? 'Search or paste a Wikipedia link' : 'Article title or English Wikipedia link'}
+          placeholder={compact ? t('search_or_paste_a_wikipedia_link') : t('article_title_or_english_wikipedia_link')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -112,11 +114,11 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
-        <button type='submit'>Read</button>
+        <button type='submit'>{t('read')}</button>
       </div>
       {trimmed && !titleQuery && (
         <p className='search-hint' role='status'>
-          Use a title or an English Wikipedia article URL.
+          {t('use_a_title_or_an_english_wikipedia')}
         </p>
       )}
       {expanded && (
@@ -134,7 +136,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
                 onClick={() => go(title)}
               >
                 <span>{title}</span>
-                {versions > 1 && <span className='search-option-note'>{versions} versions</span>}
+                {versions > 1 && <span className='search-option-note'>{t('versions_number', { number: versions })}</span>}
               </li>
             );
           })}

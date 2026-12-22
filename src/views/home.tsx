@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from 'react-i18next';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import pluto from '../assets/pluto.jpg';
@@ -14,46 +15,43 @@ import { useEdition } from '../lib/edition-store';
 const featured = ['llama', 'rome', 'industrial-wages', 'hubble', 'serial-comma'].map((slug) => guides.find((entry) => entry.slug === slug)!);
 
 function PlutoFeature() {
+  const { t } = useTranslation();
   const [physical, setPhysical] = useState(true);
   return (
-    <section className='pluto-feature' aria-label='Two definitions of a planet'>
+    <section className='pluto-feature' aria-label={t('two_definitions_of_a_planet')}>
       <div className='feature-copy'>
         <h1 aria-live='polite'>
-          <span className='visually-hidden'>
-            Infinipedia. {physical ? 'Under the geophysical proposal, Pluto is a planet.' : 'Under the IAU definition, Pluto is a dwarf planet.'}
-          </span>
+          <span className='visually-hidden'>Infinipedia. {physical ? t('under_the_geophysical_proposal_pluto_is_a') : t('under_the_iau_definition_pluto_is_a')}</span>
           <span aria-hidden='true'>
-            Pluto is a <span className='term'>{physical ? <del>dwarf</del> : <ins>dwarf</ins>} planet.</span>
+            <Trans i18nKey='pluto_definition' components={{ term: <span className='term' />, change: physical ? <del /> : <ins /> }} />
           </span>
         </h1>
-        <div className='definition-choice' role='group' aria-label='Choose a definition'>
+        <div className='definition-choice' role='group' aria-label={t('choose_a_definition')}>
           <button type='button' aria-pressed={!physical} onClick={() => setPhysical(false)}>
-            IAU definition
+            {t('iau_definition')}
           </button>
           <button type='button' aria-pressed={physical} onClick={() => setPhysical(true)}>
-            Geophysical proposal
+            {t('geophysical_proposal')}
           </button>
         </div>
         <p className='feature-explanation' aria-live='polite'>
-          {physical
-            ? 'Pluto’s gravity pulls it into a nearly round shape. Under a definition proposed by planetary scientists, that makes it a planet wherever it orbits.'
-            : 'Pluto shares its orbit’s neighbourhood with other Kuiper belt objects. The International Astronomical Union requires a planet to have cleared that neighbourhood.'}
+          {physical ? t('plutos_gravity_pulls_it_into_a_nearly') : t('pluto_shares_its_orbits_neighbourhood_with_other')}
         </p>
         <div className='feature-actions'>
           <Link className='fork-primary' to='/wiki/Pluto/compare?a=baseline&b=geoscience'>
-            Why do they disagree?
+            {t('why_do_they_disagree')}
           </Link>
-          <Link to={'/wiki/Pluto?v=' + (physical ? 'geoscience' : 'baseline') + '&edit=1'}>Write your version</Link>
+          <Link to={'/wiki/Pluto?v=' + (physical ? 'geoscience' : 'baseline') + '&edit=1'}>{t('write_your_version')}</Link>
         </div>
       </div>
       <figure className='pluto-portrait'>
-        <img src={pluto} alt='Pluto’s bright, heart-shaped region in the New Horizons photograph' width='960' height='960' fetchPriority='high' />
+        <img src={pluto} alt={t('plutos_bright_heart_shaped_region_in_the')} width='960' height='960' fetchPriority='high' />
         <figcaption>
           <a
             href='https://commons.wikimedia.org/wiki/File:Pluto_in_True_Color_-_High-Res.jpg'
             title='NASA, Johns Hopkins University Applied Physics Laboratory, Southwest Research Institute and Alex Parker'
           >
-            New Horizons, 2015 · Image credits
+            {t('new_horizons_2015_image_credits')}
           </a>
         </figcaption>
       </figure>
@@ -62,26 +60,27 @@ function PlutoFeature() {
 }
 
 export function HomePage() {
+  const { t } = useTranslation();
   const { edition } = useEdition();
   return (
     <div className='home'>
-      <title>Infinipedia – an encyclopedia you can rewrite</title>
-      <p className='mission'>An encyclopedia you can rewrite. Compare versions, follow editors and share your own changes.</p>
+      <title>{t('infinipedia_an_encyclopedia_you_can_rewrite')}</title>
+      <p className='mission'>{t('an_encyclopedia_you_can_rewrite_compare_versions')}</p>
       <PlutoFeature />
       <section className='more-questions'>
         <header>
-          <h2>More questions</h2>
+          <h2>{t('more_questions')}</h2>
           <RandomQuestion />
         </header>
         <QuestionList entries={featured} />
         <Link className='all-questions' to='/discover'>
-          Explore all {guides.length} questions
+          {t('all_questions', { number: guides.length })}
         </Link>
       </section>
       <div className='edition-shelf'>
         <DeskFeature />
         <section className='home-section'>
-          <h2>Inside the example editions</h2>
+          <h2>{t('inside_the_example_editions')}</h2>
           <ul className='contested'>
             {Object.entries(curatedArticles).map(([title, article]) => {
               const planetary = edition && planetaryTitles.includes(title);
@@ -98,7 +97,7 @@ export function HomePage() {
                           ...(planetary ? ['planetary' as const] : []),
                         ]}
                       />
-                      {versionCount(title, !!edition)} versions
+                      {t('versions_number', { number: versionCount(title, !!edition) })}
                     </span>
                   </Link>
                 </li>
@@ -106,7 +105,7 @@ export function HomePage() {
             })}
           </ul>
           <p className='home-note'>
-            These excerpts include examples of how different teams might edit and adopt each other’s work. <Link to='/groups'>Choose your editors</Link>
+            {t('these_excerpts_include_examples_of_how_different')} <Link to='/groups'>{t('choose_your_editors')}</Link>
           </p>
         </section>
       </div>

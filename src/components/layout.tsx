@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
@@ -7,11 +8,13 @@ import { useFollows } from '../lib/follows';
 import { observeAccount } from '../lib/accounts/client';
 import { AccountButton } from './account-button';
 import { AppearanceButton } from './appearance';
+import { LanguageButton } from './language-button';
 import { SearchBox } from './search-box';
 
 const repo = 'https://github.com/bitsocialnet/infinipedia';
 
 export function Layout() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const content = useRef<HTMLElement>(null);
   const follows = useFollows();
@@ -59,21 +62,22 @@ export function Layout() {
           content.current?.scrollIntoView({ block: 'start' });
         }}
       >
-        Skip to content
+        {t('skip_to_content')}
       </a>
       <header className='topbar'>
-        <Link to='/' className='topbar-logo' aria-label='Infinipedia home'>
+        <Link to='/' className='topbar-logo' aria-label={t('infinipedia_home')}>
           <img src={logoUrl} alt='' width={168} height={36} />
         </Link>
         <SearchBox compact />
-        <nav className='topbar-nav' aria-label='Main'>
-          <NavLink to='/discover'>Discover</NavLink>
-          <NavLink to='/library'>Library</NavLink>
-          <NavLink to='/groups' aria-label='Groups you follow'>
-            Groups
+        <nav className='topbar-nav' aria-label={t('main')}>
+          <NavLink to='/discover'>{t('discover')}</NavLink>
+          <NavLink to='/library'>{t('library')}</NavLink>
+          <NavLink to='/groups' aria-label={t('groups_you_follow')}>
+            {t('groups')}
           </NavLink>
         </nav>
         <div className='topbar-tools'>
+          <LanguageButton />
           <AppearanceButton />
           <AccountButton />
         </div>
@@ -83,12 +87,10 @@ export function Layout() {
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an experimental encyclopedia for Bitsocial. Edits travel in share links. Planetary Desk signs its editions. Infinipedia Guides uses AI
-          assistance. Other built-in groups are examples. Text by English Wikipedia contributors and Infinipedia editors is available under{' '}
-          <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
+          <Trans i18nKey='footer_notice' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' /> }} />
         </p>
         <p>
-          <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a> · <a href={repo}>Source and design notes</a>
+          <a href={`${repo}/blob/master/how-it-could-work.md`}>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
         </p>
       </footer>
     </div>

@@ -10,6 +10,7 @@ import './editions.css';
 import './history.css';
 import './appearance.css';
 import './accounts.css';
+import './languages.css';
 import { AppearanceProvider } from './components/appearance';
 import { initializeLanguage } from './lib/translations';
 import { App } from './app';

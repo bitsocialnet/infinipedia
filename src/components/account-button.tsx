@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { lazy, Suspense, useState } from 'react';
 import { useAccount } from '../lib/accounts/client';
 import { shortAddress } from './signing-identity';
@@ -5,13 +6,14 @@ import { shortAddress } from './signing-identity';
 const AccountDialog = lazy(() => import('./account-dialog'));
 
 export function AccountButton() {
+  const { t } = useTranslation();
   const { ready, account } = useAccount();
   const [open, setOpen] = useState<'login' | 'signup' | 'manage'>();
   return (
     <>
       {!account && (
         <button className='create-account' type='button' aria-haspopup='dialog' disabled={!ready} onClick={() => setOpen('signup')}>
-          Create account
+          {t('create_account')}
         </button>
       )}
       <button
@@ -19,7 +21,7 @@ export function AccountButton() {
         className='account-button'
         aria-haspopup='dialog'
         disabled={!ready}
-        aria-label={account ? 'Bitsocial account' : undefined}
+        aria-label={account ? t('bitsocial_account') : undefined}
         onClick={() => setOpen(account ? 'manage' : 'login')}
       >
         {account ? (
@@ -30,14 +32,14 @@ export function AccountButton() {
             <bdi>{account.name || shortAddress(account.address)}</bdi>
           </>
         ) : (
-          'Log in'
+          t('log_in')
         )}
       </button>
       {open && (
         <Suspense
           fallback={
             <span role='status' className='visually-hidden'>
-              Opening account…
+              {t('opening_account')}
             </span>
           }
         >

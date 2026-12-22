@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { accountRequest, defaultHost, useAccount } from '../lib/accounts/client';
 import type { AccountService } from '../lib/accounts/bsip26';
@@ -8,15 +10,15 @@ import { getTurnstileToken } from '../lib/accounts/turnstile';
 import { ToolDialog } from './tool-dialog';
 
 const titles = {
-  signup: 'Create a Bitsocial account',
-  login: 'Log in to Bitsocial',
-  manage: 'Bitsocial account',
-  import: 'Use a backup key',
-  credentials: 'Set email and password',
-  verify: 'Verify your email',
-  backup: 'Your backup key',
-  node: 'Use your own node',
-  logout: 'Sign out of Bitsocial?',
+  signup: () => i18next.t('create_a_bitsocial_account'),
+  login: () => i18next.t('log_in_to_bitsocial'),
+  manage: () => i18next.t('bitsocial_account'),
+  import: () => i18next.t('use_a_backup_key'),
+  credentials: () => i18next.t('set_email_and_password'),
+  verify: () => i18next.t('verify_your_email'),
+  backup: () => i18next.t('your_backup_key'),
+  node: () => i18next.t('use_your_own_node'),
+  logout: () => i18next.t('sign_out_of_bitsocial'),
 };
 type View = keyof typeof titles;
 type Submit = (request: Request) => Promise<void>;
@@ -24,6 +26,7 @@ type Form = FormEvent<HTMLFormElement>;
 const field = (form: FormData, name: string) => String(form.get(name) ?? '');
 
 export default function AccountDialog({ initial, close }: { initial: 'login' | 'signup' | 'manage'; close: () => void }) {
+  const { t } = useTranslation();
   const { account, unavailable } = useAccount();
   const [screen, setScreen] = useState<View>(account?.pending ? 'verify' : initial);
   const [busy, setBusy] = useState<Request['type']>();
@@ -54,7 +57,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
     if (request.type === 'signup' && request.service.antispam?.type === 'turnstile') {
       const controller = new AbortController();
       preparing.current = controller;
-      setInfo('Checking your browser…');
+      setInfo(t('checking_your_browser'));
       try {
         request.turnstileToken = await getTurnstileToken(request.service.antispam.sitekey, controller.signal);
         if (controller.signal.aborted) return;
@@ -92,8 +95,8 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       show('verify');
     } else {
       show('manage');
-      if (request.type === 'profile') setInfo('Profile connection checked.');
-      if (request.type === 'import') setInfo('Your key is ready to sign edits on this device.');
+      if (request.type === 'profile') setInfo(t('profile_connection_checked'));
+      if (request.type === 'import') setInfo(t('your_key_is_ready_to_sign_edits'));
       const signup = request.type === 'signup' || (request.type === 'verify' && account?.pending?.kind === 'signup');
       if ((signup || request.type === 'login') && (next.ownNode || next.login?.service.node)) {
         setBusy('profile');
@@ -118,7 +121,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
     } else void submit({ type: 'verify', password, code: field(data, 'code') });
   }
   return (
-    <ToolDialog title={titles[view]} done='Close' close={close} locked={locked} className='account-dialog'>
+    <ToolDialog title={titles[view]()} done={t('close')} close={close} locked={locked} className='account-dialog'>
       <div className='account-content' key={view}>
         {unavailable && <p role='alert'>{accountError('storage_failed')}</p>}
         {(view === 'signup' || view === 'login' || view === 'credentials') && (
@@ -131,72 +134,66 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
               void submit({ type: 'import', key: field(new FormData(event.currentTarget), 'backup') });
             }}
           >
-            <p>Restore your signing identity on this device. Your key stays here. You can reconnect an email login afterward.</p>
+            <p>{t('restore_your_signing_identity_on_this_device')}</p>
             <label>
-              Bitsocial backup key
+              {t('bitsocial_backup_key')}
               <input name='backup' type='password' required autoComplete='off' spellCheck={false} />
             </label>
             <button type='submit' className='fork-primary' disabled={!!busy}>
-              Import key
+              {t('import_key')}
             </button>
           </form>
         )}
         {view === 'verify' && account?.pending && (
           <form onSubmit={verification}>
-            <p>
-              {account.pending.kind === 'signup'
-                ? 'Your account does not exist until you enter the code.'
-                : 'Your previous email and password still work until you enter the code.'}
-            </p>
-            <p>
-              Check <bdi>{account.pending.email}</bdi> for a code from <bdi>{account.pending.service.host}</bdi>.
-            </p>
+            <p>{account.pending.kind === 'signup' ? t('your_account_does_not_exist_until_you') : t('your_previous_email_and_password_still_work')}</p>
+            <p>{t('code_sent', { email: account.pending.email, host: account.pending.service.host })}</p>
             <label>
-              Password
+              {t('password')}
               <input name='password' type='password' autoComplete='current-password' required />
             </label>
             <label>
-              Verification code
+              {t('verification_code')}
               <input name='code' autoComplete='one-time-code' autoCapitalize='off' required />
             </label>
             {(error === 'mfa_required' || error === 'invalid_mfa') && <Mfa />}
             <button type='submit' className='fork-primary' disabled={!!busy}>
-              Verify email
+              {t('verify_email')}
             </button>
             <button className='text-button' type='submit' value='resend' formNoValidate disabled={!!busy}>
-              Send a new code
+              {t('send_a_new_code')}
             </button>
           </form>
         )}
         {account && view === 'manage' && <AccountPanel account={account} busy={!!busy} submit={submit} show={show} />}
         {account && view === 'backup' && backup?.owner === account.publicKey && (
           <>
-            <p>Anyone with this key can sign as you and change your login. Store it in a password manager. Never send it to anyone.</p>
+            <p>{t('anyone_with_this_key_can_sign_as')}</p>
             <label>
-              Bitsocial backup key
+              {t('bitsocial_backup_key')}
               <input readOnly autoComplete='off' spellCheck={false} className='key' value={backup.key} onFocus={(event) => event.currentTarget.select()} />
             </label>
             <button className='fork-primary' type='button' onClick={() => show('manage')}>
-              Hide key
+              {t('hide_key')}
             </button>
           </>
         )}
         {account && view === 'node' && <NodeForm account={account} busy={!!busy} submit={submit} />}
         {account && view === 'logout' && (
           <>
-            <p>This removes the Bitsocial key and session from this browser. Your library, follows and guest edits stay on the device.</p>
-            {(!account.backedUp || !account.login) && <p>Keep a backup first. Without a working login or a backup, you will lose access to this identity.</p>}
+            <p>{t('this_removes_the_bitsocial_key_and_session')}</p>
+            {(!account.backedUp || !account.login) && <p>{t('keep_a_backup_first_without_a_working')}</p>}
             <button type='button' className='fork-primary' disabled={!!busy} onClick={() => void submit({ type: 'logout' })}>
-              Sign out on this device
+              {t('sign_out_on_this_device')}
             </button>
           </>
         )}
-        {busy && <p role='status'>{busy === 'profile' ? 'Connecting to the profile host…' : 'Working…'}</p>}
+        {busy && <p role='status'>{busy === 'profile' ? t('connecting_to_the_profile_host') : t('working')}</p>}
         {info && <p role='status'>{info}</p>}
         {error && <p role='alert'>{accountError(error)}</p>}
         {!busy && view !== 'manage' && view !== 'backup' && (account || view === 'import') && (
           <button type='button' className='text-button' onClick={() => show(account ? 'manage' : 'login')}>
-            {account ? 'Back to account' : 'Back to login'}
+            {account ? t('back_to_account') : t('back_to_login')}
           </button>
         )}
       </div>
@@ -205,9 +202,10 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
 }
 
 function Mfa() {
+  const { t } = useTranslation();
   return (
     <label>
-      Authenticator code
+      {t('authenticator_code')}
       <input name='mfa' inputMode='numeric' autoComplete='one-time-code' required />
     </label>
   );
@@ -228,6 +226,7 @@ function LoginForm({
   busy: boolean;
   error?: Failure;
 }) {
+  const { t } = useTranslation();
   const pinned = account?.login?.service;
   const [host, setHost] = useState(defaultHost);
   const [discovery, setDiscovery] = useState<{ service?: AccountService; error?: Failure }>();
@@ -257,19 +256,15 @@ function LoginForm({
   }
   return (
     <>
-      {login && <p>Use the same Bitsocial account as Forum or Seedit. Your edits are signed on this device.</p>}
-      {signup && <p>Use one identity across Bitsocial apps. Your profile name will be public. Your email stays out of your edits.</p>}
-      {mode === 'credentials' && <p>Use your current signing key to set a login. Changing your login ends earlier sessions on this service.</p>}
-      {!service && !discovery && <p role='status'>Checking the account service…</p>}
+      {login && <p>{t('use_the_same_bitsocial_account_as_forum')}</p>}
+      {signup && <p>{t('use_one_identity_across_bitsocial_apps_your')}</p>}
+      {mode === 'credentials' && <p>{t('use_your_current_signing_key_to_set')}</p>}
+      {!service && !discovery && <p role='status'>{t('checking_the_account_service')}</p>}
       {!service && discovery && (
         <div className='service-error'>
-          <p role='alert'>
-            {discovery.error === 'invalid_service'
-              ? accountError(discovery.error)
-              : 'This account service is unavailable. You can still read and sign edits as a guest or use your backup key.'}
-          </p>
+          <p role='alert'>{discovery.error === 'invalid_service' ? accountError(discovery.error) : t('this_account_service_is_unavailable_you_can')}</p>
           <button type='button' className='text-button' onClick={() => discover(host)}>
-            Retry connection
+            {t('retry_connection')}
           </button>
         </div>
       )}
@@ -278,12 +273,12 @@ function LoginForm({
           <fieldset disabled={busy}>
             {signup && !account && (
               <label>
-                Public display name
+                {t('public_display_name')}
                 <input type='text' name='name' autoComplete='nickname' maxLength={48} />
               </label>
             )}
             <label>
-              Email
+              {t('email')}
               <input
                 name='email'
                 type='text'
@@ -296,33 +291,31 @@ function LoginForm({
               />
             </label>
             <label>
-              {login ? 'Password' : 'New password'}
+              {login ? t('password') : t('new_password')}
               <input name='password' type='password' autoComplete={login ? 'current-password' : 'new-password'} required />
             </label>
-            {!login && (
-              <p className='account-note'>Use at least eight characters. The service cannot recover a forgotten password. Save your backup key after signing up.</p>
-            )}
+            {!login && <p className='account-note'>{t('use_at_least_eight_characters_the_service')}</p>}
             {!signup &&
               (mfa || error === 'mfa_required' || error === 'invalid_mfa' ? (
                 <Mfa />
               ) : (
                 <button className='text-button' type='button' onClick={() => setMfa(true)}>
-                  Use an authenticator code
+                  {t('use_an_authenticator_code')}
                 </button>
               ))}
             <button className='fork-primary' type='submit'>
-              {login ? 'Log in' : signup ? 'Create account' : 'Save login'}
+              {login ? t('log_in') : signup ? t('create_account') : t('save_login')}
             </button>
           </fieldset>
         </form>
       )}
       <div className='account-service'>
         <span>
-          {host === defaultHost && !pinned ? 'Forge RPC' : 'Account service'} · <bdi>{service?.host ?? host.replace(/^wss?:\/\//, '')}</bdi>
+          {host === defaultHost && !pinned ? 'Forge RPC' : t('account_service')} · <bdi>{service?.host ?? host.replace(/^wss?:\/\//, '')}</bdi>
         </span>
         {!pinned && (
           <details>
-            <summary>Change service</summary>
+            <summary>{t('change_service')}</summary>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -330,12 +323,12 @@ function LoginForm({
               }}
             >
               <label>
-                Service host
+                {t('service_host')}
                 <input required name='host' autoCapitalize='off' defaultValue={host.replace(/^wss?:\/\//, '')} spellCheck={false} />
               </label>
-              <p className='account-note'>Only use a service you trust. A login belongs to the service where you created it.</p>
+              <p className='account-note'>{t('only_use_a_service_you_trust_a')}</p>
               <button className='text-button' type='submit' disabled={busy}>
-                Connect to service
+                {t('connect_to_service')}
               </button>
             </form>
           </details>
@@ -344,10 +337,10 @@ function LoginForm({
       {!account && (
         <div className='account-actions'>
           <button className='text-button' disabled={busy} type='button' onClick={() => show(login ? 'signup' : 'login')}>
-            {login ? 'Create an account' : 'Already have an account? Log in'}
+            {login ? t('create_an_account') : t('already_have_an_account_log_in')}
           </button>
           <button className='text-button' disabled={busy} type='button' onClick={() => show('import')}>
-            Use a backup key
+            {t('use_a_backup_key')}
           </button>
         </div>
       )}
@@ -356,89 +349,83 @@ function LoginForm({
 }
 
 function AccountPanel({ account, busy, submit, show }: { account: Account; busy: boolean; submit: Submit; show: (view: View) => void }) {
+  const { t } = useTranslation();
   const { login, profile, ownNode, pending, name, address } = account;
   const node = ownNode ?? login?.service.node;
   return (
     <>
       <div className='profile-owner'>
         <h3>
-          <bdi>{name || 'Bitsocial identity'}</bdi>
+          <bdi>{name || t('bitsocial_identity')}</bdi>
         </h3>
         {login && (
           <p>
             <bdi>{login.email}</bdi> · <bdi>{login.service.host}</bdi>
           </p>
         )}
-        <p>Public address</p>
+        <p>{t('public_address')}</p>
         <code dir='ltr'>{address}</code>
       </div>
-      <p>Edits and issues use this key. Your library, groups and reading preferences stay in this browser.</p>
+      <p>{t('edits_and_issues_use_this_key_your')}</p>
       {pending && (
         <button className='fork-primary' type='button' disabled={busy} onClick={() => show('verify')}>
-          Finish email verification
+          {t('finish_email_verification')}
         </button>
       )}
       <section>
-        <h3>Backup and login</h3>
-        {!account.backedUp && <p>Save your key now. It’s the only way to recover a forgotten password.</p>}
+        <h3>{t('backup_and_login')}</h3>
+        {!account.backedUp && <p>{t('save_your_key_now_its_the_only')}</p>}
         <div className='account-actions'>
           <button className='text-button' type='button' disabled={busy} onClick={() => void submit({ type: 'export' })}>
-            Show backup key
+            {t('show_backup_key')}
           </button>
           {!pending && (
             <button className='text-button' type='button' disabled={busy} onClick={() => show('credentials')}>
-              {login ? 'Change email or password' : 'Recover email login'}
+              {login ? t('change_email_or_password') : t('recover_email_login')}
             </button>
           )}
           {!pending && !login && (
             <>
               <button className='text-button' type='button' disabled={busy} onClick={() => show('login')}>
-                Log in with this key
+                {t('log_in_with_this_key')}
               </button>
               <button className='text-button' type='button' disabled={busy} onClick={() => show('signup')}>
-                Register this key
+                {t('register_this_key')}
               </button>
             </>
           )}
         </div>
       </section>
       <section>
-        <h3>Profile hosting</h3>
-        {profile?.started && (
-          <p className='profile-status'>
-            Profile running on <bdi>{new URL(profile.node).host}</bdi>
-          </p>
-        )}
-        {node && !profile?.started && !busy && (
-          <p>
-            No running profile confirmed on <bdi>{new URL(node).host}</bdi>.
-          </p>
-        )}
-        {!node && <p>Your identity can sign edits without a profile host.</p>}
+        <h3>{t('profile_hosting')}</h3>
+        {profile?.started && <p className='profile-status'>{t('profile_running', { host: new URL(profile.node).host })}</p>}
+        {node && !profile?.started && !busy && <p>{t('profile_not_running', { host: new URL(node).host })}</p>}
+        {!node && <p>{t('your_identity_can_sign_edits_without_a')}</p>}
         <div className='account-actions'>
           {node && !profile?.started && (
             <button className='text-button' type='button' disabled={busy} onClick={() => void submit({ type: 'profile', action: 'create' })}>
-              Start profile
+              {t('start_profile')}
             </button>
           )}
           {node && (
             <button className='text-button' type='button' disabled={busy} onClick={() => void submit({ type: 'profile', action: 'lookup' })}>
-              Check profile
+              {t('check_profile')}
             </button>
           )}
           <button className='text-button' type='button' disabled={busy} onClick={() => show('node')}>
-            Use your own node
+            {t('use_your_own_node')}
           </button>
         </div>
       </section>
       <button type='button' className='text-button' disabled={busy} onClick={() => show('logout')}>
-        Sign out
+        {t('sign_out')}
       </button>
     </>
   );
 }
 
 function NodeForm({ account, busy, submit }: { account: Account; busy: boolean; submit: Submit }) {
+  const { t } = useTranslation();
   const [move, setMove] = useState(!!account.profile?.started);
   const [useService, setUseService] = useState(false);
   return (
@@ -450,32 +437,32 @@ function NodeForm({ account, busy, submit }: { account: Account; busy: boolean; 
         void submit({ type: 'profile', action: move ? 'rotate' : 'create', own });
       }}
     >
-      <p>Use a Bitsocial RPC node you trust. This keeps your address and login. Only the node’s own auth key goes to it.</p>
+      <p>{t('use_a_bitsocial_rpc_node_you_trust')}</p>
       {account.ownNode && account.login?.service.node && (
         <label className='inline-choice'>
           <input type='checkbox' checked={useService} onChange={(event) => setUseService(event.target.checked)} />
-          Return to the account service’s node
+          {t('return_to_the_account_services_node')}
         </label>
       )}
       {!useService && (
         <>
           <label>
-            WebSocket origin
+            {t('websocket_origin')}
             <input required type='url' name='node' placeholder='wss://' autoComplete='off' defaultValue={account.ownNode} />
           </label>
           <label>
-            Node auth key
+            {t('node_auth_key')}
             <input required type='password' name='authKey' autoComplete='off' />
           </label>
         </>
       )}
       <label className='inline-choice'>
         <input type='checkbox' disabled={!!account.profile?.started} checked={move} onChange={(event) => setMove(event.target.checked)} />
-        Move an existing profile
+        {t('move_an_existing_profile')}
       </label>
-      <p className='account-note'>A move redirects your profile to the new node. It does not copy old posts. Only create a new profile if this key has never had one.</p>
+      <p className='account-note'>{t('a_move_redirects_your_profile_to_the')}</p>
       <button type='submit' className='fork-primary' disabled={busy}>
-        {move ? 'Move profile' : 'Create profile'}
+        {move ? t('move_profile') : t('create_profile')}
       </button>
     </form>
   );

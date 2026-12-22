@@ -1,12 +1,14 @@
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { ToolDialog } from './tool-dialog';
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 
 const options = {
-  text: { small: 'Small', standard: 'Standard', large: 'Large' },
-  width: { standard: 'Standard', wide: 'Wide' },
-  color: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
+  text: { small: () => i18next.t('small'), standard: () => i18next.t('standard'), large: () => i18next.t('large') },
+  width: { standard: () => i18next.t('standard'), wide: () => i18next.t('wide') },
+  color: { auto: () => i18next.t('automatic'), light: () => i18next.t('light'), dark: () => i18next.t('dark') },
 };
-const labels = { text: 'Text', width: 'Width', color: 'Color' };
+const labels = { text: () => i18next.t('text'), width: () => i18next.t('width'), color: () => i18next.t('color') };
 type Setting = keyof typeof options;
 type Preferences = { [K in Setting]: keyof (typeof options)[K] } & { hidden: boolean };
 const defaults: Preferences = { text: 'standard', width: 'standard', color: 'auto', hidden: false };
@@ -29,6 +31,7 @@ function load(): Preferences {
 const Appearance = createContext<{ preferences: Preferences; update: (change: Partial<Preferences>) => void; open: () => void } | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [preferences, setPreferences] = useState(load);
   const [open, setOpen] = useState(false);
   const update = (change: Partial<Preferences>) => setPreferences((current) => ({ ...current, ...change }));
@@ -51,7 +54,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     <Appearance.Provider value={{ preferences, update, open: () => setOpen(true) }}>
       {children}
       {open && (
-        <ToolDialog title='Appearance' done='Done' close={() => setOpen(false)}>
+        <ToolDialog title={t('appearance')} done={t('done')} close={() => setOpen(false)}>
           <Controls name='dialog' />
         </ToolDialog>
       )}
@@ -60,16 +63,17 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 }
 
 function Controls({ name }: { name: string }) {
+  useTranslation();
   const { preferences, update } = useContext(Appearance)!;
   return (
     <div className='appearance-settings'>
       {(Object.keys(options) as Setting[]).map((setting) => (
         <fieldset key={setting}>
-          <legend>{labels[setting]}</legend>
+          <legend>{labels[setting]()}</legend>
           {Object.entries(options[setting]).map(([value, label]) => (
             <label key={value}>
               <input type='radio' name={name + '-' + setting} value={value} checked={preferences[setting] === value} onChange={() => update({ [setting]: value })} />
-              {label}
+              {label()}
             </label>
           ))}
         </fieldset>
@@ -79,29 +83,31 @@ function Controls({ name }: { name: string }) {
 }
 
 export function AppearanceButton() {
+  const { t } = useTranslation();
   const { open } = useContext(Appearance)!;
   return (
-    <button className='appearance-button' aria-haspopup='dialog' type='button' aria-label='Appearance' title='Appearance' onClick={open}>
+    <button className='appearance-button' aria-haspopup='dialog' type='button' aria-label={t('appearance')} title={t('appearance')} onClick={open}>
       Aa
     </button>
   );
 }
 
 export function AppearanceRail() {
+  const { t } = useTranslation();
   const { preferences, update } = useContext(Appearance)!;
   const { hidden } = preferences;
   return (
-    <aside className={'appearance-rail' + (hidden ? ' collapsed' : '')} aria-label='Appearance'>
+    <aside className={'appearance-rail' + (hidden ? ' collapsed' : '')} aria-label={t('appearance')}>
       <div className='rail-title'>
-        {!hidden && <h2>Appearance</h2>}
+        {!hidden && <h2>{t('appearance')}</h2>}
         <button
           type='button'
           aria-expanded={!hidden}
-          aria-label={hidden ? 'Show appearance' : 'Hide appearance'}
-          title={hidden ? 'Show appearance' : undefined}
+          aria-label={hidden ? t('show_appearance') : t('hide_appearance')}
+          title={hidden ? t('show_appearance') : undefined}
           onClick={() => update({ hidden: !hidden })}
         >
-          {hidden ? 'Aa' : 'Hide'}
+          {hidden ? 'Aa' : t('hide')}
         </button>
       </div>
       {!hidden && <Controls name='rail' />}

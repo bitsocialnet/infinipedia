@@ -406,11 +406,9 @@ a.fork-primary {
   }
   .pluto-portrait figcaption {
     margin-top: -0.45rem;
-    font-size: 0;
-  }
-  .pluto-portrait a::after {
-    content: 'Image credits';
     font-size: 0.72rem;
+    line-height: 1.3;
+    text-wrap: balance;
   }
   .definition-choice,
   .feature-explanation,
