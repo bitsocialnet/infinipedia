@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { groups, type GroupId } from '../data/groups';
+import { useCatalog } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
 import { guideForTitle } from '../data/guides';
 import { compareBlocks, countWords, wordDiff } from '../lib/align';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
@@ -8,9 +9,8 @@ import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
+import { SelectionCredit } from './selection';
 import { CopyPage } from './guide';
-
-const groupName = (id: GroupId) => groups[id].name;
 
 function wordsChanged(left: Block[], right: Block[]) {
   let removed = 0;
@@ -24,6 +24,8 @@ function wordsChanged(left: Block[], right: Block[]) {
 }
 
 export function CompareView({ article, group }: { article: Article; group: GroupId }) {
+  const groups = useCatalog();
+  const groupName = (id: GroupId) => groups[id].name;
   const [params, setParams] = useSearchParams();
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
@@ -42,6 +44,7 @@ export function CompareView({ article, group }: { article: Article; group: Group
   };
   const left = pick('a', 'baseline');
   const right = pick('b', group === 'baseline' ? article.versions[0].groups[0] : group);
+  const personal = right.selection ?? left.selection;
   const leftGroup = left.groups[0];
   const rightGroup = right.groups[0];
   const guide = guideForTitle(article.title);
@@ -112,7 +115,7 @@ export function CompareView({ article, group }: { article: Article; group: Group
       ) : (
         <>
           <div className='compare-actions'>
-            <CopyPage label='Copy comparison link' path={canonical} />
+            {personal ? <CopyPage label='Copy signed version link' path={'/v/' + personal.token} /> : <CopyPage label='Copy comparison link' path={canonical} />}
             <Link to={path + '?v=' + rightGroup + full + '&edit=1'}>Write a version</Link>
           </div>
           <p className='compare-summary'>
@@ -125,6 +128,7 @@ export function CompareView({ article, group }: { article: Article; group: Group
             )}
           </p>
           {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
+          {[left, right].map((side) => side.selection && <SelectionCredit key={side.cid} selection={side.selection} />)}
           <div className='compare-body'>
             {rows.map((row, index) => {
               if (row.type === 'same') {

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
+import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
 import { SearchBox } from './search-box';
 
@@ -9,7 +10,25 @@ const repo = 'https://github.com/bitsocialnet/infinipedia';
 
 export function Layout() {
   const { pathname } = useLocation();
-  const followingDesk = useFollows().includes('planetary');
+  const follows = useFollows();
+  const followingDesk = follows.includes('planetary');
+  const { entries } = useIssues();
+  useIssueChanges();
+  useEffect(() => {
+    const refresh = () => {
+      if (document.hidden) return;
+      for (const { issue, mine } of entries) if (!mine && follows.includes(issue.id)) void checkIssue(issue);
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [entries, follows]);
   useEffect(() => {
     void initializeEdition();
     if (followingDesk) return watchEditionUpdates();

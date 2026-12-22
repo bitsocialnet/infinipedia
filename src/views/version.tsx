@@ -6,6 +6,7 @@ import { groups } from '../data/groups';
 import { loadArticle, pathForTitle, type Version } from '../lib/article';
 import { useEdition } from '../lib/edition-store';
 import { withEdition } from '../lib/edition-version';
+import { useIssues } from '../lib/issue-store';
 import { saveVersion, useLibrary } from '../lib/library';
 import { limits, readPassage, type Original, type Passage, type SignedEdit } from '../lib/passage';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
@@ -116,7 +117,8 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
   const edit = edits.at(-1)!;
   const previous = edits.at(-2);
   const [editing, setEditing] = useState(false);
-  const saved = useLibrary().some((item) => item.token === token);
+  const saved = useLibrary().find((item) => item.token === token);
+  const own = useIssues().entries.find((entry) => entry.mine);
   const { state } = useLocation();
   const [error, setError] = useState(Boolean(state?.unsaved));
   return (
@@ -149,6 +151,11 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
       </div>
       {!saved && error && <p role='alert'>Could not save in this browser. Copy the link to keep your version.</p>}
       <ShareLink />
+      {saved && (
+        <p className='own-issue'>
+          <Link to={'/publish?include=' + saved.id}>{own ? 'Add to your next issue' : 'Start an edition with this version'}</Link>
+        </p>
+      )}
       <section className='fork-changes'>
         <h2>{previous ? 'Changes from ' + previous.author + '’s version' : 'What changed'}</h2>
         <div className='history-changes'>

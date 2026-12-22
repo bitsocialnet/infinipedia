@@ -1,41 +1,43 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { groups, type GroupId } from '../data/groups';
+import { useCatalog } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
-import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
+import { pathForTitle, versionLabel, type Article, type Version } from '../lib/article';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
 import { ArticleTable, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
-import { PassageEditor } from './passage-editor';
-import { limits, type Original } from '../lib/passage';
+import { curatedArticles } from '../data/articles';
+import { SelectionCredit } from './selection';
+import { limits, type Passage } from '../lib/passage';
 import { guideForTitle } from '../data/guides';
-
-const groupName = (id: GroupId) => groups[id].name;
 
 // Versions that read the same at a passage are shown together.
 type Gloss = { versions: Version[]; note: MarginNote };
 
 const noteKey = (note: MarginNote) => JSON.stringify(note);
 
-export function namesOf(ids: GroupId[]) {
-  const names = ids.map(groupName);
+function namesOf(names: string[]) {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
 export const possessive = (name: string) => (name.endsWith('s') ? `${name}’` : `${name}’s`);
 
-function differingHere(notes: Gloss[]) {
+function differingHere(notes: Gloss[], groupName: (id: GroupId) => string) {
   const versions = notes.flatMap((gloss) => gloss.versions);
   return versions.length === 1 ? `${versionLabel(versions[0], groupName)} differs` : `${versions.length} versions differ`;
 }
 
-export function ReadView({ article, version, group, follows }: { article: Article; version: Version; group: GroupId; follows: GroupId[] }) {
+export function ReadView({ article, version, group, onEdit }: { article: Article; version: Version; group: GroupId; onEdit: (passage: Passage) => void }) {
+  const groups = useCatalog();
+  const groupName = (id: GroupId) => groups[id].name;
   const [open, setOpen] = useState<number | null>(null);
   const [params] = useSearchParams();
   const [choosing, setChoosing] = useState(params.get('edit') === '1');
-  const [original, setOriginal] = useState<Original | null>(null);
+  const selection = version.selection;
+  const parent = selection ? article.versions.find((v) => v.cid === selection.passage.original.version)! : version;
   const reading = article.baseline.reading;
   const photos = usePhotos(reading);
   const section = params.get('section');
@@ -65,7 +67,6 @@ export function ReadView({ article, version, group, follows }: { article: Articl
 
   const writer = groups[version.groups[0]].writer;
   const guide = guideForTitle(article.title);
-  const followedSame = follows.filter((id) => (versionFor(article, id) ?? article.versions.at(-1))!.cid === version.cid).length;
   const differing = glosses.size;
 
   return (
@@ -83,7 +84,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
           {choosing ? 'Cancel selection' : 'Write a version'}
         </button>
         {!article.live && <Link to={path + '?full=1&v=baseline'}>Read full Wikipedia article</Link>}
-        {article.live && params.has('full') && <Link to={path}>Back to editions</Link>}
+        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>View example editions</Link>}
       </div>
       {choosing && (
         <p className='choose-note' role='status'>
@@ -107,21 +108,22 @@ export function ReadView({ article, version, group, follows }: { article: Articl
               {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
             </p>
             <p className='byline-detail'>
+              {selection && (
+                <>
+                  Signed selection of a passage by {selection.passage.edits.at(-1)!.author}.{' '}
+                  <button className='text-button' type='button' onClick={() => jumpTo(selection.passage.original.passage)}>
+                    See this change
+                  </button>{' '}
+                </>
+              )}
               {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
               {writer === 'guide' && 'AI-assisted opening with sources. The rest is from Wikipedia. '}
               {(writer === 'ai' || writer === 'people') && 'Example edition. '}
               {writer === 'import' &&
                 (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
-              {others.length === 0
-                ? 'Your edit will travel in a separate link.'
-                : follows.length > 0 &&
-                  (followedSame === 0
-                    ? 'None of the groups you follow show this version. '
-                    : `${followedSame} of the ${follows.length} groups you follow show this version. `)}
-              {others.length > 0 &&
-                (differing > 0
-                  ? `Other versions differ in ${differing} ${differing === 1 ? 'place' : 'places'}, marked in the margin.`
-                  : 'Every other version matches this one.')}
+              {!selection &&
+                others.length > 0 &&
+                (differing > 0 ? `See ${differing} ${differing === 1 ? 'difference' : 'differences'} in the margin.` : 'Other versions use the same text.')}
             </p>
           </div>
         </div>
@@ -160,6 +162,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
       )}
       <div className={choosing ? 'passages selecting' : 'passages'}>
         {version.blocks.map((block, index) => {
+          const change = selection?.passage.original.passage === index ? selection : undefined;
           const notes = glosses.get(index);
           const expanded = open === index;
           const panelId = `gloss-${index}`;
@@ -175,14 +178,19 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                       type='button'
                       className='choose-passage'
                       onClick={() =>
-                        setOriginal({
-                          title: article.title,
-                          revision: article.baseline.wikipediaRevision,
-                          version: version.cid,
-                          live: article.live,
-                          passage: index,
-                          quote: block.text,
-                        })
+                        onEdit(
+                          change?.passage ?? {
+                            edits: [],
+                            original: {
+                              title: article.title,
+                              revision: article.baseline.wikipediaRevision,
+                              version: parent.cid,
+                              live: article.live,
+                              passage: index,
+                              quote: block.text,
+                            },
+                          },
+                        )
                       }
                     >
                       {block.text}
@@ -193,17 +201,18 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                       <small>This paragraph is too long to share in a link.</small>
                     </>
                   )
-                ) : reading && block.kind === 'paragraph' && !(writer === 'guide' && index === 0) ? (
+                ) : reading && block.kind === 'paragraph' && !change && parent.blocks[index].text === article.versions.at(-1)!.blocks[index]?.text ? (
                   <RichText reading={reading} runs={reading.lines[index]} />
                 ) : (
                   <BlockText block={block} />
                 )}
-                {index === 0 && version.history[0].sources && <EditionSources sources={version.history[0].sources} />}
+                {change && <SelectionCredit selection={change} />}
+                {index === 0 && !change && parent.history[0].sources && <EditionSources sources={parent.history[0].sources} />}
                 {notes && expanded && (
                   <div id={panelId} className='gloss-panel'>
                     {notes.map(({ versions, note }) => {
                       const ids = versions.flatMap((other) => other.groups);
-                      const names = namesOf(ids);
+                      const names = namesOf(ids.map(groupName));
                       return (
                         <section key={versions[0].cid} className='gloss' style={pigmentVars(version.groups[0], ids[0])} aria-label={`${names} here`}>
                           <p className='gloss-who'>
@@ -262,7 +271,7 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                         ))}
                     </span>
                     <span className='margin-label'>
-                      {differingHere(notes)}
+                      {differingHere(notes, groupName)}
                       <span className='margin-action'>{expanded ? 'Hide' : 'Show'}</span>
                     </span>
                   </button>
@@ -278,7 +287,6 @@ export function ReadView({ article, version, group, follows }: { article: Articl
           <Illustration key={i} figure={figure} photo={photos[figure.file]} />
         ))}
       </div>
-      {original && <PassageEditor passage={{ original, edits: [] }} onClose={() => setOriginal(null)} />}
 
       <p className='attribution'>
         {group === 'baseline' ? 'This text is' : 'This version is based on'}{' '}

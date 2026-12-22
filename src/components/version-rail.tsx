@@ -1,11 +1,19 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { groups, type GroupId } from '../data/groups';
+import { useCatalog } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
 import { pathForTitle, versionFor, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
 import { jumpTo } from './rich-text';
 
-const writerNote = { edition: 'Signed edition', import: 'Wikipedia contributors', people: 'Example group', ai: 'Example group', guide: 'AI-assisted opening' } as const;
+const writerNote = {
+  edition: 'Signed edition',
+  import: 'Wikipedia contributors',
+  people: 'Example group',
+  ai: 'Example group',
+  guide: 'AI-assisted opening',
+  publisher: 'Signed reader edition',
+} as const;
 
 function followNote(version: Version, follows: GroupId[]) {
   if (version.groups[0] === 'baseline') return 'Everyone falls back to it.';
@@ -16,6 +24,7 @@ function followNote(version: Version, follows: GroupId[]) {
 }
 
 export function VersionRail({ article, current, group, mode, follows }: { article: Article; current: Version; group: GroupId; mode: Mode; follows: GroupId[] }) {
+  const groups = useCatalog();
   const [params] = useSearchParams();
   const base = `/wiki/${pathForTitle(article.title)}${mode === 'read' ? '' : `/${mode}`}`;
   const sources = article.versions.reduce((total, version) => total + version.groups.length, 0);

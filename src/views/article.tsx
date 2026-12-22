@@ -1,13 +1,18 @@
 import { Suspense, use, useMemo, useState } from 'react';
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { CompareView } from '../components/compare-view';
 import { HistoryView } from '../components/history-view';
+import { PassageEditor } from '../components/passage-editor';
+import type { Passage } from '../lib/passage';
 import { ReadView } from '../components/read-view';
 import { VersionRail } from '../components/version-rail';
 import { planetaryTitles } from '../data/planetary-baselines';
-import { groups, type GroupId } from '../data/groups';
+import { isIssueId, type GroupId } from '../data/groups';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, versionFor, type Article } from '../lib/article';
 import { useEdition } from '../lib/edition-store';
+import { selectionFor, withIssues } from '../lib/issue-version';
+import { useIssues } from '../lib/issue-store';
+import { SavedForArticle } from '../components/selection';
 import { withEdition } from '../lib/edition-version';
 import { useFollows } from '../lib/follows';
 
@@ -62,7 +67,7 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
       </div>
     );
   }
-  return <ArticleView article={result.article} mode={mode} />;
+  return <ArticleView key={result.article.title} article={result.article} mode={mode} />;
 }
 
 // The version a reader sees by default: the first group they follow that publishes one, then the baseline.
@@ -71,12 +76,30 @@ export function defaultGroup(article: Article, follows: GroupId[]): GroupId {
 }
 
 function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) {
+  const [draft, setDraft] = useState<Passage | null>(null);
   const { edition, status } = useEdition();
-  const article = useMemo(() => withEdition(base, edition), [base, edition]);
+  const { ready, entries } = useIssues();
+  const article = useMemo(() => withIssues(withEdition(base, edition), entries), [base, edition, entries]);
   const follows = useFollows();
   const [params] = useSearchParams();
   const requested = ((mode === 'compare' && params.get('b')) || params.get('v')) as GroupId | null;
-  const preferred = requested ?? follows.find((id) => id === 'planetary' || versionFor(article, id));
+  if (!ready && (follows.some(isIssueId) || isIssueId(requested) || isIssueId(params.get('a'))))
+    return (
+      <p className='status' role='status'>
+        Checking your saved editions…
+      </p>
+    );
+  // Pinned examples and full Wikipedia articles have separate revisions of the same title.
+  const onFullArticle = (id: GroupId) =>
+    !article.live && isIssueId(id) && entries.some((entry) => entry.issue.id === id && selectionFor(article.title, entry)?.passage.original.live);
+  const preferred =
+    requested ??
+    follows.find((id) => (id === 'planetary' && status === 'loading' && planetaryTitles.includes(article.title)) || versionFor(article, id) || onFullArticle(id));
+  if (preferred && onFullArticle(preferred)) {
+    const next = new URLSearchParams(params);
+    next.set('full', '1');
+    return <Navigate replace to={'?' + next} />;
+  }
   if (preferred === 'planetary' && planetaryTitles.includes(article.title) && !edition && status === 'loading') {
     return (
       <p className='status' role='status'>
@@ -93,7 +116,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
       </section>
     );
   }
-  const selected = requested && Object.hasOwn(groups, requested) && versionFor(article, requested) ? requested : defaultGroup(article, follows);
+  const selected = requested && versionFor(article, requested) ? requested : defaultGroup(article, follows);
   const group = mode === 'compare' && selected === 'baseline' && !params.has('b') ? article.versions[0].groups[0] : selected;
   const version = versionFor(article, group)!;
   const path = `/wiki/${pathForTitle(article.title)}`;
@@ -117,7 +140,14 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
       </header>
       <VersionRail article={article} current={version} group={group} mode={mode} follows={follows} />
       <div className='article-main'>
-        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} group={group} follows={follows} />}
+        {isIssueId(requested) && !versionFor(article, requested) && (
+          <p className='choose-note'>
+            This edition isn't available for this revision in your browser. Showing {selected === 'baseline' ? 'Wikipedia' : 'your next available edition'}.
+          </p>
+        )}
+        <SavedForArticle article={article} />
+        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} group={group} onEdit={setDraft} />}
+        {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
         {mode === 'compare' && <CompareView article={article} group={group} />}
         {mode === 'history' && <HistoryView article={article} version={version} group={group} />}
       </div>

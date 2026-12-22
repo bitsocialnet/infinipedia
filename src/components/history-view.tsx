@@ -1,7 +1,8 @@
 import { EditionSources } from './edition-sources';
 import { Link } from 'react-router-dom';
 import { useState, type CSSProperties } from 'react';
-import { groups, type GroupId } from '../data/groups';
+import { useCatalog } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
 import { compareBlocks } from '../lib/align';
 import { pathForTitle, type Article, type Proposal, type Revision, type Version } from '../lib/article';
 import { parseBlocks } from '../lib/blocks';
@@ -108,6 +109,44 @@ function ProposalEntry({ proposal, parentBody, title }: { proposal: Proposal; pa
 }
 
 export function HistoryView({ article, version, group }: { article: Article; version: Version; group: GroupId }) {
+  const groups = useCatalog();
+  if (version.selection) {
+    const { passage, token } = version.selection;
+    return (
+      <div className='history'>
+        <h2 className='history-heading'>Signed passage history</h2>
+        <p>
+          {groups[group].name} selected this version. <Link to={'/v/' + token}>Inspect signatures and the starting passage</Link>
+        </p>
+        <ol className='history-list'>
+          {passage.edits
+            .map((edit, i) => (
+              <li key={edit.signature} className='history-entry'>
+                <p className='history-summary'>
+                  {edit.author} · {edit.reason}
+                  {i === passage.edits.length - 1 && <span className='history-current'>Current</span>}
+                </p>
+                <p className='history-meta'>
+                  <a href={edit.source} rel='ugc noreferrer'>
+                    Source at {new URL(edit.source).hostname}
+                  </a>
+                </p>
+                <div className='history-changes'>
+                  <DiffBlock
+                    before={{ kind: 'paragraph', text: passage.edits[i - 1]?.wording ?? passage.original.quote }}
+                    after={{ kind: 'paragraph', text: edit.wording }}
+                  />
+                </div>
+              </li>
+            ))
+            .reverse()}
+        </ol>
+        <p>
+          Based on <a href={wikipediaRevisionUrl(passage.original.revision)}>Wikipedia revision {passage.original.revision}</a>.
+        </p>
+      </div>
+    );
+  }
   const acceptance = version.acceptances.find((entry) => entry.group === group) ?? version.acceptances[0];
   const proposals = article.proposals.filter((proposal) => proposal.group === group);
   const bodies = new Map(article.versions.flatMap((entry) => entry.history.map((revision) => [revision.cid, revision.body] as const)));

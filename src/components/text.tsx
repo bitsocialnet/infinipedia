@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { groups, type GroupId } from '../data/groups';
+import { pigment } from '../lib/catalog';
+import type { GroupId } from '../data/groups';
 import { countWords, wordDiff, type WordPart } from '../lib/align';
 import type { Block } from '../lib/blocks';
 
@@ -84,12 +85,12 @@ export function Stripes({ ids }: { ids: GroupId[] }) {
   return (
     <span className='stripes' aria-hidden='true'>
       {ids.map((id) => (
-        <span key={id} style={{ '--pigment': groups[id].pigment } as CSSProperties} />
+        <span key={id} style={{ '--pigment': pigment(id) } as CSSProperties} />
       ))}
     </span>
   );
 }
 
-export const pigmentVars = (left: GroupId, right: GroupId) => ({ '--left': groups[left].pigment, '--right': groups[right].pigment }) as CSSProperties;
+export const pigmentVars = (left: GroupId, right: GroupId) => ({ '--left': pigment(left), '--right': pigment(right) }) as CSSProperties;
 
 export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });

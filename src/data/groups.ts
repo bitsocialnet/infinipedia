@@ -1,12 +1,14 @@
 // Planetary Desk publishes signed editions. Guides are included editorial work. The remaining groups are examples.
 
-export type GroupId = 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian' | 'planetary' | 'guides';
+import type { IssueId } from '../lib/issue';
+export const isIssueId = (value: unknown): value is IssueId => typeof value === 'string' && /^edition-[a-zA-Z0-9_-]{43}$/.test(value);
+export type GroupId = IssueId | 'baseline' | 'geoscience' | 'plain' | 'kepler' | 'oxfordian' | 'planetary' | 'guides';
 
 export type Group = {
   id: GroupId;
   name: string;
   // Who writes: people, or an AI writer whose changes people review. AI-run groups declare it.
-  writer: 'import' | 'people' | 'ai' | 'edition' | 'guide';
+  writer: 'import' | 'people' | 'ai' | 'edition' | 'guide' | 'publisher';
   description: string;
   // Used everywhere this group's version appears, so a version is recognisable at a glance.
   pigment: string;

@@ -6,6 +6,7 @@ import { guideForTitle } from '../data/guides';
 import { applyEdits, parseBlocks, type Block } from './blocks';
 import { baselineRecord } from './baseline-record';
 import type { EditionSource } from './edition';
+import type { Selection } from './issue';
 import { cidOf } from './cid';
 import { fetchBaseline } from './wikipedia';
 
@@ -31,6 +32,8 @@ export type Version = {
   acceptances: Acceptance[];
   // The current revision first, back to the baseline import.
   history: Revision[];
+  // Personal editions select a signed passage. A second writer can continue that exact chain.
+  selection?: Selection;
 };
 
 export type Proposal = Omit<ProposalSpec, 'parent' | 'edits' | 'hoursAfterBaseline'> & { cid: string; parentCid: string; body: string; createdAt: string };
