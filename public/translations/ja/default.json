@@ -722,5 +722,7 @@
   "local_signup_unavailable": "アカウントサービスに接続できません。この端末のBitsocialキーで編集内容に署名できます。",
   "create_local_key": "この端末でキーを作成",
   "local_key_explanation": "このキーにはメールでのログインもホストされたプロフィールもありません。今すぐバックアップしてください。後からForgeに登録できます。",
-  "local_key_reminder": "キーをバックアップしてください。別の端末でこのIDを復元する際に必要です。"
+  "local_key_reminder": "キーをバックアップしてください。別の端末でこのIDを復元する際に必要です。",
+  "edition_draft_changed": "アカウントまたは最新号が変わりました。署名する前に、どの号の続きとして作成するか確認してください。",
+  "discard_draft_reload": "下書きを破棄して再読み込み"
 }

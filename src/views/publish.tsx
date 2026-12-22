@@ -10,7 +10,7 @@ import { readPassage } from '../lib/passage';
 import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { cidOf, shortCid } from '../lib/cid';
 
-function Editor({ previous, options, start }: { previous?: Issue; options: Selection[]; start?: string }) {
+function Editor({ previous, options, start, restart }: { previous?: Issue; options: Selection[]; start?: string; restart?: () => void }) {
   const { t } = useTranslation();
   const signer = useDraftSigner();
   const navigate = useNavigate();
@@ -44,7 +44,7 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
     JSON.stringify(draft.versions) !== JSON.stringify(previous.index.versions);
   async function sign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || signer.blocked) return;
+    if (busy || signer.blocked || restart) return;
     const temporary = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'temporary';
     setBusy(true);
     setError('');
@@ -151,7 +151,16 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
           <p>
             <Trans i18nKey='publish_license' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer' /> }} />
           </p>
-          {signer.notice}
+          {restart ? (
+            <p role='alert'>
+              {t('edition_draft_changed')}{' '}
+              <button type='button' className='text-button' onClick={restart} disabled={busy}>
+                {t('discard_draft_reload')}
+              </button>
+            </p>
+          ) : (
+            signer.notice
+          )}
           {!changed && <p>{t('change_your_selection_or_statement_to_sign')}</p>}
           {!!error && (
             <p role='alert'>
@@ -159,10 +168,10 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
             </p>
           )}
           <div className='version-actions'>
-            <button className='fork-primary' disabled={signer.blocked || !changed || busy || !picked.size} type='submit'>
+            <button className='fork-primary' disabled={!!restart || signer.blocked || !changed || busy || !picked.size} type='submit'>
               {busy ? t('signing') : t('sign_and_create_issue')}
             </button>
-            {!signer.account && error === keyUnavailable && standalone && (
+            {!restart && !signer.account && error === keyUnavailable && standalone && (
               <button className='text-button' type='submit' value='temporary' disabled={busy}>
                 {t('sign_a_one_off_issue')}
               </button>
@@ -179,9 +188,12 @@ function Editor({ previous, options, start }: { previous?: Issue; options: Selec
 function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue }) {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const [options, setOptions] = useState<Selection[]>();
-  const [broken, setBroken] = useState(0);
+  const [review, setReview] = useState<{ previous?: Issue; options: Selection[]; broken: number }>();
+  // A draft owns the exact passages and history its writer reviewed. Library
+  // removals or an account change in a second tab must not replace them.
+  const editing = !!review?.options.length;
   useEffect(() => {
+    if (editing) return;
     let active = true;
     async function verify() {
       const items = new Map<string, Selection>();
@@ -197,27 +209,30 @@ function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue 
         if (!active) return;
       }
       for (const prior of previous?.selections ?? []) items.set(prior.cid, prior);
-      if (active) {
-        setOptions([...items.values()]);
-        setBroken(invalid);
-      }
+      if (active) setReview({ previous, options: [...items.values()], broken: invalid });
     }
     void verify();
     return () => {
       active = false;
     };
-  }, [saved, previous]);
-  if (!options)
+  }, [saved, previous, editing]);
+  if (!review)
     return (
       <p className='status' role='status'>
         {t('checking_your_saved_versions')}
       </p>
     );
+  const { options, broken } = review;
   return (
     <>
       {!!broken && <p role='alert'>{broken === 1 ? t('skipped_a_saved_link_that_could_not') : t('unverified_links', { number: broken })}</p>}
       {options.length ? (
-        <Editor previous={previous} options={options} start={params.get('include') ?? undefined} />
+        <Editor
+          previous={review.previous}
+          options={options}
+          start={params.get('include') ?? undefined}
+          restart={review.previous?.cid !== previous?.cid ? () => setReview(undefined) : undefined}
+        />
       ) : (
         <div className='publishing'>
           <h1>{t('create_an_edition')}</h1>
@@ -241,5 +256,5 @@ export function PublishPage() {
       </p>
     );
   const previous = entries.find((entry) => entry.mine)?.issue;
-  return <Options saved={saved} previous={previous} key={previous?.cid} />;
+  return <Options saved={saved} previous={previous} />;
 }

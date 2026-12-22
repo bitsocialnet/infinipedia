@@ -722,5 +722,7 @@
   "local_signup_unavailable": "The account service is unavailable. You can still sign edits with a local Bitsocial key.",
   "create_local_key": "Create a key on this device",
   "local_key_explanation": "This key has no email login or hosted profile. Back it up now. You can register it with Forge later.",
-  "local_key_reminder": "Back up your key. You’ll need it to restore this identity on another device."
+  "local_key_reminder": "Back up your key. You’ll need it to restore this identity on another device.",
+  "edition_draft_changed": "The account or latest issue has changed. Check which issue you want to continue before signing.",
+  "discard_draft_reload": "Discard draft and reload"
 }

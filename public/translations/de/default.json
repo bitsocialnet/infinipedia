@@ -722,5 +722,7 @@
   "local_signup_unavailable": "Der Kontodienst ist nicht erreichbar. Du kannst trotzdem mit einem lokalen Bitsocial-Schlüssel signieren.",
   "create_local_key": "Schlüssel auf diesem Gerät erstellen",
   "local_key_explanation": "Dieser Schlüssel hat weder eine E-Mail-Anmeldung noch ein gehostetes Profil. Sichere ihn jetzt. Du kannst ihn später bei Forge registrieren.",
-  "local_key_reminder": "Sichere deinen Schlüssel. Ohne ihn kannst du diese Identität auf keinem anderen Gerät wiederherstellen."
+  "local_key_reminder": "Sichere deinen Schlüssel. Ohne ihn kannst du diese Identität auf keinem anderen Gerät wiederherstellen.",
+  "edition_draft_changed": "Das Konto oder die letzte Ausgabe hat sich geändert. Prüfe vor dem Signieren, welche Ausgabe du fortsetzen möchtest.",
+  "discard_draft_reload": "Entwurf verwerfen und neu laden"
 }

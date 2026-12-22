@@ -54,6 +54,58 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   }
   const writer = await open(1150);
   const tea = await write(writer, 'Tea', wording, 'Sam');
+  await t.test('removing a selected version in another tab leaves the draft and its reviewed passage visible', async () => {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(5000);
+    await context.route('https://**', (route) => route.abort());
+    const page = await context.newPage();
+    const library = await context.newPage();
+    try {
+      await page.goto(tea);
+      await button(page, 'Save to library').click();
+      await link(page, 'Start an edition with this version').click();
+      await page.getByLabel('Edition name').fill('A draft');
+      await library.goto(origin + '#/library');
+      library.once('dialog', (dialog) => dialog.accept());
+      await button(library, 'Remove Tea from library').click();
+      await library.locator('.saved-versions').waitFor({ state: 'detached' });
+      await page.getByText('Review passage', { exact: true }).click({ timeout: 2000 });
+      assert.equal(await page.locator('.pub-option details p').innerText(), wording);
+      assert.equal(await page.getByLabel('Edition name').inputValue(), 'A draft');
+      assert(await page.locator('.pub-option input').isChecked());
+    } finally {
+      await context.close();
+    }
+  });
+  await t.test('publishing in a second tab requires an explicit restart of the earlier draft', async () => {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(5000);
+    await context.route('https://**', (route) => route.abort());
+    const page = await context.newPage();
+    const peer = await context.newPage();
+    try {
+      await page.goto(tea);
+      await button(page, 'Save to library').click();
+      await link(page, 'Start an edition with this version').click();
+      await page.getByLabel('Edition name').fill('Draft');
+      await page.getByLabel('What guides your choices?').fill('Keep my changes.');
+      await peer.goto(page.url());
+      await peer.getByLabel('Edition name').fill('Published');
+      await peer.getByLabel('What guides your choices?').fill('A separate draft.');
+      await button(peer, 'Sign and create issue').click();
+      await peer.locator('.issue-meta').waitFor();
+      const restart = button(page, 'Discard draft and reload');
+      await restart.waitFor();
+      assert.equal(await page.getByLabel('Edition name').inputValue(), 'Draft');
+      assert(await button(page, 'Sign and create issue').isDisabled());
+      await restart.click();
+      await restart.waitFor({ state: 'detached' });
+      assert.equal(await page.getByLabel('Edition name').inputValue(), 'Published');
+      assert.equal(await page.getByLabel('What guides your choices?').inputValue(), 'A separate draft.');
+    } finally {
+      await context.close();
+    }
+  });
   await t.test('a temporary key cannot strand a publisher after a reload', async () => {
     const page = await open();
     await page.addInitScript(() => {

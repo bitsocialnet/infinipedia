@@ -722,5 +722,7 @@
   "local_signup_unavailable": "O serviço de contas está indisponível. Você ainda pode assinar edições com uma chave local do Bitsocial.",
   "create_local_key": "Criar uma chave neste dispositivo",
   "local_key_explanation": "Esta chave não tem login por e-mail nem perfil hospedado. Faça um backup agora. Você pode registrá-la no Forge depois.",
-  "local_key_reminder": "Faça um backup da chave. Você precisará dela para restaurar esta identidade em outro dispositivo."
+  "local_key_reminder": "Faça um backup da chave. Você precisará dela para restaurar esta identidade em outro dispositivo.",
+  "edition_draft_changed": "A conta ou o último número mudou. Confira a qual número você quer dar continuidade antes de assinar.",
+  "discard_draft_reload": "Descartar rascunho e recarregar"
 }

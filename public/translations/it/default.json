@@ -722,5 +722,7 @@
   "local_signup_unavailable": "Il servizio account non è disponibile. Puoi comunque firmare le modifiche con una chiave Bitsocial locale.",
   "create_local_key": "Crea una chiave su questo dispositivo",
   "local_key_explanation": "Questa chiave non ha un accesso via email né un profilo ospitato. Salva subito una copia di sicurezza. Potrai registrarla su Forge in seguito.",
-  "local_key_reminder": "Salva una copia della chiave. Ti servirà per ripristinare questa identità su un altro dispositivo."
+  "local_key_reminder": "Salva una copia della chiave. Ti servirà per ripristinare questa identità su un altro dispositivo.",
+  "edition_draft_changed": "L’account o l’ultimo numero è cambiato. Prima di firmare, verifica da quale numero vuoi ripartire.",
+  "discard_draft_reload": "Scarta la bozza e ricarica"
 }

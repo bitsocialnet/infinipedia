@@ -161,6 +161,11 @@ test('an account signs passages and editions, receives email verification and re
   await page.goto(origin + '#/publish');
   assert.equal(await page.getByLabel('Edition name').inputValue(), 'Account issue');
 
+  const inProgress = await context.newPage();
+  inProgress.setDefaultTimeout(5000);
+  await inProgress.goto(origin + '#/publish');
+  const name = inProgress.getByLabel('Edition name');
+  await name.fill('Unfinished second issue');
   await page.goto(wiki);
   await button(page, 'Write a version').click();
   await page.locator('#passage-1 .choose-passage').click();
@@ -170,6 +175,9 @@ test('an account signs passages and editions, receives email verification and re
   await button(peer, 'Bitsocial account').click();
   await logout(peer);
   await page.getByText(/signing identity changed/).waitFor();
+  await button(inProgress, 'Log in').waitFor();
+  assert.equal(await name.inputValue(), 'Unfinished second issue');
+  assert(await button(inProgress, 'Sign and create issue').isDisabled());
   assert(await button(page, 'Sign and create link').isDisabled());
   assert.equal(await page.getByLabel('Your wording').inputValue(), 'An unfinished edit');
   await page.keyboard.press('Escape');
@@ -181,6 +189,10 @@ test('an account signs passages and editions, receives email verification and re
   await dialog.getByLabel('Bitsocial backup key').fill(backup);
   await button(dialog, 'Import key').click();
   await dialog.getByText(signer.address).waitFor();
+  await button(inProgress, 'Bitsocial account').waitFor();
+  assert.equal(await name.inputValue(), 'Unfinished second issue');
+  assert(await button(inProgress, 'Sign and create issue').isEnabled());
+  await inProgress.close();
   await button(dialog, 'Close').click();
   await page.goto(origin + '#/publish');
   assert.equal(await page.getByLabel('Edition name').inputValue(), 'Account issue');
