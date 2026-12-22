@@ -4,10 +4,15 @@ import { openSite } from './browser.mjs';
 
 const tea = (lead) => `<div class="mw-parser-output">
   <table class="infobox"><tr><th>Type</th><td>Drink</td></tr></table>
-  <p><b>Tea</b> is ${lead}.</p>
+  <p style="margin:0"><b>Tea</b> is ${lead}.<img src="https://example.org/unused.jpg"></p>
   <div class="mw-heading"><h2 id="Preparation">Preparation</h2></div>
   <p>Steep leaves in <a href="/wiki/Water">water</a>.<sup class="reference"><a href="#cite_note-1"><span>[</span>1<span>]</span></a></sup></p>
   <p>It can also be served cold.</p>
+  <p>The ratio is <math class="mwe-math-element"><mfrac><msup><mi>x</mi><mn>2</mn></msup><mn>4</mn></mfrac></math>.</p>
+  <p>Use the identity <math><mrow>${'<mi>x</mi><mo>+</mo>'.repeat(24)}<mn>1</mn></mrow></math> here.</p>
+  <table class="wikitable"><caption>Tea types</caption><tr><th colspan="2">Name</th></tr>
+    <tr><td rowspan="2">Green<sup><a href="#cite_note-1">[1]</a></sup></td><td>One</td></tr><tr><td>Two</td></tr></table>
+  <h2 id="References">References</h2>
   <ol class="references"><li id="cite_note-1"><span class="reference-text"><cite><a href="https://example.org/tea">A guide to tea</a></cite>.</span></li></ol>
   <script>window.testSideEffect = true</script>
   <style>body{display:none}</style>
@@ -16,12 +21,21 @@ const tea = (lead) => `<div class="mw-parser-output">
 test('a reader can edit an arbitrary passage and another reader can continue from the shared link', async (t) => {
   const { origin, browser } = await openSite(t);
   const pageErrors = [];
+  const unexpectedRequests = [];
   let revision = 42;
   const loaded = [];
   async function reader() {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(5000);
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.addInitScript(() => {
+      window.violations = [];
+      document.addEventListener('securitypolicyviolation', (event) => window.violations.push(event.violatedDirective));
+    });
+    await page.route('https://example.org/**', (route) => {
+      unexpectedRequests.push(route.request().url());
+      return route.abort();
+    });
     await page.route('https://en.wikipedia.org/**', async (route) => {
       const params = new URL(route.request().url()).searchParams;
       if (params.get('action') === 'opensearch') return route.fulfill({ json: ['Te', ['Tea']] });
@@ -40,12 +54,50 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   await a.getByRole('link', { name: 'water', exact: true }).waitFor();
   assert.equal(await a.locator('a[href^="javascript:"]').count(), 0);
   assert.equal(await a.evaluate(() => window.testSideEffect), undefined);
-  assert.equal(await a.locator('.citation').count(), 1);
+  assert.deepEqual(await a.evaluate(() => window.violations), []);
+  assert.deepEqual(unexpectedRequests, []);
+  assert.equal(await a.locator('.citation:visible').count(), 1);
   await a.getByRole('button', { name: 'Reference 1', exact: true }).click();
   assert.equal(await a.getByRole('link', { name: 'A guide to tea' }).getAttribute('href'), 'https://example.org/tea');
+  await a.getByRole('button', { name: 'Close reference' }).click();
+  await a.locator('math mfrac msup').waitFor();
+  await t.test('long inline formulas scroll within the paragraph on a phone', async () => {
+    const widths = await a
+      .locator('.formula')
+      .last()
+      .evaluate((formula) => [document.documentElement.scrollWidth, formula.clientWidth, formula.scrollWidth]);
+    assert.equal(widths[0], 390);
+    assert.ok(widths[1] > 0 && widths[1] < widths[2]);
+  });
+  await a.getByText('Tea types · 3 rows').click();
+  assert.equal(await a.locator('table th').getAttribute('colspan'), '2');
+  assert.equal(await a.locator('table td').first().getAttribute('rowspan'), '2');
+  await a.locator('table').getByRole('button', { name: 'Reference 1' }).click();
+  await a.locator('table').getByRole('link', { name: 'A guide to tea' }).waitFor();
+  await a.getByRole('button', { name: 'Close reference' }).click();
+  await a.getByText('1 reference', { exact: true }).click();
+  await a.getByRole('link', { name: 'A guide to tea' }).waitFor();
   await a.getByRole('button', { name: 'Write a version', exact: true }).click();
+  await a.getByRole('button', { name: 'The ratio is (x^(2))/(4).' }).waitFor();
   await a.getByRole('button', { name: /Steep leaves in water/ }).click();
   assert.equal(await a.getByLabel('Your wording').inputValue(), 'Steep leaves in water.');
+  await t.test('the editor fits a phone and keyboard users can return to their paragraph', async () => {
+    assert.equal(await a.evaluate(() => document.activeElement.id), 'new-wording');
+    await a.getByLabel('Your wording').fill('Steep in hot water.');
+    await a.evaluate(() => document.fonts.ready);
+    const visible = await a.evaluate(() => {
+      const dialog = document.querySelector('dialog');
+      return dialog.querySelector('.sign-actions').getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom;
+    });
+    assert.equal(visible, true);
+    await a.getByText('Preview changes', { exact: true }).click();
+    await a.locator('.edit-preview ins').first().waitFor();
+    await a.keyboard.press('Escape');
+    await a.locator('dialog').waitFor({ state: 'detached' });
+    assert.equal(await a.evaluate(() => document.activeElement.textContent), 'Steep leaves in water.');
+    await a.keyboard.press('Enter');
+    await a.getByLabel('Your wording').waitFor();
+  });
   const edit = async (page, author, wording) => {
     await page.getByLabel('Your wording').fill(wording);
     await page.getByLabel('Why change it?').fill('Give more detail.');

@@ -8,7 +8,7 @@ import { articleSource, wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
-import { ArticleTable, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
+import { ArticleTable, ReferenceList, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
 import { curatedArticles } from '../data/articles';
 import { SelectionCredit } from './selection';
 import { limits, type Passage } from '../lib/passage';
@@ -69,6 +69,19 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
   const writer = groups[version.groups[0]].writer;
   const guide = guideForTitle(article.title);
   const differing = glosses.size;
+  const first = selection?.passage.original.passage ?? version.blocks.findIndex((_, index) => glosses.has(index));
+  const showDifference = first >= 0 && !choosing && (
+    <button
+      type='button'
+      className='text-button'
+      onClick={() => {
+        setOpen(first);
+        jumpTo(first);
+      }}
+    >
+      {selection ? 'See this change' : differing === 1 ? 'Show the difference' : `Show first of ${differing} differences`}
+    </button>
+  );
 
   return (
     <article className='reading' aria-labelledby='reading-byline'>
@@ -100,6 +113,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
       {article.live && writer === 'import' ? (
         <p className='live-credit' id='reading-byline'>
           From <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)}>English Wikipedia</a>
+          {showDifference}
         </p>
       ) : (
         <div className='byline' style={{ '--pigment': groups[version.groups[0]].pigment } as CSSProperties}>
@@ -109,22 +123,14 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
               {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
             </p>
             <p className='byline-detail'>
-              {selection && (
-                <>
-                  Signed selection of a passage by {selection.passage.edits.at(-1)!.author}.{' '}
-                  <button className='text-button' type='button' onClick={() => jumpTo(selection.passage.original.passage)}>
-                    See this change
-                  </button>{' '}
-                </>
-              )}
+              {selection && <>Signed selection of a passage by {selection.passage.edits.at(-1)!.author}. </>}
               {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
               {writer === 'guide' && 'AI-assisted opening with sources. The rest is from Wikipedia. '}
               {(writer === 'ai' || writer === 'people') && 'Example edition. '}
               {writer === 'import' &&
                 (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
-              {!selection &&
-                others.length > 0 &&
-                (differing > 0 ? `See ${differing} ${differing === 1 ? 'difference' : 'differences'} in the margin.` : 'Other versions use the same text.')}
+              {!selection && others.length > 0 && !differing && 'Other versions use the same text.'}
+              {showDifference}
             </p>
           </div>
         </div>
@@ -168,8 +174,16 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
           const expanded = open === index;
           const panelId = `gloss-${index}`;
           return (
-            <div key={index} id={'passage-' + index} tabIndex={block.kind === 'heading' ? -1 : undefined} className={notes ? 'passage passage-glossed' : 'passage'}>
+            <div
+              key={index}
+              id={'passage-' + index}
+              tabIndex={block.kind === 'heading' || notes || change ? -1 : undefined}
+              className={notes ? 'passage passage-glossed' : 'passage'}
+            >
               <div className='passage-text'>
+                {reading?.referenceLists.get(index)?.map((ids, i) => (
+                  <ReferenceList key={i} ids={ids} reading={reading} />
+                ))}
                 {reading?.tables.get(index)?.map((table, i) => (
                   <ArticleTable key={i} table={table} reading={reading} />
                 ))}
@@ -281,6 +295,9 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
             </div>
           );
         })}
+        {reading?.referenceLists.get(version.blocks.length)?.map((ids, i) => (
+          <ReferenceList key={i} ids={ids} reading={reading} />
+        ))}
         {reading?.tables.get(version.blocks.length)?.map((table, i) => (
           <ArticleTable key={i} table={table} reading={reading} />
         ))}

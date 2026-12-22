@@ -100,7 +100,7 @@ export function GuidePage() {
           <CopyPage label='Copy question link' />
         </div>
       </section>
-      <aside className='guide-credit'>
+      <div className='guide-credit'>
         <div>
           <strong>Infinipedia Guides</strong>
           <p>These are our summaries of the sources. Follow the collection to read our opening paragraphs first on {guides.length} articles.</p>
@@ -108,7 +108,7 @@ export function GuidePage() {
         <button className='text-button' type='button' onClick={() => toggleFollow('guides')}>
           {following ? 'Unfollow Infinipedia Guides' : 'Follow Infinipedia Guides'}
         </button>
-      </aside>
+      </div>
       <h2>More in {guide.topic.toLowerCase()}</h2>
       <QuestionList entries={related} />
     </article>

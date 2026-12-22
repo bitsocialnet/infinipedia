@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { saveVersion } from '../lib/library';
@@ -13,9 +13,14 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const preview = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    preview.current!.open = window.matchMedia('(min-width: 801px)').matches;
     const current = dialog.current!;
     current.showModal();
+    editor.current!.focus({ preventScroll: true });
+    // Close before React removes the dialog so the browser can restore keyboard focus.
     return () => current.close();
   }, []);
 
@@ -65,22 +70,34 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
           Cancel
         </button>
       </div>
-      <div className='editor-layout'>
-        <form className='fork-form' onSubmit={submit}>
+      <form className='fork-form editor-layout' onSubmit={submit}>
+        <div className='edit-fields'>
           <label htmlFor='new-wording'>Your wording</label>
-          <textarea autoFocus required id='new-wording' maxLength={limits.wording} rows={5} value={wording} onChange={(event) => setWording(event.target.value)} />
+          <textarea ref={editor} required id='new-wording' maxLength={limits.wording} rows={5} value={wording} onChange={(event) => setWording(event.target.value)} />
           <label htmlFor='new-reason'>Why change it?</label>
           <input required type='text' id='new-reason' name='reason' maxLength={limits.reason} placeholder='Explain what the source adds or corrects' />
           <label htmlFor='new-source'>Source URL</label>
           <input required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
           <label htmlFor='new-author'>Display name</label>
           <input required type='text' id='new-author' name='author' maxLength={limits.author} autoComplete='nickname' />
+        </div>
+        <details ref={preview} className='preview-panel'>
+          <summary>Preview changes</summary>
+          <div className='history-changes edit-preview'>
+            {wording.trim() && wording.trim() !== before ? (
+              <DiffBlock before={{ kind: 'paragraph', text: before }} after={{ kind: 'paragraph', text: wording.trim() }} />
+            ) : (
+              <p>{before}</p>
+            )}
+          </div>
+        </details>
+        <div className='edit-finish'>
           <p className='edit-consent'>
-            Anyone with the link can read your name, source and edit under{' '}
+            Anyone with this link can read your edit, name and source under{' '}
             <a href='https://creativecommons.org/licenses/by-sa/4.0/' target='_blank' rel='noreferrer'>
               CC BY-SA 4.0
             </a>
-            . Your signing key and library stay in this browser. This won’t change Wikipedia.
+            . Your key stays in this browser. Wikipedia is unchanged.
           </p>
           {error && <p role='alert'>{error}</p>}
           <div className='sign-actions'>
@@ -93,18 +110,8 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
               </button>
             )}
           </div>
-        </form>
-        <div className='preview-panel'>
-          <h3>Preview changes</h3>
-          <div className='history-changes edit-preview'>
-            {wording.trim() && wording.trim() !== before ? (
-              <DiffBlock before={{ kind: 'paragraph', text: before }} after={{ kind: 'paragraph', text: wording.trim() }} />
-            ) : (
-              <p>{before}</p>
-            )}
-          </div>
         </div>
-      </div>
+      </form>
     </dialog>
   );
 }

@@ -1,24 +1,24 @@
+import { formula, linear, type Formula } from './formula';
 import type { Block } from './blocks.ts';
 
-// Only this small set of values crosses from the detached template into React.
-export type Run = { text: string; href?: string; reference?: string; emphasis?: 'strong' | 'em' | 'sub' | 'sup' };
+// Only this small set of values crosses from the detached document into React.
+export type Run = { text: string; formula?: Formula; href?: string; reference?: string; emphasis?: 'strong' | 'em' | 'sub' | 'sup' };
 export type Figure = { file: string; caption: string; alt: string };
-export type Table = { caption: string; rows: { heading: boolean; runs: Run[] }[][] };
+export type Table = { caption: string; rows: { heading: boolean; rowSpan: number; colSpan: number; runs: Run[] }[][] };
 export type Reading = {
   blocks: Block[];
   lines: Run[][];
   sections: Map<string, number>;
   references: Map<string, Run[]>;
+  referenceLists: Map<number, string[][]>;
   figures: Map<number, Figure[]>;
   tables: Map<number, Table[]>;
   facts: [string, Run[]][];
 };
 
 export function detached(html: string) {
-  // Template contents have an inert owner document. Never insert the parsed nodes into the page.
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  return template.content;
+  // Parse in a separate inert document. Only extracted text and whitelisted data are rendered.
+  return new DOMParser().parseFromString('<!doctype html><body>' + html, 'text/html').body;
 }
 
 export function webUrl(href: string) {
@@ -42,6 +42,11 @@ function inline(element: Element) {
     }
     if (!(node instanceof Element)) return;
     const tag = node.tagName;
+    if (node.localName === 'math') {
+      const math = formula(node);
+      runs.push({ text: linear(math), formula: math });
+      return;
+    }
     if (tag === 'BR') runs.push({ text: ' ' });
     if (tag === 'IMG' && node.classList.contains('mwe-math-fallback-image-inline')) runs.push({ text: node.getAttribute('alt') || '' });
     if (tag === 'A') {
@@ -93,6 +98,7 @@ export function extractReading(html: string): Reading {
     )
     .forEach((el) => el.remove());
   const references = new Map<string, Run[]>();
+  const referenceLists = new Map<number, string[][]>();
   const sections = new Map<string, number>();
   const figures = new Map<number, Figure[]>();
   const tables = new Map<number, Table[]>();
@@ -101,7 +107,7 @@ export function extractReading(html: string): Reading {
   const lines: Run[][] = [];
 
   for (const ref of body.querySelectorAll('ol.references li[id]')) references.set(ref.id, inline(ref.querySelector('.reference-text') ?? ref));
-  body.querySelectorAll('ol.references, .reflist').forEach((el) => el.remove());
+
   const box = body.querySelector('table.infobox');
   if (box) {
     const image = figure(box);
@@ -113,8 +119,13 @@ export function extractReading(html: string): Reading {
     }
   }
 
-  for (const el of body.querySelectorAll('p, h2, h3, h4, h5, h6, li, dt, dd, figure, .thumb, table.wikitable, pre')) {
-    if (el.parentElement?.closest('table, figure, .thumb, .sidebar, .gallery, .hatnote, blockquote p, .ambox, .mw-empty-elt')) continue;
+  for (const el of body.querySelectorAll('p, h2, h3, h4, h5, h6, li, dt, dd, figure, .thumb, table.wikitable, pre, ol.references')) {
+    if (el.matches('ol.references')) {
+      const ids = Array.from(el.querySelectorAll(':scope > li[id]'), (item) => item.id);
+      if (ids.length) add(referenceLists, blocks.length, ids);
+      continue;
+    }
+    if (el.parentElement?.closest('ol.references, .reflist, table, figure, .thumb, .sidebar, .gallery, .hatnote, blockquote p, .ambox, .mw-empty-elt')) continue;
     if (el.matches('figure, .thumb')) {
       const image = figure(el);
       if (image) add(figures, blocks.length, image);
@@ -122,7 +133,9 @@ export function extractReading(html: string): Reading {
     }
     if (el.tagName === 'TABLE') {
       const table = el as HTMLTableElement;
-      const rows = Array.from(table.rows, (row) => Array.from(row.cells, (cell) => ({ heading: cell.tagName === 'TH', runs: inline(cell) })));
+      const rows = Array.from(table.rows, (row) =>
+        Array.from(row.cells, (cell) => ({ heading: cell.tagName === 'TH', colSpan: cell.colSpan, rowSpan: cell.rowSpan, runs: inline(cell) })),
+      );
       if (rows.length) add(tables, blocks.length, { caption: clean(table.caption?.textContent || ''), rows });
       continue;
     }
@@ -145,5 +158,5 @@ export function extractReading(html: string): Reading {
     }
     lines.push(runs);
   }
-  return { blocks, lines, sections, references, figures, facts, tables };
+  return { blocks, lines, sections, references, referenceLists, figures, facts, tables };
 }

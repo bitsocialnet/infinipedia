@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import type { Formula } from '../lib/formula';
+import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { pathForTitle } from '../lib/article';
 import { detached, webUrl, type Figure, type Reading, type Run, type Table } from '../lib/reader';
@@ -10,7 +11,7 @@ function articleTarget(href: string) {
   try {
     const title = decodeURIComponent(url.pathname.slice(6)).replaceAll('_', ' ');
     if (!title || /^(?:Category|Wikipedia|Help|Special|User|Portal|Talk|File|Template|Media|Draft|Module):/i.test(title)) return;
-    return '/wiki/' + pathForTitle(title) + (url.hash ? '?section=' + url.hash.slice(1) : '');
+    return '/wiki/' + pathForTitle(title) + (url.hash ? '?section=' + encodeURIComponent(decodeURIComponent(url.hash.slice(1))) : '');
   } catch {
     return;
   }
@@ -22,8 +23,19 @@ export function jumpTo(index: number) {
   section?.scrollIntoView({ block: 'start' });
 }
 
+function mathNode(node: Formula | string, i: number): ReactNode {
+  if (typeof node === 'string') return node;
+  return createElement(node.name, { ...node.attrs, key: i }, ...node.children.map(mathNode));
+}
+
 function Inline({ runs, reading, showNote }: { runs: Run[]; reading: Reading; showNote?: (id: string) => void }) {
-  return runs.map(({ text, emphasis: Tag, href, reference }, i) => {
+  return runs.map(({ text, formula, emphasis: Tag, href, reference }, i) => {
+    if (formula)
+      return (
+        <span className='formula' key={i}>
+          {mathNode(formula, i)}
+        </span>
+      );
     const body = Tag ? <Tag>{text}</Tag> : text;
     if (reference && showNote && reading.references.has(reference))
       return (
@@ -79,6 +91,24 @@ export function RichText({ reading, runs }: { reading: Reading; runs: Run[] }) {
   );
 }
 
+export function ReferenceList({ ids, reading }: { ids: string[]; reading: Reading }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className='reference-list' onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{ids.length === 1 ? '1 reference' : ids.length + ' references'}</summary>
+      {open && (
+        <ol>
+          {ids.map((id, index) => (
+            <li key={index}>
+              <Inline reading={reading} runs={reading.references.get(id) ?? []} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
+  );
+}
+
 export function ArticleTable({ table, reading }: { table: Table; reading: Reading }) {
   return (
     <details className='article-table'>
@@ -93,8 +123,8 @@ export function ArticleTable({ table, reading }: { table: Table; reading: Readin
                 {row.map((cell, j) => {
                   const Cell = cell.heading ? 'th' : 'td';
                   return (
-                    <Cell key={j}>
-                      <Inline reading={reading} runs={cell.runs} />
+                    <Cell key={j} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+                      {cell.runs.some((run) => run.reference) ? <RichText reading={reading} runs={cell.runs} /> : <Inline reading={reading} runs={cell.runs} />}
                     </Cell>
                   );
                 })}

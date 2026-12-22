@@ -99,6 +99,13 @@ test('discover a question and follow the editors across articles', async (t) => 
   await page.getByRole('link', { name: 'Read', exact: true }).click();
   await page.getByText(guide.lead, { exact: true }).waitFor();
   await page.getByRole('link', { name: 'documentation' }).waitFor();
+  await page.getByRole('button', { name: 'Show the difference' }).click();
+  await page
+    .locator('#gloss-0')
+    .getByText(/Original opening for/)
+    .first()
+    .waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'passage-0');
   await checkWidth(1120);
   await page.getByText('Contents', { exact: true }).waitFor();
   await page.goto(origin + '#/wiki/Linux');
