@@ -5,7 +5,7 @@ import type { GroupId } from '../data/groups';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
-import { jumpTo } from './rich-text';
+import { Contents } from './contents';
 
 const writerNote = {
   edition: 'Signed edition',
@@ -40,73 +40,59 @@ export function VersionRail({ article, current, group, mode, follows }: { articl
     return base + '?' + query;
   };
   const sources = article.versions.reduce((total, version) => total + version.groups.length, 0);
-  const reading = article.baseline.reading;
-  if (reading && article.versions.length === 1 && mode === 'read') {
-    return (
-      <aside className='rail article-outline' aria-label='Article outline'>
-        <h2>Contents</h2>
-        <button className='section-link' type='button' onClick={() => window.scrollTo(0, 0)}>
-          Introduction
-        </button>
-        {[...reading.sections].map(([id, index]) => {
-          const block = reading.blocks[index];
-          return (
-            block.kind === 'heading' &&
-            block.level === 2 && (
-              <button className='section-link' key={id} type='button' onClick={() => jumpTo(index)}>
-                {block.text}
-              </button>
-            )
-          );
-        })}
-      </aside>
-    );
-  }
-
+  const read = mode === 'read';
+  const single = article.versions.length === 1;
   return (
-    <aside className={`rail rail-${mode} ${article.versions.length === 1 ? 'rail-single' : ''}`} aria-labelledby='rail-heading'>
-      <h2 id='rail-heading'>Versions</h2>
-      <p className='rail-summary'>
-        {article.versions.length === 1
-          ? 'No group has published its own version yet. Everyone reads the baseline.'
-          : `${article.versions.length} versions from ${sources} sources. Groups that accepted the same revision share a version.`}
-      </p>
-      <label className='version-switch'>
-        <span>Version</span>
-        <Stripes ids={current.groups} />
-        <select value={pathFor(current)} onChange={(e) => void navigate(e.target.value)}>
-          {article.versions.map((version) => (
-            <option key={version.cid} value={pathFor(version)}>
-              {versionLabel(version, (id) => groups[id].name)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ul className='rail-list'>
-        {article.versions.map((version) => {
-          const selected = version.cid === current.cid;
-          return (
-            <li key={version.cid}>
-              <Link to={pathFor(version)} className='rail-item' aria-current={selected ? 'true' : undefined}>
-                <Stripes ids={version.groups} />
-                <span className='rail-item-text'>
-                  {version.groups.map((id) => (
-                    <span key={id} className='rail-group'>
-                      {groups[id].name}
+    <aside className={`rail rail-${mode} ${single ? 'rail-single' : ''}`} aria-label='Article navigation'>
+      {read && <Contents key={current.cid} blocks={current.blocks} />}
+      {(!read || !single) && (
+        <div className='edition-picker'>
+          <h2>
+            Versions <span>{article.versions.length}</span>
+          </h2>
+          <p className='rail-summary'>
+            {article.versions.length === 1
+              ? 'No group has published its own version yet. Everyone reads the baseline.'
+              : `${article.versions.length} versions from ${sources} sources. Groups that accepted the same revision share a version.`}
+          </p>
+          <label className='version-switch'>
+            <span>Version</span>
+            <Stripes ids={current.groups} />
+            <select value={pathFor(current)} onChange={(e) => void navigate(e.target.value)}>
+              {article.versions.map((version) => (
+                <option key={version.cid} value={pathFor(version)}>
+                  {versionLabel(version, (id) => groups[id].name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ul className='rail-list'>
+            {article.versions.map((version) => {
+              const selected = version.cid === current.cid;
+              return (
+                <li key={version.cid}>
+                  <Link to={pathFor(version)} className='rail-item' aria-current={selected ? 'true' : undefined}>
+                    <Stripes ids={version.groups} />
+                    <span className='rail-item-text'>
+                      {version.groups.map((id) => (
+                        <span key={id} className='rail-group'>
+                          {groups[id].name}
+                        </span>
+                      ))}
+                      <span className='rail-meta'>
+                        {writerNote[groups[version.groups[0]].writer]}. {followNote(version, follows)}
+                      </span>
                     </span>
-                  ))}
-                  <span className='rail-meta'>
-                    {writerNote[groups[version.groups[0]].writer]}. {followNote(version, follows)}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <Link to='/groups' className='rail-manage'>
-        Change the groups you follow
-      </Link>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link to='/groups' className='rail-manage'>
+            Change the groups you follow
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }

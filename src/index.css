@@ -1080,30 +1080,6 @@ textarea::placeholder {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rail {
-    position: static;
-    margin-bottom: 1.75rem;
-  }
-
-  .rail h2 {
-    margin-top: -0.75rem;
-  }
-
-  .rail-summary {
-    display: none;
-  }
-
-  .rail-list {
-    display: flex;
-    gap: 0.4rem;
-    overflow-x: auto;
-  }
-
-  .rail-item {
-    min-width: 14rem;
-    border-color: var(--rule);
-  }
-
   .search-compact {
     order: 3;
     flex-basis: 100%;

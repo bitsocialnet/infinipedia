@@ -136,35 +136,21 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
         </div>
       )}
 
-      {reading && (reading.sections.size > 0 || reading.facts.length > 0) && (
+      {reading && reading.facts.length > 0 && (
         <div className='reading-index'>
-          {reading.sections.size > 0 && (
-            <details className={others.length ? 'article-contents' : 'mobile-contents'}>
-              <summary>Contents</summary>
-              <nav aria-label='Article contents'>
-                {[...reading.sections].map(([id, index]) => (
-                  <button key={id} type='button' className='section-link' onClick={() => jumpTo(index)}>
-                    {reading.blocks[index].text}
-                  </button>
-                ))}
-              </nav>
-            </details>
-          )}
-          {reading.facts.length > 0 && (
-            <details>
-              <summary>Quick facts</summary>
-              <dl>
-                {reading.facts.map(([label, runs], index) => (
-                  <div key={index}>
-                    <dt>{label}</dt>
-                    <dd>
-                      <RichText runs={runs} reading={reading} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          )}
+          <details>
+            <summary>Quick facts</summary>
+            <dl>
+              {reading.facts.map(([label, runs], index) => (
+                <div key={index}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <RichText runs={runs} reading={reading} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         </div>
       )}
       <div className={choosing ? 'passages selecting' : 'passages'}>
