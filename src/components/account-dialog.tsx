@@ -183,6 +183,9 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
             <button className='text-button' type='submit' value='resend' formNoValidate disabled={!!busy}>
               {t('send_a_new_code')}
             </button>
+            <button className='text-button' type='button' disabled={!!busy} onClick={() => show(account.pending!.kind)}>
+              {t('change_email_or_password')}
+            </button>
           </form>
         )}
         {account && view === 'manage' && <AccountPanel account={account} busy={!!busy} submit={submit} show={show} />}
@@ -258,7 +261,7 @@ function LoginForm({
   error?: Failure;
 }) {
   const { t } = useTranslation();
-  const pinned = account?.login?.service;
+  const pinned = account?.pending?.service ?? account?.login?.service;
   const [discovery, setDiscovery] = useState<{ service?: AccountService; error?: Failure }>();
   const [attempt, retry] = useState(0);
   const [mfa, setMfa] = useState(false);
@@ -339,7 +342,7 @@ function LoginForm({
                 autoCapitalize='off'
                 spellCheck={false}
                 autoComplete='username'
-                defaultValue={account?.login?.email}
+                defaultValue={account?.pending?.email ?? account?.login?.email}
                 required
               />
             </label>

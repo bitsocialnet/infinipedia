@@ -6,7 +6,7 @@ Reading, editing and sharing work without a login. A Bitsocial account lets you 
 
 - **Guest.** The first signed change creates a browser key. Logging in leaves it in place. Sign out to use it again on this device. A guest key cannot be recovered after clearing site data.
 - **Log in.** Enter your email and password. Supply your authenticator code if required. **Change service** chooses a different provider before you enter credentials.
-- **Create account.** Choose a public display name and a login. If the service requests email verification, enter the code and password. You can resume verification in the account menu. When the service advertises a node, signup also tries to start a public author profile. You can retry hosting separately.
+- **Create account.** Choose a public display name and a login. If the service requests email verification, enter the code and password. You can resume verification in the account menu or correct a mistyped email without changing your identity. When the service advertises a node, signup also tries to start a public author profile. You can retry hosting separately.
 - **Without a reachable service.** If discovery fails, **Create a key on this device** creates a local identity. Save its backup before leaving the device. **Register this key** can add an email login when the service becomes available. You can always read without registering.
 
 **Keep your backup private.** In the account menu select **Show backup key**. Save the 43-character key somewhere safe. Anyone who holds it can sign as you. To restore, use **Log in → Use a backup key**. Check your public address before signing. For an existing registration, you can recover email login with your key. Use **Change email or password** to update an active login.

@@ -102,7 +102,8 @@ async function perform({ request, expected }: Job): Promise<Reply> {
       return bind(service, email, saved ?? (await create(result.privateKey)), result.authKey);
     }
     const pending = account?.pending;
-    if (pending && (pending.service.api !== service.api || pending.email !== email || pending.kind !== request.type)) return { error: 'account_changed' };
+    // A corrected email restarts verification on the same service with the same signer.
+    if (pending && (pending.service.api !== service.api || pending.service.host !== service.host || pending.kind !== request.type)) return { error: 'account_changed' };
     if (request.type === 'credentials' && (!saved || (account?.login && account.login.service.api !== service.api))) return { error: 'account_changed' };
     if (request.type === 'signup' && account?.login) return { error: 'account_changed' };
     const record = saved ?? (await create(newAccountKey(), request.name));
