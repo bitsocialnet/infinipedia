@@ -34,22 +34,22 @@ export function Layout() {
         </Link>
         {!onHome && <SearchBox compact />}
         <nav className='topbar-nav' aria-label='Main'>
-          <NavLink to='/groups'>Groups you follow</NavLink>
-          <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a>
+          <NavLink to='/library'>Library</NavLink>
+          <NavLink to='/groups' aria-label='Groups you follow'>
+            Groups
+          </NavLink>
         </nav>
       </header>
-      <p className='demo-note'>The baseline comes from Wikipedia. Planetary Desk signs its editions. The other editorial groups are examples.</p>
       <main id='content' className='content'>
         <Outlet />
       </main>
       <footer className='footer'>
         <p>
-          Infinipedia is an idea for an encyclopedia on Bitsocial that nobody owns. Planetary Desk updates travel over IPNS. Individual forks travel in share links. Your
-          browser verifies both. Article text comes from English Wikipedia and is available under{' '}
-          <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>; the editorial revisions are under the same license.
+          Infinipedia is an experimental encyclopedia on Bitsocial. Edits travel in share links. Planetary Desk signs its editions. Other built-in groups are examples.
+          Text by English Wikipedia contributors and Infinipedia editors is available under <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.
         </p>
         <p>
-          <a href={repo}>Source and design notes</a>
+          <a href={`${repo}/blob/master/how-it-could-work.md`}>How it works</a> · <a href={repo}>Source and design notes</a>
         </p>
       </footer>
     </div>

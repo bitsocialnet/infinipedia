@@ -29,7 +29,8 @@ export function ArticlePage({ mode }: { mode: Mode }) {
 }
 
 function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
-  const result = use(loadArticle(title));
+  const [params] = useSearchParams();
+  const result = use(loadArticle(title, params.get('full') === '1'));
   if (result.status === 'missing') {
     return (
       <div className='status'>
@@ -80,10 +81,10 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
       </section>
     );
   }
-  const group = requested && requested in groups && versionFor(article, requested) ? requested : defaultGroup(article, follows);
+  const group = requested && Object.hasOwn(groups, requested) && versionFor(article, requested) ? requested : defaultGroup(article, follows);
   const version = versionFor(article, group)!;
   const path = `/wiki/${pathForTitle(article.title)}`;
-  const query = requested ? `?v=${requested}` : '';
+  const query = params.get('full') === '1' ? '?full=1' : requested ? `?v=${encodeURIComponent(requested)}` : '';
 
   return (
     <div className='article-layout'>

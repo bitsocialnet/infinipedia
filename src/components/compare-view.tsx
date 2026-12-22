@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { groups, type GroupId } from '../data/groups';
 import { compareBlocks, countWords, wordDiff } from '../lib/align';
 import { versionFor, versionLabel, type Article, type Version } from '../lib/article';
@@ -7,6 +8,7 @@ import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
+import { pathForTitle } from '../lib/article';
 
 const groupName = (id: GroupId) => groups[id].name;
 
@@ -28,7 +30,8 @@ export function CompareView({ article, group }: { article: Article; group: Group
   if (article.versions.length === 1) {
     return (
       <div className='compare-empty'>
-        <p>There is only one version of {article.title}: the Wikipedia baseline. When a group publishes its own revision, you can compare it here.</p>
+        <p>Only the Wikipedia version of {article.title} is available here. Choose a paragraph, cite a source and share the changes side by side.</p>
+        <Link to={'/wiki/' + pathForTitle(article.title) + (params.get('full') === '1' ? '?full=1&edit=1' : '?edit=1')}>Write a version</Link>
       </div>
     );
   }

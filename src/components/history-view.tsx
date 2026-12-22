@@ -55,8 +55,8 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
       <p className='history-meta'>
         {revision.wikipediaRevision ? (
           <>
-            Imported by the baseline import job from <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>the Wikipedia revision</a> of{' '}
-            {formatDate(revision.createdAt)}.
+            <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>Wikipedia revision {revision.wikipediaRevision}</a>
+            {revision.createdAt && ` of ${formatDate(revision.createdAt)}`}.
           </>
         ) : revision.sources ? (
           <>

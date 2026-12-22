@@ -4,12 +4,12 @@ import { curatedArticles } from '../data/articles';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { useEdition } from '../lib/edition-store';
 import { pathForTitle } from '../lib/article';
-import { searchTitles } from '../lib/wikipedia';
+import { searchTitles, wikipediaTitle } from '../lib/wikipedia';
 
 const curatedTitles = Object.keys(curatedArticles);
 
 export const versionCount = (title: string, hasEdition: boolean) => {
-  const curated = curatedArticles[title];
+  const curated = Object.hasOwn(curatedArticles, title) ? curatedArticles[title] : undefined;
   const examples = curated ? new Set(curated.index.map((entry) => entry.revision)).size : 0;
   return 1 + examples + Number(hasEdition && planetaryTitles.includes(title));
 };
@@ -24,9 +24,10 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const [active, setActive] = useState(-1);
 
   const trimmed = query.trim();
+  const titleQuery = wikipediaTitle(trimmed);
 
   useEffect(() => {
-    if (!trimmed) return;
+    if (!trimmed || /^https?:\/\//i.test(trimmed)) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       searchTitles(trimmed, controller.signal)
@@ -46,7 +47,13 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
 
   const lower = trimmed.toLowerCase();
   const curatedMatches = lower ? curatedTitles.filter((title) => title.toLowerCase().includes(lower)) : [];
-  const options = trimmed ? [...curatedMatches, ...results.filter((title) => !curatedMatches.includes(title))].slice(0, 8) : [];
+  const options = /^https?:\/\//i.test(trimmed)
+    ? titleQuery
+      ? [titleQuery]
+      : []
+    : trimmed
+      ? [...curatedMatches, ...results.filter((title) => !curatedMatches.includes(title))].slice(0, 8)
+      : [];
   const expanded = open && options.length > 0;
 
   const go = (title: string) => {
@@ -58,7 +65,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const chosen = active >= 0 ? options[active] : trimmed;
+    const chosen = active >= 0 ? options[active] : titleQuery;
     if (chosen) go(chosen);
   };
 
@@ -92,10 +99,11 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete='off'
           spellCheck={false}
-          placeholder={compact ? 'Search Infinipedia' : 'Pluto, Shakespeare authorship question, Tea…'}
+          placeholder={compact ? 'Search or paste a Wikipedia link' : 'Article title or English Wikipedia link'}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
+            setResults([]);
             setOpen(true);
             setActive(-1);
           }}
@@ -105,6 +113,11 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
         />
         <button type='submit'>Read</button>
       </div>
+      {trimmed && !titleQuery && (
+        <p className='search-hint' role='status'>
+          Use a title or an English Wikipedia article URL.
+        </p>
+      )}
       {expanded && (
         <ul id={listId} role='listbox' className='search-options'>
           {options.map((title, index) => {

@@ -28,7 +28,7 @@ export const groups: Record<GroupId, Group> = {
     name: 'Wikipedia baseline',
     writer: 'import',
     description:
-      'Every English Wikipedia article, imported from the public dump. Groups publish only the articles they change, and readers fall back to the baseline for the rest.',
+      'Live articles from English Wikipedia and pinned excerpts for the example editions. Readers fall back to this version whenever no chosen group covers an article.',
     editors: 0,
     pigment: '#5f6676',
   },
@@ -68,4 +68,4 @@ export const groups: Record<GroupId, Group> = {
 
 export const editorialGroupIds: GroupId[] = (Object.keys(groups) as GroupId[]).filter((id) => id !== 'baseline');
 
-export const defaultFollows: GroupId[] = ['geoscience', 'plain', 'kepler'];
+export const defaultFollows: GroupId[] = [];

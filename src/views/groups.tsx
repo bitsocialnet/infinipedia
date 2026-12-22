@@ -15,9 +15,9 @@ const titlesBy = (id: GroupId) =>
 
 function writerLine(group: Group) {
   if (group.writer === 'edition') return 'Signed editorial group · AI-assisted first issue';
-  if (group.writer === 'ai') return `AI writer, ${group.editors} human reviewers`;
-  if (group.writer === 'import') return 'Imported from the Wikipedia dump';
-  return `${group.editors} editors`;
+  if (group.writer === 'ai') return 'Example group · AI-assisted';
+  if (group.writer === 'import') return 'English Wikipedia';
+  return 'Example group';
 }
 
 function GroupCard({ group, children }: { group: Group; children?: ReactNode }) {

@@ -3,6 +3,7 @@ import { Layout } from './components/layout';
 import { ArticlePage } from './views/article';
 import { GroupsPage } from './views/groups';
 import { HomePage } from './views/home';
+import { LibraryPage } from './views/library';
 
 // Hash routes, so the static build works from any path, including an IPFS gateway.
 const router = createHashRouter([
@@ -21,6 +22,14 @@ const router = createHashRouter([
         },
       },
       { path: 'groups', element: <GroupsPage /> },
+      { path: 'library', element: <LibraryPage /> },
+      {
+        path: 'v/:token',
+        lazy: async () => {
+          const { loadVersion, VersionPage } = await import('./views/version');
+          return { loader: loadVersion, Component: VersionPage };
+        },
+      },
       { path: '*', element: <HomePage /> },
     ],
   },

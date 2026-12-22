@@ -1,50 +1,68 @@
-// Live Wikipedia reads, for titles no demo group has edited. The real baseline would be an IPFS import of
-// the public dump; fetching the API keeps this demo to a static page.
 import type { BaselineSnapshot } from '../data/articles';
-import { normalizeExtract } from './blocks';
+import { extractReading } from './reader';
 
 const api = 'https://en.wikipedia.org/w/api.php';
 
-function apiUrl(params: Record<string, string>) {
+export function apiUrl(params: Record<string, string>) {
   const url = new URL(api);
-  // origin=* makes the API answer anonymous cross-origin requests.
   url.search = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params }).toString();
   return url;
 }
 
-type ExtractResponse = {
-  query?: { pages?: { title: string; missing?: boolean; invalid?: boolean; extract?: string; revisions?: { revid: number; timestamp: string }[] }[] };
+export function wikipediaTitle(input: string) {
+  if (!/^https?:\/\//i.test(input)) return input;
+  try {
+    const url = new URL(input);
+    if (!['en.wikipedia.org', 'en.m.wikipedia.org'].includes(url.hostname)) return '';
+    const title = url.pathname.startsWith('/wiki/') ? decodeURIComponent(url.pathname.slice(6)) : url.searchParams.get('title');
+    return title?.replaceAll('_', ' ').trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+type ParseResponse = {
+  parse?: { title: string; revid: number; text: string };
+  error?: { code: string; info?: string };
 };
 
-export async function fetchBaseline(title: string, signal?: AbortSignal): Promise<BaselineSnapshot | null> {
-  const response = await fetch(
-    apiUrl({
-      action: 'query',
-      prop: 'extracts|revisions',
-      explaintext: '1',
-      exsectionformat: 'wiki',
-      rvprop: 'ids|timestamp',
-      redirects: '1',
-      titles: title,
-    }),
-    { signal },
-  );
+// Only ask Wikipedia for rendered article data. A pinned read never silently falls back to today's page.
+export async function fetchBaseline(title: string, oldid?: number): Promise<BaselineSnapshot | null> {
+  const url = apiUrl({
+    action: 'parse',
+    ...(oldid ? { oldid: String(oldid) } : { page: title, redirects: '1' }),
+    prop: 'text|revid',
+    disableeditsection: '1',
+    disablelimitreport: '1',
+  });
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error(`Wikipedia answered HTTP ${response.status}`);
-  const page = ((await response.json()) as ExtractResponse).query?.pages?.[0];
-  const revision = page?.revisions?.[0];
-  if (!page || page.missing || page.invalid || !page.extract || !revision) return null;
+  const { parse, error } = (await response.json()) as ParseResponse;
+  if (error && ['missingtitle', 'invalidtitle', 'nosuchrevid'].includes(error.code)) return null;
+  if (!parse?.text || !parse.title || !Number.isSafeInteger(parse.revid) || parse.revid < 1 || (oldid && oldid !== parse.revid))
+    throw new Error(error?.info || 'The requested revision was unavailable');
+  const reading = extractReading(parse.text);
+  if (!reading.blocks.length) throw new Error('This page has no readable text');
+  const text = reading.blocks
+    .map((block) => {
+      if (block.kind === 'paragraph') return block.text;
+      const marks = '='.repeat(block.level);
+      return `${marks} ${block.text} ${marks}`;
+    })
+    .join('\n\n');
   return {
-    title: page.title,
-    wikipediaRevision: revision.revid,
-    wikipediaTimestamp: revision.timestamp,
+    title: parse.title,
+    wikipediaRevision: parse.revid,
+    // action=parse supplies the revision number, but no timestamp. Never substitute the reader's clock for the edit time.
+    wikipediaTimestamp: '',
     snapshotAt: new Date().toISOString().slice(0, 10),
-    text: normalizeExtract(page.extract),
+    text,
+    reading,
   };
 }
 
 export async function searchTitles(query: string, signal?: AbortSignal): Promise<string[]> {
-  const url = new URL(api);
-  url.search = new URLSearchParams({ action: 'opensearch', format: 'json', origin: '*', namespace: '0', limit: '8', search: query }).toString();
+  const url = apiUrl({ action: 'opensearch', namespace: '0', limit: '8', search: query });
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Wikipedia answered HTTP ${response.status}`);
   const [, titles] = (await response.json()) as [string, string[]];

@@ -59,7 +59,7 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
   const baselineVersion: Version = {
     cid: root.cid,
     body: root.body,
-    blocks: parseBlocks(root.body),
+    blocks: baseline.reading?.blocks ?? parseBlocks(root.body),
     groups: ['baseline'],
     acceptances: [{ group: 'baseline', acceptedBy: baselineImporter, acceptedAt: `${baseline.snapshotAt}T00:00:00Z` }],
     history: [root],
@@ -131,21 +131,21 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
 
 // Wikipedia titles start with a capital letter and use spaces; URLs use underscores.
 export const titleFromPath = (path: string) => {
-  const title = decodeURIComponent(path).replace(/_/g, ' ').trim();
+  const title = path.replace(/_/g, ' ').trim();
   return title.charAt(0).toUpperCase() + title.slice(1);
 };
 export const pathForTitle = (title: string) => encodeURIComponent(title.replace(/ /g, '_'));
 
 const cache = new Map<string, Promise<ArticleResult>>();
 
-async function resolve(title: string): Promise<ArticleResult> {
-  const curated = curatedArticles[title];
+async function resolve(title: string, full: boolean, revision?: number): Promise<ArticleResult> {
+  const curated = !full && Object.hasOwn(curatedArticles, title) && curatedArticles[title];
   if (curated) return { status: 'ok', article: await buildArticle(curated.baseline, curated, false) };
   try {
-    const baseline = await fetchBaseline(title);
+    const baseline = await fetchBaseline(title, revision);
     if (!baseline) return { status: 'missing', title };
     // A redirect such as "Shakespeare authorship" lands on a curated title.
-    const redirected = curatedArticles[baseline.title];
+    const redirected = !full && Object.hasOwn(curatedArticles, baseline.title) && curatedArticles[baseline.title];
     if (redirected) return { status: 'ok', article: await buildArticle(redirected.baseline, redirected, false) };
     return { status: 'ok', article: await buildArticle(baseline, undefined, true) };
   } catch (error) {
@@ -153,14 +153,15 @@ async function resolve(title: string): Promise<ArticleResult> {
   }
 }
 
-export function loadArticle(title: string) {
-  let pending = cache.get(title);
+export function loadArticle(title: string, full = false, revision?: number) {
+  const key = JSON.stringify([title, full, revision]);
+  let pending = cache.get(key);
   if (!pending) {
-    pending = resolve(title);
-    cache.set(title, pending);
+    pending = resolve(title, full, revision);
+    cache.set(key, pending);
     // Let a failed fetch be retried on the next visit instead of caching the failure.
     void pending.then((result) => {
-      if (result.status === 'error') cache.delete(title);
+      if (result.status === 'error') cache.delete(key);
     });
   }
   return pending;

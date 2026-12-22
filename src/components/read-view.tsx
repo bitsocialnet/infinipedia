@@ -1,5 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { groups, type GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
@@ -7,6 +7,9 @@ import { wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
+import { ArticleTable, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
+import { PassageEditor } from './passage-editor';
+import { limits, type Original } from '../lib/passage';
 
 const groupName = (id: GroupId) => groups[id].name;
 
@@ -29,6 +32,18 @@ function differingHere(notes: Gloss[]) {
 
 export function ReadView({ article, version, group, follows }: { article: Article; version: Version; group: GroupId; follows: GroupId[] }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [params] = useSearchParams();
+  const [choosing, setChoosing] = useState(params.get('edit') === '1');
+  const [original, setOriginal] = useState<Original | null>(null);
+  const reading = article.baseline.reading;
+  const photos = usePhotos(reading);
+  const section = params.get('section');
+  useEffect(() => {
+    if (!section || !reading) return;
+    const index = reading.sections.get(section);
+    if (index !== undefined) jumpTo(index);
+  }, [section, reading]);
+  const path = '/wiki/' + pathForTitle(article.title);
   const others = article.versions.filter((other) => other.cid !== version.cid);
 
   // For each block of this version, the other versions that read differently there.
@@ -53,40 +68,128 @@ export function ReadView({ article, version, group, follows }: { article: Articl
 
   return (
     <article className='reading' aria-labelledby='reading-byline'>
-      <div className='byline' style={{ '--pigment': groups[version.groups[0]].pigment } as CSSProperties}>
-        <Stripes ids={version.groups} />
-        <div>
-          <p id='reading-byline' className='byline-who'>
-            {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
-          </p>
-          <p className='byline-detail'>
-            {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
-            {writer === 'ai' && 'Written by an AI model and reviewed by the group’s editors. '}
-            {writer === 'import' &&
-              (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
-            {others.length === 0
-              ? 'No group has published its own version of this article, so every reader sees this text.'
-              : follows.length > 0 &&
-                (followedSame === 0
-                  ? 'None of the groups you follow show this version. '
-                  : `${followedSame} of the ${follows.length} groups you follow show this version. `)}
-            {others.length > 0 &&
-              (differing > 0
-                ? `Other versions differ in ${differing} ${differing === 1 ? 'place' : 'places'}, marked in the margin.`
-                : 'Every other version matches this one.')}
-          </p>
-        </div>
+      <div className='read-actions'>
+        <button
+          className='fork-primary'
+          type='button'
+          aria-pressed={choosing}
+          onClick={() => {
+            setChoosing(!choosing);
+            setOpen(null);
+          }}
+        >
+          {choosing ? 'Cancel selection' : 'Write a version'}
+        </button>
+        {!article.live && <Link to={path + '?full=1'}>Read full Wikipedia article</Link>}
+        {article.live && params.has('full') && <Link to={path}>Back to editions</Link>}
       </div>
+      {choosing && (
+        <p className='choose-note' role='status'>
+          Choose a paragraph to rewrite. You’ll be able to preview and cite your change before sharing.
+        </p>
+      )}
+      {article.live ? (
+        <p className='live-credit' id='reading-byline'>
+          From <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)}>English Wikipedia</a>
+        </p>
+      ) : (
+        <div className='byline' style={{ '--pigment': groups[version.groups[0]].pigment } as CSSProperties}>
+          <Stripes ids={version.groups} />
+          <div>
+            <p id='reading-byline' className='byline-who'>
+              {version.groups[0] === 'baseline' ? 'The Wikipedia baseline' : `The version published by ${versionLabel(version, groupName)}`}
+            </p>
+            <p className='byline-detail'>
+              {writer === 'edition' && 'Verified against the Planetary Desk signing key. '}
+              {(writer === 'ai' || writer === 'people') && 'Example edition. '}
+              {writer === 'import' &&
+                (article.live ? 'Loaded from Wikipedia just now. ' : `Imported from Wikipedia on ${formatDate(`${article.baseline.snapshotAt}T00:00:00Z`)}. `)}
+              {others.length === 0
+                ? 'Your edit will travel in a separate link.'
+                : follows.length > 0 &&
+                  (followedSame === 0
+                    ? 'None of the groups you follow show this version. '
+                    : `${followedSame} of the ${follows.length} groups you follow show this version. `)}
+              {others.length > 0 &&
+                (differing > 0
+                  ? `Other versions differ in ${differing} ${differing === 1 ? 'place' : 'places'}, marked in the margin.`
+                  : 'Every other version matches this one.')}
+            </p>
+          </div>
+        </div>
+      )}
 
-      <div className='passages'>
+      {reading && (reading.sections.size > 0 || reading.facts.length > 0) && (
+        <div className='reading-index'>
+          {reading.sections.size > 0 && (
+            <details className='mobile-contents'>
+              <summary>Contents</summary>
+              <nav aria-label='Article contents'>
+                {[...reading.sections].map(([id, index]) => (
+                  <button key={id} type='button' className='section-link' onClick={() => jumpTo(index)}>
+                    {reading.blocks[index].text}
+                  </button>
+                ))}
+              </nav>
+            </details>
+          )}
+          {reading.facts.length > 0 && (
+            <details>
+              <summary>Quick facts</summary>
+              <dl>
+                {reading.facts.map(([label, runs], index) => (
+                  <div key={index}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <RichText runs={runs} reading={reading} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+        </div>
+      )}
+      <div className={choosing ? 'passages selecting' : 'passages'}>
         {version.blocks.map((block, index) => {
           const notes = glosses.get(index);
           const expanded = open === index;
           const panelId = `gloss-${index}`;
           return (
-            <div key={index} className={notes ? 'passage passage-glossed' : 'passage'}>
+            <div key={index} id={'passage-' + index} tabIndex={block.kind === 'heading' ? -1 : undefined} className={notes ? 'passage passage-glossed' : 'passage'}>
               <div className='passage-text'>
-                <BlockText block={block} />
+                {reading?.tables.get(index)?.map((table, i) => (
+                  <ArticleTable key={i} table={table} reading={reading} />
+                ))}
+                {block.kind === 'paragraph' && choosing ? (
+                  block.text.length <= limits.wording ? (
+                    <button
+                      type='button'
+                      className='choose-passage'
+                      onClick={() =>
+                        setOriginal({
+                          title: article.title,
+                          revision: article.baseline.wikipediaRevision,
+                          version: version.cid,
+                          live: article.live,
+                          passage: index,
+                          quote: block.text,
+                        })
+                      }
+                    >
+                      {block.text}
+                    </button>
+                  ) : (
+                    <>
+                      <BlockText block={block} />
+                      <small>This paragraph is too long to share in a link.</small>
+                    </>
+                  )
+                ) : reading && block.kind === 'paragraph' ? (
+                  <RichText reading={reading} runs={reading.lines[index]} />
+                ) : (
+                  <BlockText block={block} />
+                )}
                 {index === 0 && version.history[0].sources && <EditionSources sources={version.history[0].sources} />}
                 {notes && expanded && (
                   <div id={panelId} className='gloss-panel'>
@@ -131,7 +234,10 @@ export function ReadView({ article, version, group, follows }: { article: Articl
                   </div>
                 )}
               </div>
-              {notes && (
+              {reading?.figures.get(index)?.map((figure, i) => (
+                <Illustration key={i} figure={figure} photo={photos[figure.file]} />
+              ))}
+              {notes && !choosing && (
                 <div className='passage-margin'>
                   <button
                     type='button'
@@ -157,7 +263,14 @@ export function ReadView({ article, version, group, follows }: { article: Articl
             </div>
           );
         })}
+        {reading?.tables.get(version.blocks.length)?.map((table, i) => (
+          <ArticleTable key={i} table={table} reading={reading} />
+        ))}
+        {reading?.figures.get(version.blocks.length)?.map((figure, i) => (
+          <Illustration key={i} figure={figure} photo={photos[figure.file]} />
+        ))}
       </div>
+      {original && <PassageEditor passage={{ original, edits: [] }} onClose={() => setOriginal(null)} />}
 
       <p className='attribution'>
         {group === 'baseline' ? 'This text is' : 'This version is based on'}{' '}

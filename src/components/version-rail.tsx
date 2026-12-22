@@ -3,8 +3,9 @@ import { groups, type GroupId } from '../data/groups';
 import { pathForTitle, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
+import { jumpTo } from './rich-text';
 
-const writerNote = { edition: 'Verified group edition', import: 'Imported from Wikipedia', people: 'Written by people', ai: 'AI-written, human-reviewed' } as const;
+const writerNote = { edition: 'Signed edition', import: 'Wikipedia contributors', people: 'Example group', ai: 'Example group' } as const;
 
 function followNote(version: Version, follows: GroupId[]) {
   if (version.groups[0] === 'baseline') return 'Everyone falls back to it.';
@@ -17,9 +18,31 @@ function followNote(version: Version, follows: GroupId[]) {
 export function VersionRail({ article, current, group, mode, follows }: { article: Article; current: Version; group: GroupId; mode: Mode; follows: GroupId[] }) {
   const base = `/wiki/${pathForTitle(article.title)}${mode === 'read' ? '' : `/${mode}`}`;
   const sources = article.versions.reduce((total, version) => total + version.groups.length, 0);
+  const reading = article.baseline.reading;
+  if (reading && article.versions.length === 1 && mode === 'read') {
+    return (
+      <aside className='rail article-outline' aria-label='Article outline'>
+        <h2>Contents</h2>
+        <button className='section-link' type='button' onClick={() => window.scrollTo(0, 0)}>
+          Introduction
+        </button>
+        {[...reading.sections].map(([id, index]) => {
+          const block = reading.blocks[index];
+          return (
+            block.kind === 'heading' &&
+            block.level === 2 && (
+              <button className='section-link' key={id} type='button' onClick={() => jumpTo(index)}>
+                {block.text}
+              </button>
+            )
+          );
+        })}
+      </aside>
+    );
+  }
 
   return (
-    <aside className='rail' aria-labelledby='rail-heading'>
+    <aside className={`rail rail-${mode} ${article.versions.length === 1 ? 'rail-single' : ''}`} aria-labelledby='rail-heading'>
       <h2 id='rail-heading'>Versions</h2>
       <p className='rail-summary'>
         {article.versions.length === 1

@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { pathForTitle } from '../lib/article';
+import { detached, webUrl, type Figure, type Reading, type Run, type Table } from '../lib/reader';
+import { apiUrl } from '../lib/wikipedia';
+
+function articleTarget(href: string) {
+  const url = webUrl(href);
+  if (url?.origin !== 'https://en.wikipedia.org' || !url.pathname.startsWith('/wiki/') || url.search) return;
+  try {
+    const title = decodeURIComponent(url.pathname.slice(6)).replaceAll('_', ' ');
+    if (!title || /^(?:Category|Wikipedia|Help|Special|User|Portal|Talk|File|Template|Media|Draft|Module):/i.test(title)) return;
+    return '/wiki/' + pathForTitle(title) + (url.hash ? '?section=' + url.hash.slice(1) : '');
+  } catch {
+    return;
+  }
+}
+
+export function jumpTo(index: number) {
+  const section = document.getElementById('passage-' + index);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ block: 'start' });
+}
+
+function Inline({ runs, reading, showNote }: { runs: Run[]; reading: Reading; showNote?: (id: string) => void }) {
+  return runs.map(({ text, emphasis: Tag, href, reference }, i) => {
+    const body = Tag ? <Tag>{text}</Tag> : text;
+    if (reference && showNote && reading.references.has(reference))
+      return (
+        <sup key={i}>
+          <button type='button' className='citation' aria-label={'Reference ' + text.replaceAll('[', '').replaceAll(']', '')} onClick={() => showNote(reference)}>
+            {text}
+          </button>
+        </sup>
+      );
+    if (href?.startsWith('#')) {
+      const target = reading.sections.get(href.slice(1));
+      if (target !== undefined)
+        return (
+          <button key={i} className='section-link' type='button' onClick={() => jumpTo(target)}>
+            {body}
+          </button>
+        );
+    } else if (href) {
+      const to = articleTarget(href);
+      if (to)
+        return (
+          <Link key={i} to={to}>
+            {body}
+          </Link>
+        );
+      return (
+        <a key={i} href={webUrl(href)?.href} rel='noreferrer'>
+          {body}
+        </a>
+      );
+    }
+    return <span key={i}>{body}</span>;
+  });
+}
+
+export function RichText({ reading, runs }: { reading: Reading; runs: Run[] }) {
+  const [note, setNote] = useState('');
+  const citation = reading.references.get(note);
+  return (
+    <>
+      <p>
+        <Inline runs={runs} reading={reading} showNote={(id) => setNote(note === id ? '' : id)} />
+      </p>
+      {citation && (
+        <aside className='reference-note' aria-label='Reference' aria-live='polite'>
+          <Inline runs={citation} reading={reading} />
+          <button type='button' className='text-button' onClick={() => setNote('')}>
+            Close reference
+          </button>
+        </aside>
+      )}
+    </>
+  );
+}
+
+export function ArticleTable({ table, reading }: { table: Table; reading: Reading }) {
+  return (
+    <details className='article-table'>
+      <summary>
+        {table.caption || 'Table'} · {table.rows.length} rows
+      </summary>
+      <div tabIndex={0} role='region' aria-label={table.caption || 'Article table'}>
+        <table>
+          <tbody>
+            {table.rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((cell, j) => {
+                  const Cell = cell.heading ? 'th' : 'td';
+                  return (
+                    <Cell key={j}>
+                      <Inline reading={reading} runs={cell.runs} />
+                    </Cell>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+type ImageInfo = { thumburl?: string; extmetadata?: Record<string, { value: string }> };
+type Photo = { src: string; credit: string; license: string; licenseUrl?: string };
+const plain = (html = '') => detached(html).textContent.trim();
+
+// The Commons file page carries the full credit. Only show thumbnails with usable author and license metadata.
+async function loadPhotos(files: string[], signal: AbortSignal) {
+  const response = await fetch(
+    apiUrl({
+      action: 'query',
+      prop: 'imageinfo',
+      titles: files.join('|'),
+      iiprop: 'url|extmetadata',
+      iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl',
+      iiurlwidth: '500',
+    }),
+    { signal, credentials: 'omit', referrerPolicy: 'no-referrer' },
+  );
+  if (!response.ok) return {};
+  const { query } = (await response.json()) as { query?: { pages: { title: string; imageinfo?: ImageInfo[] }[] } };
+  const result: Record<string, Photo> = {};
+  for (const page of query?.pages ?? []) {
+    const info = page.imageinfo?.[0];
+    const meta = info?.extmetadata;
+    const url = info?.thumburl && webUrl(info.thumburl);
+    const credit = plain(meta?.Artist?.value);
+    const license = plain(meta?.LicenseShortName?.value);
+    if (
+      !credit ||
+      !license ||
+      !url ||
+      !['https://upload.wikimedia.org', 'https://thumb.wikimedia.org'].includes(url.origin) ||
+      !url.pathname.startsWith('/wikipedia/commons/')
+    )
+      continue;
+    result[page.title] = { src: url.href, credit, license, licenseUrl: webUrl(meta?.LicenseUrl?.value ?? '')?.href };
+  }
+  return result;
+}
+
+export function usePhotos(reading?: Reading) {
+  const [photos, setPhotos] = useState<Record<string, Photo>>({});
+  useEffect(() => {
+    if (!reading) return;
+    const files = [...new Set([...reading.figures.values()].flat().map((entry) => entry.file))].slice(0, 16);
+    if (!files.length) return;
+    const controller = new AbortController();
+    void loadPhotos(files, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setPhotos(data);
+      })
+      .catch(() => {
+        /* File and credit links are available without a thumbnail. */
+      });
+    return () => controller.abort();
+  }, [reading]);
+  return photos;
+}
+
+export function Illustration({ figure, photo }: { figure: Figure; photo?: Photo }) {
+  const [failed, setFailed] = useState(false);
+  const fileLink = 'https://commons.wikimedia.org/wiki/' + pathForTitle(figure.file);
+  const visible = photo && !failed;
+  return (
+    <figure className='illustration'>
+      {visible && <img loading='lazy' referrerPolicy='no-referrer' onError={() => setFailed(true)} src={photo.src} alt={figure.alt || figure.caption} />}
+      <figcaption>
+        {visible && figure.caption && <p>{figure.caption}</p>}
+        <a href={fileLink}>{visible ? photo.credit : 'View image on Commons'}</a>
+        {visible && <> · {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}</>}
+        {!visible && figure.caption && <span> · {figure.caption}</span>}
+      </figcaption>
+    </figure>
+  );
+}

@@ -1,11 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { ShareLink } from '../components/share-link';
+import { useState, type FormEvent } from 'react';
 import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router-dom';
 import { BlockText, DiffBlock } from '../components/text';
 import { curatedArticles } from '../data/articles';
 import { groups } from '../data/groups';
 import { loadArticle, pathForTitle } from '../lib/article';
 import { parseBlocks, type Block } from '../lib/blocks';
-import { forkLimits, signFork, validSource, verifyFork } from '../lib/fork';
+import { forkLimits, validSource, verifyFork } from '../lib/fork';
+import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
 
 export async function loadFork({ params }: LoaderFunctionArgs) {
@@ -56,10 +58,18 @@ function ForkEditor({ data }: { data: ForkPageData }) {
     }
     setBusy(true);
     try {
-      const token = await signFork({ parent: proposal.cid, passage, wording: wording.trim(), author: author.trim(), source: source.trim() });
+      const useTemporary = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'temporary';
+      const token = await signInBrowser(
+        { kind: 'proposal', edit: { parent: proposal.cid, passage, wording: wording.trim(), author: author.trim(), source: source.trim() } },
+        useTemporary,
+      );
       await navigate(`/wiki/${pathForTitle(title)}/fork/${proposal.cid}/${token}`);
-    } catch {
-      setError('This browser could not sign the edit. Allow site storage and open Infinipedia over HTTPS or localhost, then try again.');
+    } catch (cause) {
+      setError(
+        cause instanceof Error && cause.message === keyUnavailable
+          ? keyUnavailable
+          : 'This browser could not sign the edit. Open Infinipedia over HTTPS or localhost, then try again.',
+      );
     } finally {
       setBusy(false);
     }
@@ -98,35 +108,12 @@ function ForkEditor({ data }: { data: ForkPageData }) {
       <button className='fork-primary' type='submit' disabled={busy}>
         {busy ? 'Signing…' : 'Sign and create link'}
       </button>
-    </form>
-  );
-}
-
-function ShareLink() {
-  const [message, setMessage] = useState('');
-  const field = useRef<HTMLInputElement>(null);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setMessage('Link copied.');
-    } catch {
-      field.current?.focus();
-      field.current?.select();
-      setMessage('Copy the selected link.');
-    }
-  }
-
-  return (
-    <div className='fork-share'>
-      <label htmlFor='share-link'>Share this version</label>
-      <div className='search-field'>
-        <input ref={field} id='share-link' value={window.location.href} readOnly onFocus={(event) => event.target.select()} />
-        <button type='button' onClick={copy}>
-          Copy link
+      {error === keyUnavailable && (
+        <button className='text-button' type='submit' value='temporary'>
+          Sign for this tab
         </button>
-      </div>
-      <span role='status'>{message}</span>
-    </div>
+      )}
+    </form>
   );
 }
 
