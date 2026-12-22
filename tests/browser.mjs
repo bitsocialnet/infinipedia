@@ -10,9 +10,20 @@ export async function openSite(t) {
   const config = { logLevel: 'error', build: { outDir } };
   await build(config);
   const deployment = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const common = deployment.headers.find((entry) => entry.source === '/(.*)');
-  const headers = Object.fromEntries(common.headers.map(({ key, value }) => [key, value]));
-  const server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0, headers } });
+  const deployedHeaders = {
+    name: 'deployment-headers',
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = new URL(request.url, 'http://localhost').pathname;
+        for (const { source, headers } of deployment.headers) {
+          if (!new RegExp('^' + source + '$').test(path)) continue;
+          for (const { key, value } of headers) response.setHeader(key, value);
+        }
+        next();
+      });
+    },
+  };
+  const server = await preview({ ...config, plugins: [deployedHeaders], preview: { host: '127.0.0.1', port: 0 } });
   t.after(() => server.close());
   const origin = server.resolvedUrls.local[0];
   const browser = await chromium.launch();

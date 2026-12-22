@@ -4,7 +4,8 @@ let temporary: Promise<CryptoKeyPair> | undefined;
 export const keyUnavailable =
   'This browser could not open or save your signing key. Retry or use a separate key for this tab. A temporary key cannot sign as your usual identity.';
 
-export async function signInBrowser(job: SigningJob, useTemporary: boolean): Promise<string> {
+export async function signInBrowser(job: SigningJob, useTemporary: boolean, expected?: string): Promise<string> {
+  if (useTemporary && expected) throw new Error('Sign out before using a separate signing key.');
   if (useTemporary) {
     // Each standalone issue needs its own identity, even when two are created in the same tab.
     if (job.kind === 'issue') {
@@ -14,24 +15,26 @@ export async function signInBrowser(job: SigningJob, useTemporary: boolean): Pro
     temporary ??= crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']) as Promise<CryptoKeyPair>;
     return signJob(job, await temporary);
   }
+  const failure = expected ? 'Could not use this Bitsocial account. Check your account and site storage, then try again.' : keyUnavailable;
   let worker: Worker;
   try {
     worker = new Worker(new URL('./signing.worker.ts', import.meta.url), { type: 'module' });
   } catch {
-    throw new Error(keyUnavailable);
+    throw new Error(failure);
   }
   let timer: number | undefined;
   try {
     return await new Promise<string>((resolve, reject) => {
-      const unavailable = () => reject(new Error(keyUnavailable));
+      const unavailable = () => reject(new Error(failure));
       worker.onerror = unavailable;
       worker.onmessage = ({ data }) => {
-        if (data.unavailable) unavailable();
+        if (data.changed) reject(new Error('Your account changed. Check your signing identity and try again.'));
+        else if (data.unavailable) unavailable();
         else if (data.error) reject(new Error(data.error));
         else resolve(data.token);
       };
       timer = window.setTimeout(unavailable, 5000);
-      worker.postMessage(job);
+      worker.postMessage({ job, expected });
     });
   } finally {
     window.clearTimeout(timer);
