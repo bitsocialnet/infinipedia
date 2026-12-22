@@ -9,15 +9,39 @@ export function apiUrl(params: Record<string, string>) {
   return url;
 }
 
-export function wikipediaTitle(input: string) {
-  if (!/^https?:\/\//i.test(input)) return input;
+export function revisionId(input: string | null) {
+  if (!input || !/^\d+$/.test(input)) return;
+  const id = Number(input);
+  if (Number.isSafeInteger(id) && id > 0) return id;
+}
+
+export function articleSource(params: URLSearchParams) {
+  const source = new URLSearchParams();
+  const revision = revisionId(params.get('oldid'));
+  if (revision) source.set('oldid', String(revision));
+  else if (params.get('full') === '1') source.set('full', '1');
+  return source;
+}
+
+export function wikipediaSearch(input: string) {
+  if (!/^https?:\/\//i.test(input)) return { title: input, query: '' };
+  const invalid = { title: '', query: '' };
   try {
     const url = new URL(input);
-    if (!['en.wikipedia.org', 'en.m.wikipedia.org'].includes(url.hostname)) return '';
-    const title = url.pathname.startsWith('/wiki/') ? decodeURIComponent(url.pathname.slice(6)) : url.searchParams.get('title');
-    return title?.replaceAll('_', ' ').trim() ?? '';
+    if (!['en.wikipedia.org', 'en.m.wikipedia.org'].includes(url.hostname)) return invalid;
+    const oldid = revisionId(url.searchParams.get('oldid'));
+    if (url.searchParams.has('oldid') && !oldid) return invalid;
+    const fromURL = url.pathname.startsWith('/wiki/') ? decodeURIComponent(url.pathname.slice(6)) : url.searchParams.get('title');
+    const title = fromURL?.replaceAll('_', ' ').trim() || (oldid ? 'Wikipedia revision ' + oldid : '');
+    const params = new URLSearchParams();
+    if (oldid) {
+      params.set('oldid', String(oldid));
+      params.set('v', 'baseline');
+    } else params.set('full', '1');
+    if (url.hash.length > 1) params.set('section', decodeURIComponent(url.hash.slice(1)).replaceAll(' ', '_'));
+    return { title, query: '?' + params };
   } catch {
-    return '';
+    return invalid;
   }
 }
 

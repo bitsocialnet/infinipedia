@@ -1,3 +1,6 @@
+.version-switch {
+  display: none;
+}
 /* Reading and annotating an edition */
 .search-hint,
 .choose-note,
@@ -467,8 +470,25 @@ body:has(.edit-sheet[open]) {
   .rail .rail-meta {
     display: none;
   }
-  .rail-list {
-    margin: 0;
+  .rail .rail-list {
+    display: none;
+  }
+  .rail .version-switch {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+  .version-switch select {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0.3rem;
+    padding: 0.5rem 0.3rem;
+    color: var(--ink);
+    background: var(--card);
+    font-size: 1rem;
   }
   .rail .rail-item {
     padding: 0.4rem 0.65rem;

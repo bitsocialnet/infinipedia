@@ -1,7 +1,8 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { articleSource } from '../lib/wikipedia';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
-import { pathForTitle, versionFor, type Article, type Version } from '../lib/article';
+import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Mode } from '../views/article';
 import { Stripes } from './text';
 import { jumpTo } from './rich-text';
@@ -26,7 +27,18 @@ function followNote(version: Version, follows: GroupId[]) {
 export function VersionRail({ article, current, group, mode, follows }: { article: Article; current: Version; group: GroupId; mode: Mode; follows: GroupId[] }) {
   const groups = useCatalog();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const base = `/wiki/${pathForTitle(article.title)}${mode === 'read' ? '' : `/${mode}`}`;
+  const pathFor = (version: Version) => {
+    const target = version.cid === current.cid ? group : version.groups[0];
+    const query = articleSource(params);
+    if (mode === 'compare') {
+      const from = versionFor(article, params.get('a') as GroupId) ?? versionFor(article, 'baseline')!;
+      query.set('a', (from.cid === version.cid ? (article.versions.find((entry) => entry.cid !== version.cid) ?? from) : from).groups[0]);
+      query.set('b', target);
+    } else query.set('v', target);
+    return base + '?' + query;
+  };
   const sources = article.versions.reduce((total, version) => total + version.groups.length, 0);
   const reading = article.baseline.reading;
   if (reading && article.versions.length === 1 && mode === 'read') {
@@ -59,21 +71,23 @@ export function VersionRail({ article, current, group, mode, follows }: { articl
           ? 'No group has published its own version yet. Everyone reads the baseline.'
           : `${article.versions.length} versions from ${sources} sources. Groups that accepted the same revision share a version.`}
       </p>
+      <label className='version-switch'>
+        <span>Version</span>
+        <Stripes ids={current.groups} />
+        <select value={pathFor(current)} onChange={(e) => void navigate(e.target.value)}>
+          {article.versions.map((version) => (
+            <option key={version.cid} value={pathFor(version)}>
+              {versionLabel(version, (id) => groups[id].name)}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul className='rail-list'>
         {article.versions.map((version) => {
           const selected = version.cid === current.cid;
-          // Link to the selected group when it shares this version, so the URL keeps the reader's choice.
-          const target = selected ? group : version.groups[0];
-          const query = new URLSearchParams();
-          if (params.get('full') === '1') query.set('full', '1');
-          if (mode === 'compare') {
-            const from = versionFor(article, params.get('a') as GroupId) ?? versionFor(article, 'baseline')!;
-            query.set('a', (from.cid === version.cid ? (article.versions.find((entry) => entry.cid !== version.cid) ?? from) : from).groups[0]);
-            query.set('b', target);
-          } else query.set('v', target);
           return (
             <li key={version.cid}>
-              <Link to={base + '?' + query} className='rail-item' aria-current={selected ? 'true' : undefined}>
+              <Link to={pathFor(version)} className='rail-item' aria-current={selected ? 'true' : undefined}>
                 <Stripes ids={version.groups} />
                 <span className='rail-item-text'>
                   {version.groups.map((id) => (

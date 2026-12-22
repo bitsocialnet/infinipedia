@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Watchlist } from '../components/watchlist';
 import { useIssues } from '../lib/issue-store';
 import { forgetVersion, useLibrary } from '../lib/library';
 
@@ -29,6 +30,7 @@ export function LibraryPage() {
         </div>
       )}
       {error && <p role='alert'>{error}</p>}
+      <Watchlist />
       <h2>Saved versions</h2>
       {versions.length === 0 ? (
         <p className='empty-note'>

@@ -5,8 +5,13 @@ import { blockKey, type Block } from './blocks';
 // version adds or drops paragraphs).
 export type Row = { type: 'same'; blocks: Block[] } | { type: 'changed'; left: Block[]; right: Block[] };
 
-export function compareBlocks(left: Block[], right: Block[]): Row[] {
-  const changes = diffArrays(left.map(blockKey), right.map(blockKey));
+export function compareBlocks(left: Block[], right: Block[]): Row[];
+export function compareBlocks(left: Block[], right: Block[], maxEditLength: number): Row[] | undefined;
+export function compareBlocks(left: Block[], right: Block[], maxEditLength?: number): Row[] | undefined {
+  const a = left.map(blockKey);
+  const b = right.map(blockKey);
+  const changes = maxEditLength ? diffArrays(a, b, { maxEditLength }) : diffArrays(a, b);
+  if (!changes) return;
   const rows: Row[] = [];
   let leftIndex = 0;
   let rightIndex = 0;
@@ -76,7 +81,14 @@ const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 // shared stretches between two changes are folded into the change, so each changed run reads as the
 // old wording struck through followed by the new wording.
 export function wordDiff(before: string, after: string): WordPart[] {
-  const parts = diffWords(before, after).map((part): WordPart => ({ text: part.value, change: part.added ? 'added' : part.removed ? 'removed' : 'same' }));
+  // For a complete rewrite, show both paragraphs instead of doing unbounded word alignment on every keystroke.
+  const diff = diffWords(before, after, { maxEditLength: 240 });
+  if (!diff)
+    return [
+      { text: before, change: 'removed' },
+      { text: after, change: 'added' },
+    ];
+  const parts = diff.map((part): WordPart => ({ text: part.value, change: part.added ? 'added' : part.removed ? 'removed' : 'same' }));
   const out: WordPart[] = [];
   let removed = '';
   let added = '';

@@ -153,7 +153,7 @@ export const pathForTitle = (title: string) => encodeURIComponent(title.replace(
 
 // React's use() must see the same promise on the render after suspension, including on failure.
 const cache = new Map<string, Promise<ArticleResult>>();
-const cacheKey = (title: string, full: boolean, revision?: number) => JSON.stringify([title, full, revision]);
+const cacheKey = (title: string, full: boolean, revision?: number) => JSON.stringify([full && revision ? null : title, full, revision]);
 
 export function retryArticle(title: string, full: boolean, revision?: number) {
   cache.delete(cacheKey(title, full, revision));

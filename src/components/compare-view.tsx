@@ -1,15 +1,17 @@
+import { articleSource } from '../lib/wikipedia';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { guideForTitle } from '../data/guides';
-import { compareBlocks, countWords, wordDiff } from '../lib/align';
+import { compareBlocks, countWords, wordDiff, type Row } from '../lib/align';
 import { pathForTitle, versionFor, versionLabel, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
 import { SelectionCredit } from './selection';
+import { Activity } from './activity';
 import { CopyPage } from './guide';
 
 function wordsChanged(left: Block[], right: Block[]) {
@@ -27,13 +29,15 @@ export function CompareView({ article, group }: { article: Article; group: Group
   const groups = useCatalog();
   const groupName = (id: GroupId) => groups[id].name;
   const [params, setParams] = useSearchParams();
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const source = articleSource(params);
+  const full = source.size ? '&' + source : '';
 
   if (article.versions.length === 1) {
     return (
       <div className='compare-empty'>
         <p>Only the Wikipedia version of {article.title} is available here. Choose a paragraph, cite a source and share the changes side by side.</p>
-        <Link to={'/wiki/' + pathForTitle(article.title) + (params.get('full') === '1' ? '?full=1&edit=1' : '?edit=1')}>Write a version</Link>
+        <Link to={'/wiki/' + pathForTitle(article.title) + '?edit=1' + full}>Write a version</Link>
+        <Activity title={article.title} revision={article.baseline.wikipediaRevision} />
       </div>
     );
   }
@@ -49,7 +53,6 @@ export function CompareView({ article, group }: { article: Article; group: Group
   const rightGroup = right.groups[0];
   const guide = guideForTitle(article.title);
   const path = '/wiki/' + pathForTitle(article.title);
-  const full = params.get('full') === '1' ? '&full=1' : '';
   const canonical = path + '/compare?a=' + leftGroup + '&b=' + rightGroup + full;
   const pluto = article.title === 'Pluto' && [leftGroup, rightGroup].includes('geoscience') && [leftGroup, rightGroup].includes('baseline');
 
@@ -58,7 +61,6 @@ export function CompareView({ article, group }: { article: Article; group: Group
     next.set('a', key === 'a' ? value : leftGroup);
     next.set('b', key === 'b' ? value : rightGroup);
     setParams(next, { replace: true });
-    setExpanded(new Set());
   };
 
   const rows = compareBlocks(left.blocks, right.blocks);
@@ -129,29 +131,36 @@ export function CompareView({ article, group }: { article: Article; group: Group
           </p>
           {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
           {[left, right].map((side) => side.selection && <SelectionCredit key={side.cid} selection={side.selection} />)}
-          <div className='compare-body'>
-            {rows.map((row, index) => {
-              if (row.type === 'same') {
-                if (expanded.has(index)) return row.blocks.map((block, offset) => <BlockText key={`${index}-${offset}`} block={block} />);
-                const paragraphs = row.blocks.filter((block) => block.kind === 'paragraph').length;
-                return (
-                  <button key={index} type='button' className='compare-fold' onClick={() => setExpanded((current) => new Set(current).add(index))}>
-                    {paragraphs === 0 ? 'Show the matching heading' : `Show ${paragraphs} matching ${paragraphs === 1 ? 'paragraph' : 'paragraphs'}`}
-                  </button>
-                );
-              }
-              const length = Math.max(row.left.length, row.right.length);
-              return (
-                <div key={index} className='compare-change'>
-                  {Array.from({ length }, (_, offset) => (
-                    <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+          <CompareRows rows={rows} key={left.cid + right.cid} />
         </>
       )}
+    </div>
+  );
+}
+
+export function CompareRows({ rows }: { rows: Row[] }) {
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  return (
+    <div className='compare-body'>
+      {rows.map((row, index) => {
+        if (row.type === 'same') {
+          if (expanded.has(index)) return row.blocks.map((block, offset) => <BlockText key={`${index}-${offset}`} block={block} />);
+          const paragraphs = row.blocks.filter((block) => block.kind === 'paragraph').length;
+          return (
+            <button key={index} type='button' className='compare-fold' onClick={() => setExpanded((current) => new Set(current).add(index))}>
+              {paragraphs === 0 ? 'Show the matching heading' : `Show ${paragraphs} matching ${paragraphs === 1 ? 'paragraph' : 'paragraphs'}`}
+            </button>
+          );
+        }
+        const length = Math.max(row.left.length, row.right.length);
+        return (
+          <div key={index} className='compare-change'>
+            {Array.from({ length }, (_, offset) => (
+              <DiffBlock key={offset} before={row.left[offset]} after={row.right[offset]} />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

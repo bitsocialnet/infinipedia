@@ -16,6 +16,7 @@ const router = createHashRouter([
       { path: 'discover/:slug', element: <GuidePage /> },
       { path: 'wiki/:title', element: <ArticlePage mode='read' /> },
       { path: 'wiki/:title/compare', element: <ArticlePage mode='compare' /> },
+      { path: 'wiki/:title/changes', lazy: async () => ({ Component: (await import('./views/changes')).ChangesPage }) },
       { path: 'wiki/:title/history', element: <ArticlePage mode='history' /> },
       {
         path: 'wiki/:title/fork/:parent/:token?',

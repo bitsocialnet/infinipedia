@@ -7,6 +7,7 @@ import './index.css';
 import './reader.css';
 import './discover.css';
 import './editions.css';
+import './history.css';
 import { App } from './app';
 
 // Development inspectors (Agentation, element-source); the guarded import is dropped from production builds.

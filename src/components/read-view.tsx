@@ -4,7 +4,7 @@ import { useCatalog } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
 import { pathForTitle, versionLabel, type Article, type Version } from '../lib/article';
-import { wikipediaRevisionUrl } from '../lib/wikipedia';
+import { articleSource, wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
@@ -41,6 +41,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
   const reading = article.baseline.reading;
   const photos = usePhotos(reading);
   const section = params.get('section');
+  const source = articleSource(params);
   useEffect(() => {
     if (!section || !reading) return;
     const index = reading.sections.get(section);
@@ -239,7 +240,7 @@ export function ReadView({ article, version, group, onEdit }: { article: Article
                           )}
                           <p className='gloss-links'>
                             {versions.map((other) => (
-                              <Link key={other.cid} className='gloss-link' to={path + '?v=' + other.groups[0] + (params.get('full') === '1' ? '&full=1' : '')}>
+                              <Link key={other.cid} className='gloss-link' to={path + '?v=' + other.groups[0] + (source.size ? '&' + source : '')}>
                                 Read {possessive(groups[other.groups[0]].name)} version
                               </Link>
                             ))}

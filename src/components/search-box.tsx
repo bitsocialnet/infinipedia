@@ -5,7 +5,7 @@ import { guideForTitle, guides } from '../data/guides';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { useEdition } from '../lib/edition-store';
 import { pathForTitle } from '../lib/article';
-import { searchTitles, wikipediaTitle } from '../lib/wikipedia';
+import { searchTitles, wikipediaSearch } from '../lib/wikipedia';
 
 const curatedTitles = [...new Set([...Object.keys(curatedArticles), ...guides.map((guide) => guide.title)])];
 
@@ -25,7 +25,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const [active, setActive] = useState(-1);
 
   const trimmed = query.trim();
-  const titleQuery = wikipediaTitle(trimmed);
+  const { title: titleQuery, query: targetQuery } = wikipediaSearch(trimmed);
 
   useEffect(() => {
     if (!trimmed || /^https?:\/\//i.test(trimmed)) return;
@@ -61,12 +61,12 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
     setOpen(false);
     setQuery('');
     setResults([]);
-    navigate(`/wiki/${pathForTitle(title)}`);
+    navigate(`/wiki/${pathForTitle(title)}` + targetQuery);
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const chosen = active >= 0 ? options[active] : titleQuery;
+    const chosen = active >= 0 ? options[active] : (options.find((option) => option.toLowerCase() === titleQuery.toLowerCase()) ?? titleQuery);
     if (chosen) go(chosen);
   };
 

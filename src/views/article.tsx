@@ -1,5 +1,8 @@
+import { articleSource, revisionId } from '../lib/wikipedia';
 import { Suspense, use, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Activity } from '../components/activity';
+import { WatchButton } from '../components/watchlist';
 import { CompareView } from '../components/compare-view';
 import { HistoryView } from '../components/history-view';
 import { PassageEditor } from '../components/passage-editor';
@@ -35,9 +38,16 @@ export function ArticlePage({ mode }: { mode: Mode }) {
 
 function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
   const [params] = useSearchParams();
-  const full = params.get('full') === '1';
+  const oldid = revisionId(params.get('oldid'));
+  const full = params.get('full') === '1' || !!oldid;
   const [, refresh] = useState(0);
-  const result = use(loadArticle(title, full));
+  if (params.has('oldid') && !oldid)
+    return (
+      <p className='status' role='alert'>
+        Invalid Wikipedia revision.
+      </p>
+    );
+  const result = use(loadArticle(title, full, oldid));
   if (result.status === 'missing') {
     return (
       <div className='status'>
@@ -58,7 +68,7 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
           type='button'
           className='fork-primary'
           onClick={() => {
-            retryArticle(title, full);
+            retryArticle(title, full, oldid);
             refresh((value) => value + 1);
           }}
         >
@@ -67,6 +77,8 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
       </div>
     );
   }
+  if (oldid && result.article.title !== title)
+    return <Navigate replace to={'/wiki/' + pathForTitle(result.article.title) + (mode === 'read' ? '' : '/' + mode) + '?' + params} />;
   return <ArticleView key={result.article.title} article={result.article} mode={mode} />;
 }
 
@@ -120,8 +132,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
   const group = mode === 'compare' && selected === 'baseline' && !params.has('b') ? article.versions[0].groups[0] : selected;
   const version = versionFor(article, group)!;
   const path = `/wiki/${pathForTitle(article.title)}`;
-  const query = new URLSearchParams();
-  if (params.get('full') === '1') query.set('full', '1');
+  const query = articleSource(params);
   if (requested || mode === 'compare') query.set('v', group);
   const suffix = query.size ? '?' + query : '';
 
@@ -129,7 +140,10 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
     <div className='article-layout'>
       <title>{`${article.title} – Infinipedia`}</title>
       <header className='article-header'>
-        <h1>{article.title}</h1>
+        <div className='article-title'>
+          <h1>{article.title}</h1>
+          <WatchButton key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
+        </div>
         <nav className='tabs' aria-label='Article views'>
           <NavLink to={`${path}${suffix}`} end>
             Read
@@ -145,10 +159,19 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
             This edition isn't available for this revision in your browser. Showing {selected === 'baseline' ? 'Wikipedia' : 'your next available edition'}.
           </p>
         )}
+        {params.has('oldid') && (
+          <p className='revision-notice'>
+            Viewing Wikipedia revision {article.baseline.wikipediaRevision}.{' '}
+            <Link to={path + '?full=1&v=baseline'} onClick={() => retryArticle(article.title, true)}>
+              Latest article
+            </Link>
+          </p>
+        )}
         <SavedForArticle article={article} />
         {mode === 'read' && <ReadView key={version.cid} article={article} version={version} group={group} onEdit={setDraft} />}
         {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
         {mode === 'compare' && <CompareView article={article} group={group} />}
+        {mode === 'history' && <Activity key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />}
         {mode === 'history' && <HistoryView article={article} version={version} group={group} />}
       </div>
     </div>
