@@ -4,6 +4,7 @@ import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
 import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
+import { AppearanceButton } from './appearance';
 import { SearchBox } from './search-box';
 
 const repo = 'https://github.com/bitsocialnet/infinipedia';
@@ -69,6 +70,9 @@ export function Layout() {
             Groups
           </NavLink>
         </nav>
+        <div className='topbar-tools'>
+          <AppearanceButton />
+        </div>
       </header>
       <main ref={content} id='content' className='content' tabIndex={-1}>
         <Outlet />

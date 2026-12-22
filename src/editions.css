@@ -149,7 +149,7 @@
   max-width: var(--measure);
 }
 .publishing form p[role='alert'] {
-  color: #872339;
+  color: var(--error);
 }
 .issue-meta,
 .issue-heading {
@@ -159,7 +159,7 @@
   text-transform: uppercase;
 }
 .issue-meta {
-  color: #88462e;
+  color: light-dark(#88462e, #edb79f);
   margin: 0 0 1rem;
 }
 .share-feedback {

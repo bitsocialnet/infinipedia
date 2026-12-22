@@ -186,22 +186,25 @@
   font-size: 0.875rem;
 }
 
-@media (min-width: 1181px) {
-  .illustration {
-    grid-column: 2;
-  }
+.illustration {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--rule);
 }
-@media (max-width: 1180px) {
-  .illustration {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-block: 0.75rem;
-    border-block: 1px solid var(--rule);
+.illustration img {
+  max-width: 40%;
+}
+@container passages (width >= 45rem) {
+  .passage .illustration {
+    grid-column: 2;
+    display: block;
+    padding-block: 0;
+    border: 0;
   }
-  .illustration img {
-    max-width: 40%;
-    margin: 0;
+  .passage .illustration img {
+    max-width: 100%;
   }
 }
 
@@ -210,7 +213,7 @@
   margin: 0 0 1rem;
   padding: 0.65rem 0.9rem;
   text-align: start;
-  font: 1.1875rem/1.55 var(--serif);
+  font: var(--reading-size, 1.1875rem)/1.55 var(--serif);
   border: 1px solid var(--rule);
   border-inline-start: 3px solid var(--lapis);
   background: var(--card);
@@ -222,7 +225,7 @@
   background: var(--paper-sunk);
 }
 
-body:has(.edit-sheet[open]) {
+body:has(dialog[open]) {
   overflow: hidden;
 }
 .edit-sheet {
@@ -364,7 +367,7 @@ body:has(.edit-sheet[open]) {
 }
 .origin-check blockquote {
   margin: 1rem 0;
-  font: 1.1875rem/1.5 var(--serif);
+  font: var(--reading-size, 1.1875rem)/1.5 var(--serif);
 }
 .origin-check > p {
   color: var(--ink-2);

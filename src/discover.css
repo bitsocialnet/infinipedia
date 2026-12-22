@@ -299,7 +299,7 @@ a.fork-primary {
 }
 .two-readings p {
   margin-block: 0.75rem;
-  font: 1.25rem/1.5 var(--serif);
+  font: var(--reading-size, 1.25rem)/1.5 var(--serif);
 }
 .two-readings a {
   font-size: 0.9375rem;
@@ -349,7 +349,7 @@ a.fork-primary {
   font: 500 1.85rem/1.2 var(--serif);
 }
 .guide-explainer p {
-  font: 1.1875rem/1.5 var(--serif);
+  font: var(--reading-size, 1.1875rem)/1.5 var(--serif);
   margin: 0.5rem 0;
 }
 .compare-actions {

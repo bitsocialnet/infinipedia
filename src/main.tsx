@@ -8,6 +8,8 @@ import './reader.css';
 import './discover.css';
 import './editions.css';
 import './history.css';
+import './appearance.css';
+import { AppearanceProvider } from './components/appearance';
 import { App } from './app';
 
 // Development inspectors (Agentation, element-source); the guarded import is dropped from production builds.
@@ -15,6 +17,8 @@ if (import.meta.env.DEV) void import('./lib/dev-tools');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppearanceProvider>
+      <App />
+    </AppearanceProvider>
   </StrictMode>,
 );

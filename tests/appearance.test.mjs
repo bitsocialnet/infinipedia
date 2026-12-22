@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { openSite } from './browser.mjs';
+
+test('appearance follows the OS, remembers overrides, and allocates wide space to prose on desktop and mobile', async (t) => {
+  const { origin, browser } = await openSite(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 780 }, colorScheme: 'light' });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(origin + '#/wiki/Pluto');
+  const panel = page.getByRole('complementary', { name: 'Appearance' });
+  const prose = page.locator('.passage-text > p').first();
+  const radio = (name) => page.getByRole('radio', { name, exact: true });
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const size = () => prose.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const width = () => prose.evaluate((node) => node.getBoundingClientRect().width);
+  const checkWidth = async (w) => {
+    await page.setViewportSize({ width: w, height: 780 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), w);
+  };
+  await panel.waitFor();
+  const initial = { color: await bg(), size: await size() };
+  assert(await radio('Automatic').isChecked());
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await bg();
+  assert.notEqual(dark, initial.color);
+  await radio('Light').check();
+  assert.equal(await bg(), initial.color);
+  await radio('Dark').check();
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await bg(), dark);
+  await radio('Small').check();
+  assert((await size()) < initial.size);
+  await radio('Large').check();
+  assert((await size()) > initial.size);
+  for (const w of [1280, 1440, 1680]) {
+    await checkWidth(w);
+    const standard = await width();
+    await radio('Wide').check();
+    assert((await width()) > standard, 'Wide must increase paragraph width at ' + w);
+    await panel.getByRole('group', { name: 'Width' }).getByRole('radio', { name: 'Standard' }).check();
+  }
+  await radio('Wide').check();
+  await page.evaluate(() => window.scrollTo(0, 850));
+  assert((await panel.boundingBox()).y > 0);
+  await panel.getByRole('button', { name: 'Hide appearance' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Show appearance' }).click();
+  for (const name of ['Wide', 'Large', 'Dark']) assert(await radio(name).isChecked());
+  for (const w of [1120, 1119, 821, 820, 390, 320]) await checkWidth(w);
+  const button = page.getByRole('button', { name: 'Appearance', exact: true });
+  await button.click();
+  const dialog = page.getByRole('dialog', { name: 'Appearance' });
+  await dialog.waitFor();
+  await radio('Automatic').check();
+  await page.keyboard.press('Escape');
+  assert(await button.evaluate((el) => document.activeElement === el));
+  assert.equal(await bg(), initial.color);
+  await page.getByRole('link', { name: 'Infinipedia home' }).click();
+  await button.click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  assert.deepEqual(errors, []);
+});

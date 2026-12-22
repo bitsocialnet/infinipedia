@@ -1,16 +1,18 @@
 /* Infinipedia demo. Lapis, ivory and ink come from the logo (design/logo/README.md). Each editorial group
    has a pigment of its own; it marks that group's version everywhere: rail, margin, diffs and history. */
 :root {
-  --paper: #fbf6ea;
-  --paper-sunk: #f3ecd9;
-  --card: #fffdf7;
-  --ink: #141a26;
-  --ink-2: #454c5c;
-  --ink-3: #5f6575;
-  --rule: #e4dbc6;
-  --rule-strong: #cdc2a8;
-  --lapis: #1d3f9c;
-  --lapis-deep: #142d73;
+  color-scheme: light dark;
+  --paper: light-dark(#fbf6ea, #161b24);
+  --paper-sunk: light-dark(#f3ecd9, #202734);
+  --card: light-dark(#fffdf7, #1c2330);
+  --ink: light-dark(#141a26, #f7f1e5);
+  --ink-2: light-dark(#454c5c, #cbd1dc);
+  --ink-3: light-dark(#5f6575, #a3afc2);
+  --rule: light-dark(#e4dbc6, #343e50);
+  --rule-strong: light-dark(#cdc2a8, #515c70);
+  --lapis: light-dark(#1d3f9c, #9ab9ff);
+  --lapis-deep: light-dark(#142d73, #ccdbff);
+  --error: light-dark(#82263a, #ffafbd);
   --serif: 'EB Garamond Variable', 'EB Garamond', Garamond, Georgia, serif;
   --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --measure: 37rem;
@@ -239,6 +241,12 @@ ins {
   border: 0;
   background: none;
   font-size: 1.0625rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
 }
 
 .search-field input:focus-visible {
@@ -529,9 +537,8 @@ ins {
 
 .passage {
   display: grid;
-  grid-template-columns: minmax(0, var(--measure)) 12.5rem;
+  grid-template-columns: minmax(0, var(--measure));
   align-items: start;
-  column-gap: 2.5rem;
 }
 
 .passage-text,
@@ -545,7 +552,7 @@ ins {
 .passage-text > p,
 .compare-body p {
   margin: 0 0 1.05rem;
-  font-size: 1.25rem;
+  font-size: var(--reading-size, 1.25rem);
   line-height: 1.62;
 }
 
@@ -562,21 +569,13 @@ ins {
 .compare-body h3,
 .compare-body h4 {
   margin: 1.5rem 0 0.5rem;
-  font-size: 1.375rem;
+  font-size: max(var(--reading-size, 1.375rem), 1.375rem);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .passage-margin {
-  padding-top: 0.3rem;
-}
-
-.passage:has(h2) .passage-margin {
-  padding-top: 2.45rem;
-}
-
-.passage:has(h3, h4) .passage-margin {
-  padding-top: 1.6rem;
+  margin: -0.6rem 0 1.2rem;
 }
 
 .margin-mark {
@@ -599,13 +598,14 @@ ins {
 
 .margin-bars > span {
   width: 3px;
-  height: 2.5rem;
+  height: 1.2rem;
   border-radius: 2px;
   background: var(--pigment);
 }
 
 .margin-label {
-  display: grid;
+  display: flex;
+  gap: 0.6rem;
   line-height: 1.35;
 }
 
@@ -650,7 +650,7 @@ ins {
 .history-changes h3,
 .history-changes h4 {
   margin: 0 0 0.6rem;
-  font-size: 1.125rem;
+  font-size: var(--reading-size, 1.125rem);
   font-weight: 400;
   line-height: 1.55;
 }
@@ -1038,25 +1038,36 @@ ins {
     grid-template-columns: 13rem minmax(0, 1fr);
     column-gap: 2.5rem;
   }
+}
 
+/* Wide reading keeps the full measure available to the text. */
+.passages {
+  container: passages / inline-size;
+}
+:root[data-width='wide'] .passages {
+  container-name: wide;
+}
+@container passages (width >= 45rem) {
   .passage {
-    grid-template-columns: minmax(0, var(--measure));
+    grid-template-columns: minmax(0, var(--measure)) minmax(8rem, 1fr);
+    column-gap: clamp(1rem, 3cqw, 2.5rem);
   }
-
-  .passage-margin,
-  .passage:has(h2) .passage-margin,
+  .passage-margin {
+    margin: 0;
+    padding-top: 0.3rem;
+  }
+  .passage:has(h2) .passage-margin {
+    padding-top: 2.45rem;
+  }
   .passage:has(h3, h4) .passage-margin {
-    margin: -0.6rem 0 1.2rem;
-    padding-top: 0;
+    padding-top: 1.6rem;
   }
-
   .margin-bars > span {
-    height: 1.2rem;
+    height: 2.5rem;
   }
-
   .margin-label {
-    display: flex;
-    gap: 0.6rem;
+    display: grid;
+    gap: 0;
   }
 }
 
@@ -1106,7 +1117,7 @@ ins {
 
   .passage-text > p,
   .compare-body p {
-    font-size: 1.1875rem;
+    font-size: var(--reading-size, 1.1875rem);
   }
 
   .group-card {
@@ -1204,7 +1215,7 @@ ins {
   font-size: 0.9375rem;
 }
 .fork-form p[role='alert'] {
-  color: #82263a;
+  color: var(--error);
 }
 .fork-form textarea,
 .fork-form input {
@@ -1217,7 +1228,7 @@ ins {
   color: var(--ink);
 }
 .fork-form textarea {
-  font: 1.1875rem/1.5 var(--serif);
+  font: var(--reading-size, 1.1875rem)/1.5 var(--serif);
   resize: vertical;
 }
 .fork-primary {

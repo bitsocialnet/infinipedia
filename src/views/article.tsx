@@ -8,6 +8,7 @@ import { HistoryView } from '../components/history-view';
 import { PassageEditor } from '../components/passage-editor';
 import type { Passage } from '../lib/passage';
 import { ReadView } from '../components/read-view';
+import { AppearanceRail } from '../components/appearance';
 import { VersionRail } from '../components/version-rail';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { isIssueId, type GroupId } from '../data/groups';
@@ -153,6 +154,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
         </nav>
       </header>
       <VersionRail article={article} current={version} group={group} mode={mode} follows={follows} />
+      <AppearanceRail />
       <div className='article-main'>
         {isIssueId(requested) && !versionFor(article, requested) && (
           <p className='choose-note'>
