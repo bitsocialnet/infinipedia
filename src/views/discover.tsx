@@ -24,7 +24,9 @@ export function DiscoverPage() {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
-    setParams(next, { replace });
+    // Both controls write the same query. A keystroke immediately after a
+    // topic click must see the new topic, including during a rapid paste.
+    setParams(next, { replace, flushSync: true });
   }
 
   return (
@@ -40,8 +42,8 @@ export function DiscoverPage() {
       <div className='filters'>
         <div role='group' aria-label={t('subject')}>
           {['All', ...subjects].map((subject) => (
-            <button type='button' key={topicLabel(subject)} aria-pressed={current === subject} onClick={() => setFilter('topic', subject === 'All' ? '' : subject)}>
-              {subject}
+            <button type='button' key={subject} aria-pressed={current === subject} onClick={() => setFilter('topic', subject === 'All' ? '' : subject)}>
+              {topicLabel(subject)}
             </button>
           ))}
         </div>

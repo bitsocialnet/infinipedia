@@ -3,10 +3,10 @@ import i18next from 'i18next';
 import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useCatalog } from '../lib/catalog';
+import { namesOf, useCatalog, versionLabel } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
-import { pathForTitle, versionLabel, type Article, type Version } from '../lib/article';
+import { pathForTitle, type Article, type Version } from '../lib/article';
 import { articleSource, wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
 import { PlutoSources } from './pluto-sources';
@@ -21,10 +21,6 @@ import { guideForTitle } from '../data/guides';
 type Gloss = { versions: Version[]; note: MarginNote };
 
 const noteKey = (note: MarginNote) => JSON.stringify(note);
-
-function namesOf(names: string[]) {
-  return names.length === 1 ? names[0] : new Intl.ListFormat(document.documentElement.lang).format(names);
-}
 
 function differingHere(notes: Gloss[], groupName: (id: GroupId) => string) {
   const versions = notes.flatMap((gloss) => gloss.versions);

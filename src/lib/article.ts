@@ -189,9 +189,3 @@ export function loadArticle(title: string, full = false, revision?: number) {
 }
 
 export const versionFor = (article: Article, group: GroupId) => article.versions.find((version) => version.groups.includes(group));
-
-export const versionLabel = (version: Version, names: (group: GroupId) => string) => {
-  const [first, ...rest] = version.groups.map(names);
-  if (rest.length === 0) return first;
-  return `${first} and ${rest.length === 1 ? rest[0] : `${rest.length} more`}`;
-};

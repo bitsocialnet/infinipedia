@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { groups, type Group, type GroupId } from '../data/groups';
 import { useIssues } from './issue-store';
+import type { Version } from './article';
 
 export function useCatalog() {
   const { entries } = useIssues();
@@ -31,4 +32,12 @@ export function useCatalog() {
 const publisherPigment = '#88462e';
 export function pigment(id: GroupId) {
   return groups[id]?.pigment ?? publisherPigment;
+}
+
+export function namesOf(names: string[]) {
+  return names.length < 2 ? names[0] : new Intl.ListFormat(document.documentElement.lang).format(names);
+}
+
+export function versionLabel(version: Version, names: (group: GroupId) => string) {
+  return namesOf(version.groups.map(names));
 }
