@@ -1,4 +1,5 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ToolDialog } from './tool-dialog';
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 
 const options = {
   text: { small: 'Small', standard: 'Standard', large: 'Large' },
@@ -29,7 +30,7 @@ const Appearance = createContext<{ preferences: Preferences; update: (change: Pa
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState(load);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const update = (change: Partial<Preferences>) => setPreferences((current) => ({ ...current, ...change }));
   useLayoutEffect(() => {
     const { text, width, color } = preferences;
@@ -47,26 +48,13 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     return () => scheme.removeEventListener('change', sync);
   }, [preferences]);
   return (
-    <Appearance.Provider value={{ preferences, update, open: () => dialog.current?.showModal() }}>
+    <Appearance.Provider value={{ preferences, update, open: () => setOpen(true) }}>
       {children}
-      <dialog
-        ref={dialog}
-        className='tools-dialog'
-        aria-labelledby='appearance-title'
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div>
-          <div className='rail-title'>
-            <h2 id='appearance-title'>Appearance</h2>
-            <button type='button' onClick={() => dialog.current?.close()}>
-              Done
-            </button>
-          </div>
+      {open && (
+        <ToolDialog title='Appearance' done='Done' close={() => setOpen(false)}>
           <Controls name='dialog' />
-        </div>
-      </dialog>
+        </ToolDialog>
+      )}
     </Appearance.Provider>
   );
 }
