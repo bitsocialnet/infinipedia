@@ -211,6 +211,7 @@ ins {
 
 .search-compact {
   flex: 1 1 18rem;
+  min-width: 0;
   max-width: 26rem;
 }
 
@@ -270,6 +271,7 @@ textarea::placeholder {
 .search-compact .search-field input {
   padding: 0.5rem 0.75rem;
   font-size: 0.9375rem;
+  text-overflow: ellipsis;
 }
 
 .search-compact .search-field button {

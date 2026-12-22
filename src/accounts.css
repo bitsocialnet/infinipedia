@@ -200,7 +200,6 @@
   }
   .search-compact {
     flex-basis: 0;
-    min-width: 0;
   }
 }
 @media (min-width: 821px) and (max-width: 960px) {
