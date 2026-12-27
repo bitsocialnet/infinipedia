@@ -745,5 +745,11 @@
   "bug_unconfirmed": "No se ha confirmado la entrega. Consulta el foro de informes de errores antes de volver a enviarlo.",
   "bug_invalid": "Comprueba si el mensaje contiene claves privadas, contraseñas o caracteres no admitidos.",
   "bug_privacy": "SpamBlocker guarda tu informe y tu dirección IP y comparte tu IP para detectar abusos. Si inicias sesión, tu cuenta quedará vinculada al informe.",
-  "bug_declined": "La comunidad ha rechazado este informe. Revisa tu mensaje e inténtalo de nuevo."
+  "bug_declined": "La comunidad ha rechazado este informe. Revisa tu mensaje e inténtalo de nuevo.",
+  "bug_images_service": "Forge Images",
+  "bug_images_url": "Forge Images URL",
+  "bug_images_example": "https://forgeimg.net/…",
+  "bug_spamblocker": "Bitsocial SpamBlocker",
+  "bug_receipt_service": "Seedit",
+  "bug_connection": "No se pudo conectar con Bitsocial. Vuelve a intentarlo."
 }

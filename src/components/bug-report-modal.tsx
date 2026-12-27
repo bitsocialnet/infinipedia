@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { getDetails, makeReport } from '../lib/bug-report';
+import { getDetails, inbox, makeReport } from '../lib/bug-report';
 import { publishReport, spamOrigin, type Check, type Receipt } from '../lib/bug-report-publish';
 import { canonicalScreenshot, screenshotTypes, sitekey, uploadScreenshots, validScreenshots } from '../lib/bug-report-images';
 import { connectReporter } from '../lib/report-client';
@@ -9,6 +9,8 @@ import './bug-report.css';
 import i18next from 'i18next';
 import { Trans } from 'react-i18next';
 const t = (key: string) => i18next.t(key);
+
+const reportsUrl = 'https://seedit.app/#/s/' + inbox;
 
 type Challenge = { check: Check; answer: (value: string) => void };
 type State = { kind: 'edit'; error?: string } | { kind: 'sending' } | { kind: 'check'; challenge: Challenge } | { kind: 'done'; receipt: Receipt };
@@ -56,7 +58,7 @@ const CommunityCheck = ({ check, answer }: Challenge) => {
   // Only the pinned, cross-origin SpamBlocker endpoint is allowed here.
   // Its own origin is required for origin-checked challenge messages.
   return (
-    <iframe ref={frame} title='Bitsocial SpamBlocker' src={check.url} sandbox='allow-scripts allow-same-origin allow-forms allow-popups' referrerPolicy='no-referrer' />
+    <iframe ref={frame} title={t('bug_spamblocker')} src={check.url} sandbox='allow-scripts allow-same-origin allow-forms allow-popups' referrerPolicy='no-referrer' />
   );
 };
 
@@ -98,7 +100,7 @@ function Attachments({ draft, update, error }: { draft: Draft; update: (patch: P
         {showLink && (
           <div className='bug-attach'>
             <a href='https://images.bitsocialforge.com/' target='_blank' rel='noopener noreferrer'>
-              Forge Images ↗
+              {t('bug_images_service')} ↗
             </a>
             <button
               type='button'
@@ -111,10 +113,10 @@ function Attachments({ draft, update, error }: { draft: Draft; update: (patch: P
             </button>
             <input
               type='url'
-              aria-label='Forge Images URL'
+              aria-label={t('bug_images_url')}
               autoComplete='off'
               value={draft.link}
-              placeholder='https://forgeimg.net/…'
+              placeholder={t('bug_images_example')}
               maxLength={1024}
               onChange={(event) => update({ link: event.target.value })}
             />
@@ -161,32 +163,44 @@ function Attachments({ draft, update, error }: { draft: Draft; update: (patch: P
 type Attempt = { draft: Draft; details: ReturnType<typeof getDetails>; slot: HTMLElement; controller: AbortController };
 async function submit({ draft, details, slot, controller }: Attempt, show: (state: State) => void) {
   const { signal } = controller;
-  let uploading = draft.files.length > 0;
+  let failure: 'bug_connection' | 'upload_failed' | 'bug_unconfirmed' = 'bug_connection';
   show({ kind: 'sending' });
-  const timer = setTimeout(() => {
-    controller.abort();
-    show({ kind: 'edit', error: t(uploading ? 'upload_failed' : 'bug_unconfirmed') });
-  }, 210000);
+  // Give each network phase its own deadline. Reading consent and
+  // answering the community challenge should not consume that time.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const startDeadline = (ms = 210000) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      controller.abort();
+      show({ kind: 'edit', error: t(failure) });
+    }, ms);
+  };
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
   try {
-    const links = await uploadScreenshots(draft.files, slot, signal);
-    signal.throwIfAborted();
-    const link = canonicalScreenshot(draft.link);
-    if (link) links.push(link);
-    const report = makeReport(draft.message, details, links);
-    if (!report) throw new Error('upload');
-    uploading = false;
+    startDeadline();
     const client = await connectReporter(signal);
     try {
       signal.throwIfAborted();
+      clearTimeout(timer);
+      failure = 'upload_failed';
+      const links = await uploadScreenshots(draft.files, slot, signal, () => startDeadline(300000));
+      signal.throwIfAborted();
+      const link = canonicalScreenshot(draft.link);
+      if (link) links.push(link);
+      const report = makeReport(draft.message, details, links);
+      if (!report) throw new Error('upload');
+      failure = 'bug_unconfirmed';
+      startDeadline();
       const receipt = await publishReport(client.pkc, report, signal, (check, answer) => {
         if (signal.aborted) return;
+        clearTimeout(timer);
         show({
           kind: 'check',
           challenge: {
             check,
             answer(value) {
               if (signal.aborted) return;
+              startDeadline();
               show({ kind: 'sending' });
               answer(value);
             },
@@ -204,8 +218,7 @@ async function submit({ draft, details, slot, controller }: Attempt, show: (stat
         .catch(() => {});
     }
   } catch (e) {
-    if (!signal.aborted)
-      show({ kind: 'edit', error: t(uploading ? 'upload_failed' : e instanceof Error && e.message === 'declined' ? 'bug_declined' : 'bug_unconfirmed') });
+    if (!signal.aborted) show({ kind: 'edit', error: t(e instanceof Error && e.message === 'declined' ? 'bug_declined' : failure) });
   } finally {
     clearTimeout(timer);
     controller.abort();
@@ -237,7 +250,7 @@ function Report({ dismiss }: { dismiss: () => void }) {
   const send = () => {
     if (active.current && !active.current.signal.aborted) return;
     if (!makeReport(draft.message, details)) return show({ kind: 'edit', error: t('bug_invalid') });
-    if (draft.link.trim() && !canonicalScreenshot(draft.link)) return show({ kind: 'edit', error: 'Forge Images · https://forgeimg.net/…' });
+    if (draft.link.trim() && !canonicalScreenshot(draft.link)) return show({ kind: 'edit', error: t('bug_images_url') + ' · ' + t('bug_images_example') });
     if (!slot.current) return;
     active.current = new AbortController();
     void submit({ draft, details, slot: slot.current, controller: active.current }, show);
@@ -291,7 +304,19 @@ function Report({ dismiss }: { dismiss: () => void }) {
               ))}
             </dl>
           </details>
-          {state.error && <p role='alert'>{state.error}</p>}
+          {state.error && (
+            <p role='alert'>
+              {state.error}
+              {state.error === t('bug_unconfirmed') && (
+                <>
+                  {' '}
+                  <a href={reportsUrl} target='_blank' rel='noopener noreferrer'>
+                    {t('bug_receipt_service')} ↗
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           <footer>
             <span>
               <Trans
@@ -313,7 +338,17 @@ function Report({ dismiss }: { dismiss: () => void }) {
         <div className='bug-progress'>
           {state.kind === 'sending' && <p role='status'>{t('bug_sending')}</p>}
           {state.kind === 'check' && <CommunityCheck {...state.challenge} />}
-          {state.kind === 'done' && <p role='status'>{state.receipt.status === 'pending' ? t('bug_pending') : t('bug_sent')}</p>}
+          {state.kind === 'done' && (
+            <p role='status'>
+              {state.receipt.status === 'pending' ? (
+                t('bug_pending')
+              ) : (
+                <a href={reportsUrl + '/comments/' + encodeURIComponent(state.receipt.cid)} target='_blank' rel='noopener noreferrer'>
+                  {t('bug_sent')}
+                </a>
+              )}
+            </p>
+          )}
           <div className='bug-actions'>
             <button type='button' onClick={close}>
               {t(state.kind === 'done' ? 'close' : 'cancel')}

@@ -745,5 +745,11 @@
   "bug_unconfirmed": "Ontvangst niet bevestigd. Controleer het meldingenforum voordat je de melding opnieuw verstuurt.",
   "bug_invalid": "Controleer of je bericht privésleutels, wachtwoorden of niet-ondersteunde tekens bevat.",
   "bug_privacy": "SpamBlocker slaat je melding en IP-adres op en deelt je IP-adres om te controleren op misbruik. Als je inlogt, wordt je account aan de melding gekoppeld.",
-  "bug_declined": "De community heeft deze melding afgewezen. Controleer je bericht en probeer het opnieuw."
+  "bug_declined": "De community heeft deze melding afgewezen. Controleer je bericht en probeer het opnieuw.",
+  "bug_images_service": "Forge Images",
+  "bug_images_url": "Forge Images URL",
+  "bug_images_example": "https://forgeimg.net/…",
+  "bug_spamblocker": "Bitsocial SpamBlocker",
+  "bug_receipt_service": "Seedit",
+  "bug_connection": "Kan geen verbinding maken met Bitsocial. Probeer het opnieuw."
 }

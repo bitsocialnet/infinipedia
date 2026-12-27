@@ -745,5 +745,11 @@
   "bug_unconfirmed": "Recebimento não confirmado. Confira o fórum de relatos antes de enviar novamente.",
   "bug_invalid": "Verifique se a mensagem contém chaves privadas, senhas ou caracteres incompatíveis.",
   "bug_privacy": "O SpamBlocker armazena seu relato e seu endereço IP e compartilha seu IP para verificar se houve abuso. Ao entrar, sua conta é vinculada ao relato.",
-  "bug_declined": "A comunidade recusou este relato. Verifique a mensagem e tente novamente."
+  "bug_declined": "A comunidade recusou este relato. Verifique a mensagem e tente novamente.",
+  "bug_images_service": "Forge Images",
+  "bug_images_url": "Forge Images URL",
+  "bug_images_example": "https://forgeimg.net/…",
+  "bug_spamblocker": "Bitsocial SpamBlocker",
+  "bug_receipt_service": "Seedit",
+  "bug_connection": "Não foi possível conectar ao Bitsocial. Tente novamente."
 }
