@@ -7,6 +7,7 @@ import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
 import { observeAccount } from '../lib/accounts/client';
 import { AccountButton } from './account-button';
+import { openBugReport } from './bug-report-button';
 import { AppearanceButton } from './appearance';
 import { LanguageButton } from './language-button';
 import { SearchBox } from './search-box';
@@ -91,6 +92,10 @@ export function Layout() {
         </p>
         <p>
           <a href={`${repo}/blob/master/how-it-could-work.md`}>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
+          {' · '}
+          <button type='button' aria-haspopup='dialog' onClick={openBugReport}>
+            {t('report_a_bug')}
+          </button>
         </p>
       </footer>
     </div>

@@ -49,7 +49,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://en.wikipedia.org https://raw.githubusercontent.com https://k51qzi5uqu5dlpby1t8nrlc8xwhg7zozbvnibukvipnlbv4u8xjo2vptmf6yom.ipns.dweb.link"
+          "value": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://spamblocker.bitsocial.net; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' https://img-api.bitsocialforge.com https://ipfsgateway.xyz https://gateway.routing.lol https://gateway.routerofbitsocial.xyz https://pubsubprovider.xyz https://pubsub.routing.lol https://en.wikipedia.org https://raw.githubusercontent.com https://k51qzi5uqu5dlpby1t8nrlc8xwhg7zozbvnibukvipnlbv4u8xjo2vptmf6yom.ipns.dweb.link"
         }
       ]
     },

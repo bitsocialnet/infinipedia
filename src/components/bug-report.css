@@ -1,0 +1,93 @@
+/* Match the account dialog and its ruled tool header in the reader's current palette. */
+dialog.bug-report {
+  --bug-gap: 1rem;
+  width: 28rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: 0.95rem/1.5 var(--sans);
+}
+
+.bug-report::backdrop {
+  background: rgb(10 14 25 / 55%);
+}
+
+.bug-report > header {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.bug-report h2 {
+  font: 500 1.875rem/1.12 var(--serif);
+}
+
+.bug-report textarea,
+.bug-report input:not([type='file']) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0.375rem;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0.625rem 0.75rem;
+  font: 400 1rem/1.4 var(--sans);
+}
+
+.bug-report p,
+.bug-report footer,
+.bug-report .bug-attach span,
+.bug-report dt {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.bug-report [role='alert'] {
+  color: var(--error);
+}
+
+.bug-report summary {
+  font-weight: 600;
+  color: var(--lapis);
+}
+
+.bug-report button {
+  background: none;
+  border: none;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--lapis);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bug-report button:hover {
+  background: var(--paper-sunk);
+}
+
+.bug-report .bug-close {
+  padding: 0.25rem 0.5rem;
+  font: 500 1.5rem/1 var(--sans);
+}
+
+.bug-report .bug-attach button {
+  border: 1px solid var(--rule-strong);
+}
+
+.bug-report button[type='submit'] {
+  padding: 0.6rem 1rem;
+  background: var(--lapis);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.bug-report button[type='submit']:enabled:hover {
+  background: var(--lapis-deep);
+}
+
+.bug-report button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
