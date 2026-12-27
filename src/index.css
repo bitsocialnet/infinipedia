@@ -189,6 +189,20 @@ ins {
   margin: 0 0 0.5rem;
 }
 
+.footer button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--lapis);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.footer button:hover {
+  color: var(--lapis-deep);
+}
+
 .status {
   max-width: 40rem;
   padding: 2rem 0;

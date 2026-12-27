@@ -5,6 +5,9 @@ export default defineConfig({
   // Relative asset paths and hash routing so the static build also works from an IPFS gateway path.
   base: './',
   plugins: [react()],
+  // Browser aliases for the on-demand PKC report publisher.
+  resolve: { alias: { assert: 'assert/', buffer: 'buffer/', events: 'events/' } },
+  define: { global: 'globalThis', 'process.version': '""', __dirname: '""' },
   server: {
     port: 5214,
   },
