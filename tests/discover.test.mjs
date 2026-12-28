@@ -18,7 +18,7 @@ test('each guide is distinct, sourced, and has a related question', () => {
   }
 });
 
-test('discover a question and follow the editors across articles', async (t) => {
+test('a newcomer finds a question, switches point of view and compares', async (t) => {
   const { origin, browser } = await openSite(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
@@ -64,63 +64,74 @@ test('discover a question and follow the editors across articles', async (t) => 
     await page.getByText(/HTTP 503/).waitFor();
     assert.equal(attempts, 2);
   });
+  const picker = page.getByRole('button', { name: /points of view/ });
+  const view = (name) => page.locator('.view-menu').getByRole('link', { name });
   await page.goto(origin);
-  await page.getByRole('button', { name: 'IAU definition' }).click();
-  await page.locator('h1 ins').waitFor();
-  await page.getByRole('button', { name: 'Geophysical proposal' }).click();
-  await page.locator('h1 del').waitFor();
+  await page.getByText(/Pluto is a dwarf planet/).waitFor();
+  await page.getByRole('button', { name: 'A planet', exact: true }).click();
+  await page.getByText(/Pluto is a planet/).waitFor();
   for (const width of [320, 360, 768, 820, 821, 980, 1280, 390]) await checkWidth(width);
-  await page.getByRole('link', { name: 'Why do they disagree?' }).click();
-  await page.locator('.compare-change del').first().waitFor();
-  await page.getByText('Sources for this lead').waitFor();
-  await page.getByRole('link', { name: 'Discover', exact: true }).click();
+
+  await t.test('the example opens the same point of view over the current Wikipedia text', async () => {
+    await page.getByRole('link', { name: 'Read the article' }).click();
+    await page.getByText('Point of view: A planet.').waitFor();
+    assert.equal(await page.getByText('Original opening for Pluto.').count(), 0);
+    await page.getByRole('link', { name: 'documentation' }).waitFor();
+    await picker.click();
+    await page.getByText('Is Pluto a planet?', { exact: true }).waitFor();
+    assert.equal(await page.locator('.view-menu [aria-current]').innerText(), 'A planet\nBy Planetary Desk, written with AI');
+    await view(/^Wikipedia/).click();
+    await page.getByText('Original opening for Pluto.', { exact: true }).waitFor();
+    await page.getByText('From Wikipedia, the free encyclopedia').waitFor();
+  });
+
+  await page.getByRole('link', { name: 'Browse', exact: true }).click();
   await t.test('skip to content focuses the main area without changing the hash route', async () => {
-    await page.getByRole('heading', { name: 'Discover', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Articles with more than one point of view', exact: true }).waitFor();
     const url = page.url();
     await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
     assert.equal(page.url(), url);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'content');
   });
-  await page.getByRole('button', { name: 'Technology' }).click();
-  await page.getByLabel('Filter questions').fill('Llama');
-  await page.getByText('1 question', { exact: true }).waitFor();
-  await page.locator('.question-list a').click();
+  assert.equal(await page.locator('.subjects li a').count(), guides.length);
+  await page.getByRole('link', { name: guide.question, exact: true }).click();
   await page.getByRole('heading', { name: guide.question, exact: true }).waitFor();
   assert.deepEqual(
-    await page.locator('.two-readings a').evaluateAll((links) => links.map((a) => a.href)),
+    await page.locator('.two-readings .source-line a').evaluateAll((links) => links.map((a) => a.href)),
     guide.sides.map((s) => sourceLink(s.source)),
   );
   await checkWidth(320);
-  await page.getByRole('button', { name: 'Follow Infinipedia Guides' }).click();
-  await page.getByRole('link', { name: 'Compare with Wikipedia' }).click();
-  await page.locator('.compare-change').first().waitFor();
-  assert.equal(await page.locator('.compare-change').count(), 1);
-  await page.getByRole('button', { name: 'Copy comparison link' }).click();
-  assert.equal(await page.evaluate(() => window.copied), origin + '#/wiki/Llama_(language_model)/compare?a=baseline&b=guides');
+  await page.getByRole('link', { name: 'Read the article from this point of view' }).first().click();
+  await page.getByText(guide.sides[0].opening, { exact: true }).waitFor();
+  await page.getByText(`Point of view: ${guide.sides[0].label}.`).waitFor();
+  assert.equal(await page.locator('.passage-own').count(), 1, 'Only the paragraph that differs is highlighted');
+
+  await page.locator('.origin').getByRole('link', { name: 'Compare' }).click();
+  await page.locator('.compare-body .pair').waitFor();
+  assert.equal(await page.locator('.compare-body .pair').count(), 1);
+  await page.getByRole('combobox', { name: 'Point of view on the left' }).selectOption({ label: guide.sides[1].label });
+  await page.getByText(guide.sides[1].opening, { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  assert.equal(await page.evaluate(() => window.copied), origin + '#/wiki/Llama_(language_model)/compare?a=side-2&b=side-1');
   await page.getByRole('link', { name: 'History', exact: true }).click();
-  await page.getByText(/This revision is unsigned/).waitFor();
-  await page.getByRole('link', { name: 'Read', exact: true }).click();
+  await page.getByRole('heading', { name: 'Changes by Infinipedia' }).waitFor();
+  await page.getByRole('link', { name: 'Article', exact: true }).click();
+  await picker.click();
+  await view(/^Both sides/).click();
   await page.getByText(guide.lead, { exact: true }).waitFor();
-  await page.getByRole('link', { name: 'documentation' }).waitFor();
-  await page.getByRole('button', { name: 'Show the difference' }).click();
-  await page
-    .locator('#gloss-0')
-    .getByText(/Original opening for/)
-    .first()
-    .waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'passage-0');
   await checkWidth(1120);
   await page.getByText('Contents', { exact: true }).waitFor();
-  await page.goto(origin + '#/wiki/Linux');
-  await page.getByText(guides.find((g) => g.title === 'Linux').lead, { exact: true }).waitFor();
-  await page.goto(origin + '#/wiki/Pluto');
-  await page.getByRole('link', { name: 'Read full Wikipedia article' }).click();
-  await page.getByText('Original opening for Pluto.', { exact: true }).waitFor();
-  await page.locator('.rail-item').filter({ hasText: 'Infinipedia Guides' }).click();
-  assert.match(page.url(), /full=1/);
-  await page.getByRole('link', { name: 'Compare versions' }).click();
-  assert.match(page.url(), /full=1/);
-  await page.getByRole('link', { name: 'Write a version', exact: true }).click();
-  await page.getByRole('button', { name: guides[0].lead }).waitFor();
+
+  await t.test('the point of view chosen to open first applies to every article it covers', async () => {
+    await picker.click();
+    await page.getByRole('link', { name: 'Choose which opens first' }).click();
+    await page.getByRole('radio', { name: /^Both sides/ }).check();
+    await page.goto(origin + '#/wiki/Linux');
+    await page.getByText(guides.find((g) => g.title === 'Linux').lead, { exact: true }).waitFor();
+    await page.goto(origin + '#/wiki/Tea');
+    await page.getByText('Original opening for Tea.', { exact: true }).waitFor();
+  });
+  await page.getByRole('link', { name: 'Add a point of view' }).click();
+  await page.getByRole('button', { name: 'Original opening for Tea.' }).waitFor();
   assert.deepEqual(errors, []);
 });

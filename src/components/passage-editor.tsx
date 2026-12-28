@@ -14,6 +14,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
   const { original, edits } = passage;
   const before = edits.at(-1)?.wording ?? original.quote;
   const [wording, setWording] = useState(before);
+  const changed = !!wording.trim() && wording.trim() !== before;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -66,14 +67,14 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
       }}
     >
       <div className='sheet-heading'>
-        <h2 id='edit-title'>{t('your_version', { title: original.title })}</h2>
+        <h2 id='edit-title'>{t('edit_title', { title: original.title })}</h2>
         <button disabled={busy} type='button' className='text-button' onClick={onClose}>
           {t('cancel')}
         </button>
       </div>
       <form className='fork-form editor-layout' onSubmit={submit}>
         <div className='edit-fields'>
-          <label htmlFor='new-wording'>{t('your_wording')}</label>
+          <label htmlFor='new-wording'>{t('your_text')}</label>
           <textarea
             ref={editor}
             readOnly={busy}
@@ -94,39 +95,41 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
             maxLength={limits.reason}
             placeholder={t('explain_what_the_source_adds_or_corrects')}
           />
-          <label htmlFor='new-source'>{t('source_url_label')}</label>
+          <label htmlFor='new-source'>{t('link_to_a_source')}</label>
           <input readOnly={busy} required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
-          <label htmlFor='new-ai'>{t('ai_question')}</label>
-          <select id='new-ai' name='ai' required defaultValue='' disabled={busy}>
-            <option value='' disabled>
-              {t('ai_choose')}
-            </option>
-            {(['none', 'checked', 'unchecked'] as const).map((value) => (
-              <option key={value} value={value}>
-                {t('ai_choice_' + value)}
-              </option>
-            ))}
-          </select>
-          <label htmlFor='new-author'>{t('display_name')}</label>
-          <input
-            readOnly={busy}
-            required
-            type='text'
-            id='new-author'
-            name='author'
-            defaultValue={signer.account?.name}
-            maxLength={limits.author}
-            autoComplete='nickname'
-          />
+          <div className='edit-pair'>
+            <div>
+              <label htmlFor='new-ai'>{t('ai_question')}</label>
+              <select id='new-ai' name='ai' required defaultValue='' disabled={busy}>
+                <option value='' disabled>
+                  {t('ai_choose')}
+                </option>
+                {(['none', 'checked', 'unchecked'] as const).map((value) => (
+                  <option key={value} value={value}>
+                    {t('ai_choice_' + value)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor='new-author'>{t('display_name')}</label>
+              <input
+                readOnly={busy}
+                required
+                type='text'
+                id='new-author'
+                name='author'
+                defaultValue={signer.account?.name}
+                maxLength={limits.author}
+                autoComplete='nickname'
+              />
+            </div>
+          </div>
         </div>
-        <details ref={preview} className='preview-panel'>
+        <details ref={preview} className='preview-panel' hidden={!changed}>
           <summary>{t('preview_changes')}</summary>
           <div className='history-changes edit-preview'>
-            {wording.trim() && wording.trim() !== before ? (
-              <DiffBlock before={{ kind: 'paragraph', text: before }} after={{ kind: 'paragraph', text: wording.trim() }} />
-            ) : (
-              <p>{before}</p>
-            )}
+            {changed && <DiffBlock before={{ kind: 'paragraph', text: before }} after={{ kind: 'paragraph', text: wording.trim() }} />}
           </div>
         </details>
         <div className='edit-finish'>
@@ -136,12 +139,12 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
           {signer.notice}
           {error && <p role='alert'>{localizeError(error)}</p>}
           <div className='sign-actions'>
-            <button className='fork-primary' type='submit' disabled={signer.blocked || busy || wording.trim() === before}>
-              {busy ? t('signing') : t('sign_and_create_link')}
+            <button className='fork-primary' type='submit' disabled={signer.blocked || busy || !changed}>
+              {busy ? t('saving') : t('save_and_get_a_link')}
             </button>
             {!signer.account && error === keyUnavailable && (
               <button className='text-button' type='submit' value='temporary'>
-                {t('sign_for_this_tab')}
+                {t('continue_without_saving')}
               </button>
             )}
           </div>

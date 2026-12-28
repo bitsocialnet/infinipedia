@@ -20,7 +20,7 @@ test('a previously shared Pluto link opens and verifies in a fresh browser', asy
   const page = await browser.newPage();
   await page.goto(new URL(hash, server.resolvedUrls.local[0]).href);
 
-  await page.getByText('Verified signature · Pluto fixture', { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByText('Point of view by Pluto fixture', { exact: true }).waitFor({ timeout: 5000 });
   assert.equal(await page.locator('.fork-wording').textContent(), 'The IAU classified Pluto as a dwarf planet in 2006.');
   assert.equal(await page.locator('.fork-source a').getAttribute('href'), 'https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx');
 });

@@ -66,7 +66,7 @@ test('updates from the same publisher can skip issues but cannot replace the sav
     [second, second],
   ])
     assert.equal(succeeds(next, old), false);
-  await assert.rejects(signIssue(draft, first.token, author), /different signing key/);
+  await assert.rejects(signIssue(draft, first.token, author), /another account/);
 });
 
 test('issues require a single valid signed version per title and an optional public JSON address', async () => {

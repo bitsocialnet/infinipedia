@@ -14,7 +14,7 @@ ${await font('Garamond', 'eb-garamond/files/eb-garamond-latin-wght-normal.woff2'
 ${await font('GaramondExt', 'eb-garamond/files/eb-garamond-latin-ext-wght-normal.woff2')}
 ${await font('Atkinson', 'atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2')}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1200px;height:630px;background:#fbf6ea;color:#141a26;font-family:Garamond,GaramondExt,serif}
+body{width:1200px;height:630px;background:#ffffff;color:#1a1e26;font-family:Garamond,GaramondExt,serif}
 main{height:630px;padding:54px 72px 60px;display:flex;flex-direction:column}
 .mark{height:50px;width:234px;background:url(data:image/svg+xml;base64,${(await file('src/assets/logo.svg')).toString('base64')}) no-repeat left center/contain;color:transparent;margin-left:-5px}
 h1{margin:auto 0;padding:10px 0;font-weight:500;font-size:98px;line-height:1.02;letter-spacing:-.03em;text-wrap:balance}
@@ -22,8 +22,6 @@ h1.long{font-size:80px}
 ol{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:44px}
 li{border-top:5px solid #1d3f9c;padding-top:18px;font-size:38px;line-height:1.14;font-weight:500;text-wrap:balance}
 li small{display:block;margin-top:8px;font:500 24px/1.3 Atkinson,sans-serif;color:#454c5c}
-.answer-1{border-color:#1d6472}
-.answer-2{border-color:#88462e}
 `;
 const out = new URL('../public/cards/', import.meta.url);
 await mkdir(out, { recursive: true });

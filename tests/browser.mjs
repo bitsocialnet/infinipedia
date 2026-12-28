@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 
+// Without Wikipedia, Pluto, Ceres, Eris and Llama open from the excerpts that ship with the app.
+export const withoutWikipedia = (target) => target.route('https://en.wikipedia.org/**', (route) => route.abort());
+
 export async function openSite(t) {
   const outDir = await mkdtemp(join(tmpdir(), 'infinipedia-reader-'));
   t.after(() => rm(outDir, { recursive: true, force: true }));

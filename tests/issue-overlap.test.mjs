@@ -7,7 +7,7 @@ import { openSite } from './browser.mjs';
 
 const endpoint = 'https://raw.githubusercontent.com/example/kitchen/main/infinipedia.json';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const card = (page, name) => page.locator('.group-card').filter({ hasText: name });
+const card = (page, name) => page.locator('.view-choices li').filter({ hasText: name });
 async function issues(name, feed = '') {
   const key = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
   const original = { title: 'Tea', revision: 1, version: await cidOf('article'), passage: 0, live: true, quote: 'Tea is a beverage.' };
@@ -19,15 +19,15 @@ async function issues(name, feed = '') {
   return { first, second, third, name };
 }
 
-test('an update in progress respects unfollows and other tabs', async (t) => {
+test('an update in progress respects removals and other tabs', async (t) => {
   const { origin, browser } = await openSite(t);
   const first = await issues('Tea Desk', endpoint);
   const other = await issues('Food Desk');
   const openIssue = (page, token) => page.goto(origin + '#/edition/' + token);
   async function follow(page, issue) {
     await openIssue(page, issue.first);
-    await button(page, 'Follow ' + issue.name).click();
-    await page.getByRole('link', { name: /Manage in Groups/ }).click();
+    await button(page, 'Add to my points of view').click();
+    await page.getByRole('link', { name: 'Added to your points of view' }).click();
   }
   async function start(subtest) {
     const context = await browser.newContext();
@@ -69,27 +69,29 @@ test('an update in progress respects unfollows and other tabs', async (t) => {
       b.setDefaultTimeout(6000);
       await b.route(endpoint, (route) => respond(route, first.first));
       await openIssue(b, token);
-      await b.getByRole('button', { name: /Use issue/ }).click();
-      await b.getByRole('link', { name: /Manage in Groups/ }).waitFor();
+      await b.getByRole('button', { name: /Use update/ }).click();
+      await b.getByRole('link', { name: 'Added to your points of view' }).waitFor();
       await b.close();
     };
     return { a, peer, finish: () => pending.resolve() };
   }
-  await t.test('unfollowing before a response keeps the edition at its saved issue', async (subtest) => {
+  await t.test('removing a collection before a response arrives keeps it removed', async (subtest) => {
     const { a, finish } = await start(subtest);
-    await button(a, 'Unfollow Tea Desk').click();
-    await button(a, 'Follow Tea Desk').waitFor();
+    a.once('dialog', (dialog) => dialog.accept());
+    await button(a, 'Remove Tea Desk').click();
+    await card(a, first.name).waitFor({ state: 'detached' });
     finish();
     await a.waitForFunction(() => window.cancelled || document.body.innerText.includes('Second issue.'));
-    assert.equal(await card(a, first.name).getByText('First issue.').count(), 1);
+    assert.equal(await card(a, first.name).count(), 0);
     await a.reload();
-    await card(a, first.name).getByText('First issue.').waitFor();
+    await card(a, other.name).waitFor();
+    assert.equal(await card(a, first.name).count(), 0);
   });
   await t.test('two unrelated publishers can update before the storage notification', async (subtest) => {
     const { a, peer, finish } = await start(subtest);
     await peer(other.second);
     finish();
-    await a.getByText(/Update unavailable or unverified|Updated to a new signed issue/).waitFor();
+    await a.getByText(/could not be loaded|Updated/).waitFor();
     assert.equal(await card(a, first.name).getByText('Second issue.').count(), 1);
     await card(a, other.name).getByText('Second issue.').waitFor();
     await a.reload();

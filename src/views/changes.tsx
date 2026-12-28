@@ -7,7 +7,7 @@ import { MarkReviewed } from '../components/watchlist';
 import { compareBlocks } from '../lib/align';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, type Article } from '../lib/article';
 import { wikiDiff } from '../lib/wiki-history';
-import { wikipediaRevisionUrl, revisionId } from '../lib/wikipedia';
+import { revisionId } from '../lib/wikipedia';
 
 function Diff({ left, right }: { left: Article; right: Article }) {
   const { t } = useTranslation();
@@ -17,14 +17,6 @@ function Diff({ left, right }: { left: Article; right: Article }) {
   const count = rows?.filter((row) => row.type === 'changed').length;
   return (
     <>
-      <div className='revision-pair' role='group' aria-label={t('revision')}>
-        <span>
-          <del>{t('from')}</del> <a href={wikipediaRevisionUrl(from)}>{t('revision_number', { number: from })}</a>
-        </span>
-        <span>
-          <ins>{t('to')}</ins> <a href={wikipediaRevisionUrl(to)}>{t('revision_number', { number: to })}</a>
-        </span>
-      </div>
       <p className='change-count'>
         {!rows
           ? t('this_comparison_is_too_large_for_the')
@@ -32,19 +24,16 @@ function Diff({ left, right }: { left: Article; right: Article }) {
             ? count === 1
               ? t('one_changed_passage')
               : t('changed_passages', { number: count })
-            : t('the_extracted_paragraphs_and_headings_match')}{' '}
-        {t('text_by_english_wikipedia_contributors_the_full')}
+            : t('these_read_the_same')}{' '}
+        <a href={wikiDiff(from, to)}>{t('full_wikipedia_diff')}</a>
       </p>
       <div className='version-actions'>
-        <a href={wikiDiff(from, to)}>{t('full_wikipedia_diff')}</a>
-        <CopyPage label={t('copy_comparison_link')} />
+        <CopyPage label={t('copy_link')} />
         <MarkReviewed title={left.title} from={from} to={to} />
       </div>
       {!!count && rows && <CompareRows rows={rows} />}
       <div className='version-actions'>
-        <Link to={'/wiki/' + pathForTitle(right.title) + '?oldid=' + to + '&v=baseline'}>{t('read_this_revision')}</Link>
-        <Link to={'/wiki/' + pathForTitle(right.title) + '?oldid=' + to + '&v=baseline&edit=1'}>{t('write_a_version')}</Link>
-        <Link to='/library'>{t('library')}</Link>
+        <Link to={'/wiki/' + pathForTitle(right.title) + '?oldid=' + to + '&v=baseline'}>{t('read_this_text')}</Link>
       </div>
     </>
   );
@@ -53,8 +42,8 @@ function Diff({ left, right }: { left: Article; right: Article }) {
 function Revisions({ title, from, to }: { title: string; from: number; to: number }) {
   const { t } = useTranslation();
   const [, refresh] = useState(0);
-  const earlier = loadArticle(title, true, from);
-  const later = loadArticle(title, true, to);
+  const earlier = loadArticle(title, from);
+  const later = loadArticle(title, to);
   const left = use(earlier);
   const right = use(later);
   if (left.status !== 'ok' || right.status !== 'ok')
@@ -65,8 +54,8 @@ function Revisions({ title, from, to }: { title: string; from: number; to: numbe
           className='text-button'
           type='button'
           onClick={() => {
-            if (left.status !== 'ok') retryArticle(title, true, from);
-            if (right.status !== 'ok') retryArticle(title, true, to);
+            if (left.status !== 'ok') retryArticle(title, from);
+            if (right.status !== 'ok') retryArticle(title, to);
             refresh((n) => n + 1);
           }}
         >

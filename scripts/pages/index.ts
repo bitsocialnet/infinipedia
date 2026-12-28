@@ -12,8 +12,8 @@ export const readerCard: Page = {
   description: '',
   card: {
     file: 'infinipedia',
-    heading: 'Read Wikipedia. Follow the editors you trust.',
-    answers: [{ text: 'See where versions differ' }, { text: 'Check each source' }, { text: 'Publish your own' }],
+    heading: 'The encyclopedia with more than one point of view',
+    answers: [{ text: 'Read any article' }, { text: 'Switch point of view' }, { text: 'Add your own' }],
   },
   body: html``,
 };

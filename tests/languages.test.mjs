@@ -1,19 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { openSite } from './browser.mjs';
+import { openSite, withoutWikipedia } from './browser.mjs';
 import { languages, languageTag } from '../src/lib/languages.ts';
 
-const langButton = (page) => page.locator('.language-button');
-const choice = (page, lang) => page.getByRole('dialog').getByRole('button', { name: languages[lang], exact: true });
+const select = (page) => page.locator('.footer .language-select select');
 async function choose(page, code) {
-  await langButton(page).click();
-  await choice(page, code).click();
-  await page.locator('.language-dialog').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('html').getAttribute('lang'), languageTag(code));
+  await select(page).selectOption(code);
+  await page.locator(`html[lang=${languageTag(code)}]`).waitFor();
 }
 
-test('language selection changes the interface in place and keeps signed links portable', async (t) => {
+test('language selection changes the interface in place and keeps shared links portable', async (t) => {
   const { browser, origin } = await openSite(t);
   const errors = [];
   async function reader(locale = 'en-US') {
@@ -34,11 +31,9 @@ test('language selection changes the interface in place and keeps signed links p
     await page.locator('html[lang=it] .fork-wording').waitFor();
     assert.equal(await page.locator('.fork-wording').innerText(), 'The IAU classified Pluto as a dwarf planet in 2006.');
     const signed = page.url();
-    const key = await page.locator('.fork-detail code').first().textContent();
     await choose(page, 'ja');
     assert.equal(page.url(), signed);
-    assert.equal(await page.locator('.fork-detail code').first().textContent(), key);
-    assert.equal(await page.locator('.fork-byline strong').innerText(), 'Pluto fixture');
+    assert.match(await page.locator('.fork-byline strong').innerText(), /Pluto fixture/);
     assert.deepEqual(requests, ['/translations/it/default.json', '/translations/ja/default.json']);
     await page.reload();
     await page.locator('html[lang=ja] .fork-wording').waitFor();
@@ -48,18 +43,12 @@ test('language selection changes the interface in place and keeps signed links p
     await page.locator('.provider-settings textarea').first().fill(draft);
     await choose(page, 'it');
     assert.equal(await page.locator('.provider-settings textarea').first().inputValue(), draft);
-    assert.equal(await page.evaluate(() => document.activeElement.matches('.language-button')), true);
     await page.goto(origin + '#/discover');
     const it = await readFile(new URL('../public/translations/it/default.json', import.meta.url), 'utf8').then(JSON.parse);
-    await page.getByRole('button', { name: it.topic_Technology }).click();
-    await page.waitForURL(/topic=Technology/);
-    await page.locator('.filters input').fill(it.question_llama);
-    await page.getByText(it['1_question'], { exact: true }).waitFor();
-    assert.equal(await page.locator('.question-list a').count(), 1);
-    assert.match(page.url(), /topic=Technology/);
-    await page.locator('.question-list a').click();
+    await page.getByRole('heading', { name: it.topic_Technology }).waitFor();
+    await page.getByRole('link', { name: it.question_llama, exact: true }).click();
     assert.equal(await page.locator('.question > h1').innerText(), it.question_llama);
-    assert.equal(await page.locator('.guide-lead h2 a').innerText(), 'Llama (language model)');
+    assert.equal(await page.locator('.two-readings h2').first().innerText(), it.reading_llama_0);
     await page.close();
   });
 
@@ -96,23 +85,22 @@ test('language selection changes the interface in place and keeps signed links p
     await page.goto(origin);
     await choose(page, 'es');
     await page.reload();
-    await page.locator('html[lang=en] .language-button').waitFor();
+    await page.locator('html[lang=en] .footer .language-select').waitFor();
     await page.close();
   });
 
-  await t.test('a cancelled or failed download leaves the current language and allows a retry', async () => {
+  await t.test('a failed or overtaken download leaves the chosen language and allows a retry', async () => {
     const page = await reader();
     await page.goto(origin);
     const french = '**/translations/fr/default.json';
     await page.route(french, (route) => route.abort());
-    await langButton(page).click();
-    await choice(page, 'fr').click();
-    await page.getByRole('dialog').getByRole('alert').waitFor();
+    await select(page).selectOption('fr');
+    await page.locator('.language-select').getByRole('alert').waitFor();
+    assert.equal(await select(page).inputValue(), 'en');
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     assert.equal(await page.evaluate(() => localStorage.getItem('infinipedia.language')), null);
     await page.unroute(french);
-    await choice(page, 'fr').click();
-    await page.locator('html[lang=fr]').waitFor();
+    await choose(page, 'fr');
     let release;
     const gate = new Promise((resolve) => {
       release = resolve;
@@ -122,27 +110,24 @@ test('language selection changes the interface in place and keeps signed links p
       await gate;
       await route.continue();
     });
-    await langButton(page).click();
-    await choice(page, 'de').click();
-    await page.getByRole('dialog').getByRole('status').waitFor();
-    await page.keyboard.press('Escape');
-    release();
+    await select(page).selectOption('de');
     await choose(page, 'es');
+    release();
     assert.equal(await page.evaluate(() => localStorage.getItem('infinipedia.language')), 'es');
     await page.close();
   });
 
-  await t.test('all catalogs render the Pluto comparison, links, translated navigation and readable article credits', async () => {
+  await t.test('every language fits a phone, with translated navigation and article credits', async () => {
     const page = await reader();
     await page.goto(origin);
     for (const code of Object.keys(languages)) {
       await choose(page, code);
       const dictionary = JSON.parse(await readFile(new URL('../public/translations/' + code + '/default.json', import.meta.url), 'utf8'));
-      assert.equal(await page.locator('.topbar-nav a').first().innerText(), dictionary.discover);
-      assert.ok((await page.locator('.term del').innerText()).length > 0);
-      assert.equal(await page.locator('.footer p a').first().innerText(), 'CC BY-SA 4.0');
+      assert.equal(await page.locator('.topbar-nav a').first().innerText(), dictionary.browse);
+      assert.equal(await page.locator('.home h1').innerText(), dictionary.home_heading);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     }
+    await withoutWikipedia(page);
     await page.goto(origin + '#/wiki/Pluto');
     await page.locator('.passage-text').first().waitFor();
     const text = await page.locator('.passage-text').first().innerText();

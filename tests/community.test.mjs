@@ -34,7 +34,7 @@ test('providers are HTTPS or local, without logins, and a bad list never replace
     assert.equal(parseProviders(bad), undefined);
 });
 
-test('a followed group changes an article only with versions its editors approved', async (t) => {
+test('a chosen community changes an article only with edits its editors approved', async (t) => {
   const { origin, browser } = await openSite(t);
   const address = '12D3KooWGC8pj3dBzkJZLSjWPqQbLKH5bqCdCbLu8oYyBYTeKvJ1';
   const entry = async (post, passage, wording, standing) => ({ post, token: await version(passage, wording), writer: address, at: 1, standing, replies: 0 });
@@ -68,10 +68,13 @@ test('a followed group changes an article only with versions its editors approve
 
   await page.goto(origin + '#/groups');
   await page.getByText('Kitchen Table').first().waitFor();
-  await page.getByLabel('Group address').fill('not an address');
+  await page.getByLabel('Community address').fill('not an address');
   await page.getByRole('button', { name: 'Open', exact: true }).click();
-  await page.getByText(/A group address starts with 12D3KooW/).waitFor();
-  // A copy checked a moment ago is enough. Reading and browsing contact no group provider.
+  await page.getByText(/A community address starts with 12D3KooW/).waitFor();
+  // A copy checked a moment ago is enough. Reading and browsing contact no network service.
   const known = ['127.0.0.1', 'en.wikipedia.org'];
-  assert.deepEqual([...new Set(requests)].filter((host) => !known.includes(host)), []);
+  assert.deepEqual(
+    [...new Set(requests)].filter((host) => !known.includes(host)),
+    [],
+  );
 });

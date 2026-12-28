@@ -50,4 +50,4 @@ Where to look hardest:
 - **Nemotron 3 Ultra.** The Open Source Initiative may approve its license at any time, which would change its row.
 - **DeepSeek, Qwen, Gemma and Apertus.** The other reading rests on one review site, and for DeepSeek and Apertus part of it covers an earlier version.
 
-When a person has done this, change `howMade` in [scripts/pages/questions.ts](../scripts/pages/questions.ts) to name them and give the date.
+Anyone can suggest a change in [Open-source AI](groups.md#the-first-one), which every model page links to. When a person has reviewed a page, change `howMade` in [scripts/pages/questions.ts](../scripts/pages/questions.ts) to name them and give the date.

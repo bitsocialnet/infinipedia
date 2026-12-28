@@ -18,7 +18,11 @@ test('every literal translation used in the reader has a catalog entry', async (
     const code = await readFile(new URL(file, src), 'utf8');
     for (const [, key] of code.matchAll(literal)) {
       // A key built from a fixed list ends with an underscore here.
-      if (key.endsWith('_')) assert.ok(built[key]?.every((value) => Object.hasOwn(english, key + value)), file + ' builds an unknown key from ' + key);
+      if (key.endsWith('_'))
+        assert.ok(
+          built[key]?.every((value) => Object.hasOwn(english, key + value)),
+          file + ' builds an unknown key from ' + key,
+        );
       else assert.ok(Object.hasOwn(english, key) || Object.hasOwn(english, key + '_other'), file + ' uses an unknown key ' + key);
     }
   }
@@ -48,18 +52,16 @@ test('every translation preserves the English key set, placeholders and inline e
       }
       assert.equal(stack.length, 0, id);
     }
-    assert.match(localized.pluto_definition, /<term>.*<change>[^<>]+<\/change>.*<\/term>/);
   }
 });
 
 test('discovery labels track the original questions, topics and editorial groups', () => {
   for (const guide of guides) {
     assert.equal(english['question_' + guide.slug], guide.question);
-    assert.equal(english['angle_' + guide.slug], guide.angle);
     assert.equal(english['topic_' + guide.topic], guide.topic);
-    guide.sides.forEach(({ heading }, index) => assert.equal(english['reading_' + guide.slug + '_' + index], heading));
+    guide.sides.forEach(({ label }, index) => assert.equal(english['reading_' + guide.slug + '_' + index], label));
   }
-  for (const group of Object.values(groups)) assert.equal(english['description_' + group.id], group.description);
+  for (const { id, description } of Object.values(groups)) if (description) assert.equal(english['description_' + id], description);
 });
 
 test('a valid explicit choice wins, unsupported languages fall back in browser order', () => {

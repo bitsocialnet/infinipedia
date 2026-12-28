@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { openSite } from './browser.mjs';
+import { openSite, withoutWikipedia } from './browser.mjs';
 
 const tea = (lead) => `<div class="mw-parser-output">
   <table class="infobox"><tr><td><a href="/wiki/File:Logo.svg"><img src="//upload.wikimedia.org/wikipedia/en/logo.png"></a><div class="infobox-caption">Former logo</div></td></tr>
@@ -51,11 +51,10 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   }
   const a = await reader();
   await a.goto(origin);
-  await a.getByRole('combobox').fill('https://en.wikipedia.org/wiki/Tea');
-  await a.getByRole('combobox').press('Enter');
+  await a.getByRole('combobox', { name: 'Search articles' }).fill('https://en.wikipedia.org/wiki/Tea');
+  await a.getByRole('combobox', { name: 'Search articles' }).press('Enter');
   await a.getByRole('heading', { name: 'Tea', exact: true }).waitFor();
-  await a.getByRole('link', { name: 'English Wikipedia', exact: true }).waitFor();
-  await a.getByRole('link', { name: 'Wikipedia revision 42', exact: true }).waitFor();
+  assert.match(await a.locator('.origin a').getAttribute('href'), /oldid=42/);
   await a.getByRole('link', { name: 'water', exact: true }).waitFor();
   assert.equal(await a.locator('a[href^="javascript:"]').count(), 0);
   assert.equal(await a.evaluate(() => window.testSideEffect), undefined);
@@ -63,8 +62,8 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   assert.deepEqual(unexpectedRequests, []);
   await a.locator('figure').getByText('Tea leaves').waitFor();
   assert.equal(await a.getByText('Former logo').count(), 0, 'A picture keeps its own caption');
-  assert.equal(await a.locator('.citation:visible').count(), 1);
-  await a.getByRole('button', { name: 'Reference 1', exact: true }).click();
+  await a.locator('.passage-text > p .citation').waitFor();
+  await a.locator('.passage-text > p').getByRole('button', { name: 'Reference 1', exact: true }).click();
   assert.equal(await a.getByRole('link', { name: 'A guide to tea' }).getAttribute('href'), 'https://example.org/tea');
   await a.getByRole('button', { name: 'Close reference' }).click();
   await a.locator('math mfrac msup').waitFor();
@@ -78,7 +77,6 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     assert.equal(widths[0], 390);
     assert.ok(widths[1] > 0 && widths[1] < widths[2]);
   });
-  await a.getByText('Tea types · 3 rows').click();
   assert.equal(await a.locator('table th').getAttribute('colspan'), '2');
   assert.equal(await a.locator('table td').first().getAttribute('rowspan'), '2');
   await a.locator('table').getByRole('button', { name: 'Reference 1' }).click();
@@ -86,14 +84,14 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   await a.getByRole('button', { name: 'Close reference' }).click();
   await a.getByText('1 reference', { exact: true }).click();
   await a.getByRole('link', { name: 'A guide to tea' }).waitFor();
-  await a.getByRole('button', { name: 'Write a version', exact: true }).click();
+  await a.getByRole('link', { name: 'Edit', exact: true }).click();
   await a.getByRole('button', { name: 'The ratio is (x^(2))/(4).' }).waitFor();
   await a.getByRole('button', { name: 'Root √(9) and y.', exact: true }).waitFor();
   await a.getByRole('button', { name: /Steep leaves in water/ }).click();
-  assert.equal(await a.getByLabel('Your wording').inputValue(), 'Steep leaves in water.');
+  assert.equal(await a.getByLabel('Your text').inputValue(), 'Steep leaves in water.');
   await t.test('the editor fits a phone and keyboard users can return to their paragraph', async () => {
     assert.equal(await a.evaluate(() => document.activeElement.id), 'new-wording');
-    await a.getByLabel('Your wording').fill('Steep in hot water.');
+    await a.getByLabel('Your text').fill('Steep in hot water.');
     await a.evaluate(() => document.fonts.ready);
     const visible = await a.evaluate(() => {
       const dialog = document.querySelector('dialog');
@@ -106,36 +104,36 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await a.locator('dialog').waitFor({ state: 'detached' });
     assert.equal(await a.evaluate(() => document.activeElement.textContent), 'Steep leaves in water.');
     await a.keyboard.press('Enter');
-    await a.getByLabel('Your wording').waitFor();
+    await a.getByLabel('Your text').waitFor();
   });
   const edit = async (page, author, wording) => {
-    await page.getByLabel('Your wording').fill(wording);
+    await page.getByLabel('Your text').fill(wording);
     await page.getByLabel('Why change it?').fill('Give more detail.');
-    await page.getByLabel('Source URL').fill('https://example.org/tea');
+    await page.getByLabel('Link to a source').fill('https://example.org/tea');
     await page.getByLabel('Did AI write any of this?').selectOption('checked');
-    await page.getByLabel('Display name').fill(author);
-    await page.getByRole('button', { name: 'Sign and create link' }).click();
+    await page.getByLabel('Your name').fill(author);
+    await page.getByRole('button', { name: 'Save and get a link' }).click();
     await page.locator('.version-page > div > .fork-wording').filter({ hasText: wording }).waitFor();
     await page.getByRole('button', { name: 'Copy link', exact: true }).waitFor();
     assert.match(page.url(), /#\/v\//);
     return page.url();
   };
   const link = await edit(a, 'Tara', 'Steep leaves in hot water.');
-  assert.equal(await a.locator('.fork-byline strong').innerText(), 'Tara');
+  await a.getByText('Point of view by Tara', { exact: true }).waitFor();
   await a.getByText('The writer says AI helped and that they checked it against the source.').waitFor();
-  await a.getByRole('link', { name: 'Wikipedia revision 42', exact: true }).waitFor();
-  await t.test('a downloaded version opens in a separate browser and is verified before saving', async () => {
+  assert.match(await a.getByRole('link', { name: 'this Wikipedia text' }).getAttribute('href'), /oldid=42/);
+  await t.test('a downloaded edit opens in a separate browser and is verified before saving', async () => {
     const received = await reader();
     const download = a.waitForEvent('download');
-    await a.getByRole('link', { name: 'Download version file' }).click();
+    await a.getByRole('link', { name: 'Download as a file' }).click();
     const file = await download;
     const path = await file.path();
     const version = link.split('/').at(-1);
     assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), { version });
     const open = async () => {
       await received.goto(origin + '#/library');
-      await received.getByText('Open a signed file').click();
-      return received.getByLabel('Version or issue file');
+      await received.getByText('Open a file').click();
+      return received.getByLabel('Edit or collection file');
     };
     const input = await open();
     for (const invalid of [{ url: link }, { version, issue: version }, { version: '../wiki/Pluto' }, { version: 'x'.repeat(33000) }]) {
@@ -145,14 +143,14 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     }
     await input.setInputFiles(path);
     await received.waitForURL(link);
-    await received.getByText('Original passage confirmed', { exact: false }).waitFor();
-    await received.getByRole('button', { name: 'Save to library' }).waitFor();
+    await received.getByText('This matches the text by Wikipedia.').waitFor();
+    await received.getByRole('button', { name: 'Save', exact: true }).waitFor();
     const tampered = { version: version.slice(0, -7) };
     await (await open()).setInputFiles({ name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(tampered)) });
-    await received.getByRole('heading', { name: 'This link could not be verified' }).waitFor();
+    await received.getByRole('heading', { name: 'This link does not work' }).waitFor();
     await received.close();
   });
-  await a.getByRole('link', { name: 'Library', exact: true }).click();
+  await a.getByRole('link', { name: 'Saved', exact: true }).first().click();
   await a.reload();
   await a.getByRole('link', { name: /Tea/ }).first().click();
   await a.waitForURL(link);
@@ -160,25 +158,25 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   const b = await reader();
   await b.goto(link);
   await b.getByText('Steep leaves in hot water.', { exact: true }).first().waitFor();
-  await b.getByText(/Original passage confirmed/).waitFor();
+  await b.getByText('This matches the text by Wikipedia.').waitFor();
   assert.equal(loaded.at(-1), 42);
-  await b.getByText('Read in context', { exact: true }).click();
+  await b.getByText('Read it in place', { exact: true }).click();
   await b.getByText('Tea is a drink.', { exact: true }).waitFor();
-  await b.getByRole('button', { name: 'Build on this version' }).click();
-  assert.equal(await b.getByLabel('Your wording').inputValue(), 'Steep leaves in hot water.');
+  await b.getByRole('button', { name: 'Edit this further' }).click();
+  assert.equal(await b.getByLabel('Your text').inputValue(), 'Steep leaves in hot water.');
   const next = await edit(b, 'Lee', 'Steep tea leaves in hot water.');
   assert.notEqual(next, link);
   const c = await reader();
   await c.route('https://en.wikipedia.org/**', (route) => route.abort());
   await c.goto(next);
   await c.getByText('Steep tea leaves in hot water.', { exact: true }).first().waitFor();
-  await c.getByText(/Could not confirm the original/).waitFor();
-  await c.getByText(/Earlier versions/).click();
+  await c.getByText(/The original could not be loaded/).waitFor();
+  await c.getByText(/Earlier edits/).click();
   await c.getByText('Steep leaves in hot water.', { exact: true }).first().waitFor();
   await c.goto(next.slice(0, -5));
-  await c.getByRole('heading', { name: 'This link could not be verified' }).waitFor();
+  await c.getByRole('heading', { name: 'This link does not work' }).waitFor();
   assert.equal(await c.locator('.fork-source').count(), 0);
-  await t.test('when storage stalls, signing with a separate identity requires an explicit choice', async () => {
+  await t.test('when storage stalls, continuing without saving requires an explicit choice', async () => {
     const ephemeral = await reader();
     await ephemeral.clock.install();
     await ephemeral.addInitScript(() => {
@@ -189,29 +187,37 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
       };
     });
     await ephemeral.goto(link);
-    await ephemeral.getByRole('button', { name: 'Build on this version' }).click();
-    await ephemeral.getByLabel('Your wording').fill('Tea leaves can be steeped in water.');
-    await ephemeral.getByLabel('Source URL').fill('https://example.org/tea');
+    await ephemeral.getByRole('button', { name: 'Edit this further' }).click();
+    await ephemeral.getByLabel('Your text').fill('Tea leaves can be steeped in water.');
+    await ephemeral.getByLabel('Link to a source').fill('https://example.org/tea');
     await ephemeral.getByLabel('Why change it?').fill('Clarify the subject.');
     await ephemeral.getByLabel('Did AI write any of this?').selectOption('none');
-    await ephemeral.getByLabel('Display name').fill('Sam');
-    await ephemeral.getByRole('button', { name: 'Sign and create link' }).click();
-    await ephemeral.getByText('Signing…', { exact: true }).waitFor();
+    await ephemeral.getByLabel('Your name').fill('Sam');
+    await ephemeral.getByRole('button', { name: 'Save and get a link' }).click();
+    await ephemeral.getByText('Saving…', { exact: true }).waitFor();
     await ephemeral.clock.fastForward(5100);
-    await ephemeral.getByRole('button', { name: 'Sign for this tab' }).waitFor({ timeout: 10000 });
+    await ephemeral.getByRole('button', { name: 'Continue without saving on this device' }).waitFor({ timeout: 10000 });
     assert.equal(ephemeral.url(), link);
-    await ephemeral.getByRole('button', { name: 'Sign for this tab' }).click();
-    await ephemeral.getByText(/Signed with a temporary key/).waitFor();
+    await ephemeral.getByRole('button', { name: 'Continue without saving on this device' }).click();
+    await ephemeral.getByText(/Keep this link\. You won’t be able to edit/).waitFor();
     assert.notEqual(ephemeral.url(), link);
     await ephemeral.close();
   });
-  await t.test('a live article can be reached from a pinned excerpt and internal links use the local reader', async () => {
-    await a.goto(origin + '#/wiki/Pluto');
-    await a.getByText('The Wikipedia baseline', { exact: true }).waitFor();
-    await a.getByRole('link', { name: 'Read full Wikipedia article' }).click();
+  await t.test('links inside an article stay in this reader', async () => {
+    await a.goto(origin + '#/wiki/Tea');
     await a.getByRole('link', { name: 'water', exact: true }).click();
     await a.getByText('Water is a substance.').waitFor();
     assert.match(a.url(), /#\/wiki\/Water/);
+  });
+  await t.test('a saved excerpt opens when Wikipedia is unreachable, and says so', async () => {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    await withoutWikipedia(page);
+    await page.goto(origin + '#/wiki/Pluto');
+    await page.getByText(/Wikipedia can’t be reached right now/).waitFor();
+    await page.goto(origin + '#/wiki/Tea');
+    await page.getByRole('button', { name: 'Try again' }).waitFor();
+    await page.close();
   });
   await t.test('pasting a section scrolls to it on the first and subsequent visits', async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -221,10 +227,10 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
       route.fulfill({ json: { parse: { title: 'Tea', revid: 44, text: filler + '<h2 id="Tea_culture">Tea culture</h2>' + filler } } }),
     );
     for (const attempt of ['first', 'cached']) {
-      await page.goto(origin + '#/wiki/Pluto');
-      await page.getByText('The Wikipedia baseline', { exact: true }).waitFor();
+      await page.goto(origin + '#/discover');
+      await page.getByRole('heading', { name: 'Articles with more than one point of view' }).waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const input = page.getByRole('combobox', { name: 'Look up any article' });
+      const input = page.getByRole('combobox', { name: 'Search articles' });
       await input.fill('https://en.wikipedia.org/wiki/Tea#Tea_culture');
       await input.press('Enter');
       const target = page.locator('#passage-20:focus');

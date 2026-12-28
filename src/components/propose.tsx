@@ -20,7 +20,7 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
   const sent = group?.entries.some((entry) => entry.token === token);
   return (
     <details className='fork-detail propose'>
-      <summary>{t('propose_to_a_group')}</summary>
+      <summary>{t('suggest_to_a_community')}</summary>
       {!group ? (
         <>
           <p>{t('open_a_group_first')}</p>
@@ -31,7 +31,7 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
       ) : (
         <>
           <label>
-            {t('group')}
+            {t('community')}
             <select value={group.address} disabled={busy} onChange={(event) => setChosen(event.target.value)}>
               {groups.map(({ address, title }) => (
                 <option key={address} value={address}>

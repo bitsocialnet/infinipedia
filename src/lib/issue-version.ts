@@ -14,14 +14,11 @@ export function selectionFor(title: string, entry: Installed) {
 // A version starts from an exact paragraph. On the revision it was written for, that is the numbered one. After Wikipedia
 // moves on, it still applies while the same paragraph stands once, word for word. Otherwise it stays at its signed link.
 export function place(article: Article, { passage: { original } }: Selection): { parent: Version; index: number } | undefined {
-  if (article.live !== original.live) return;
-  const parent = sourceVersion(article, original.version);
-  if (parent) {
-    const old = parent.blocks[original.passage];
-    if (article.baseline.wikipediaRevision !== original.revision || old?.kind !== 'paragraph' || old.text !== original.quote) return;
-    return { parent, index: original.passage };
+  if (article.live === original.live && article.baseline.wikipediaRevision === original.revision) {
+    const parent = sourceVersion(article, original.version);
+    const old = parent?.blocks[original.passage];
+    return parent && old?.kind === 'paragraph' && old.text === original.quote ? { parent, index: original.passage } : undefined;
   }
-  if (!article.live || article.baseline.wikipediaRevision === original.revision) return;
   for (const version of article.versions.toReversed()) {
     const matches = version.blocks.flatMap((block, index) => (block.kind === 'paragraph' && block.text === original.quote ? [index] : []));
     if (matches.length === 1) return { parent: version, index: matches[0] };

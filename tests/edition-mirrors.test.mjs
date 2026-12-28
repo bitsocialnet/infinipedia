@@ -20,19 +20,22 @@ test('Planetary Desk updates from whichever host answers, and pauses when every 
   });
   await page.goto(origin + '#/groups');
   const check = page.getByRole('button', { name: 'Check for updates' });
+  const details = page.getByText('Planetary Desk updates', { exact: true });
+  await details.click();
   await check.click();
-  await page.getByText(/Up to date with the publisher/).waitFor();
+  await page.getByText(/Up to date\./).waitFor();
   assert.match(asked[0], /raw\.githubusercontent\.com/);
   assert.ok(asked.length > 1 && asked.length <= 4);
 
   working = undefined;
   asked.length = 0;
   await check.click();
-  await page.getByText(/Gateway rate limit/).waitFor();
+  await page.getByText(/Too many checks/).waitFor();
   assert.equal(asked.length, 4);
   assert.equal(await check.isDisabled(), true);
   await page.reload();
+  await details.click();
   await check.click();
-  await page.getByText(/Gateway rate limit/).waitFor();
+  await page.getByText(/Too many checks/).waitFor();
   assert.equal(asked.length, 4);
 });

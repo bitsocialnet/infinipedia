@@ -19,7 +19,6 @@ export function articleSource(params: URLSearchParams) {
   const source = new URLSearchParams();
   const revision = revisionId(params.get('oldid'));
   if (revision) source.set('oldid', String(revision));
-  else if (params.get('full') === '1') source.set('full', '1');
   return source;
 }
 
@@ -37,9 +36,9 @@ export function wikipediaSearch(input: string) {
     if (oldid) {
       params.set('oldid', String(oldid));
       params.set('v', 'baseline');
-    } else params.set('full', '1');
+    }
     if (url.hash.length > 1) params.set('section', decodeURIComponent(url.hash.slice(1)).replaceAll(' ', '_'));
-    return { title, query: '?' + params };
+    return { title, query: params.size ? '?' + params : '' };
   } catch {
     return invalid;
   }

@@ -41,9 +41,9 @@ edition_cid=$(ipfs add -Q edition.json)
 ipfs name publish --key=planetary-desk "/ipfs/$edition_cid"
 ```
 
-Readers follow the group once. Its edition becomes their first choice until they reorder or unfollow it. The client asks for updates in order: the copy of the signed file in this repository on GitHub, then each default IPFS gateway for the IPNS name. The first valid answer wins, and the pinned key decides what is valid. So committing the new `public/editions/planetary-desk.json` to `master` is enough to reach followers. IPNS keeps working if GitHub doesn't. In December 2026 no node was publishing the IPNS name.
+Its text is in the menu of the three articles for everyone. A reader who picks Planetary Desk on the **Points of view** page sees it first. The client asks for updates in order: the copy of the signed file in this repository on GitHub, then each default IPFS gateway for the IPNS name. The first valid answer wins, and the pinned key decides what is valid. So committing the new `public/editions/planetary-desk.json` to `master` is enough to reach followers. IPNS keeps working if GitHub doesn't. In December 2026 no node was publishing the IPNS name.
 
-The client checks when a follower opens an article, returns to the tab or reconnects. **Groups you follow → Planetary Desk → Check for updates** refreshes it explicitly. A verified newer issue must extend the history the reader already has. When the gateway fails, readers can still use their last verified issue or the signed one included with the app.
+The client checks when a follower opens an article, returns to the tab or reconnects. **Points of view → Planetary Desk updates → Check for updates** refreshes it explicitly. A verified newer issue must extend the history the reader already has. When the gateway fails, readers can still use their last verified issue or the signed one included with the app.
 
 Automatic checks are limited to one per minute in the tab. When every address fails and one answers HTTP 429, both manual and automatic checks pause for at least a minute. The client uses the gateway’s `Retry-After` header when the browser can read it, with a maximum wait of one day. When local storage is available, that pause also carries over to other tabs and reloads.
 

@@ -4,11 +4,11 @@ import { openSite } from './browser.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) => page.getByRole('link', { name, exact: true });
-test('a watched article can be checked, compared and edited at the chosen revision', async (t) => {
+test('a saved article can be checked, compared and edited at the chosen revision', async (t) => {
   const { browser, origin } = await openSite(t);
   const a = await browser.newPage({ viewport: { width: 390, height: 844 } });
   a.setDefaultTimeout(5000);
-  const counts = { info: 0, history: 0, topics: 0 };
+  const counts = { info: 0, history: 0 };
   let latest = 12;
   let pending;
   let fail = false;
@@ -40,20 +40,6 @@ test('a watched article can be checked, compared and edited at the chosen revisi
         ],
       });
     }
-    if (query.get('page') === 'Talk:Tea') {
-      counts.topics++;
-      return route.fulfill({
-        json: {
-          parse: {
-            revid: 77,
-            sections: [
-              { toclevel: 1, line: '<b>Cold tea?</b>', anchor: 'Cold_tea?' },
-              { toclevel: 2, line: 'A reply', anchor: 'A_reply' },
-            ],
-          },
-        },
-      });
-    }
     const revid = Number(query.get('oldid')) || (counts.info ? latest : 11);
     parsed.push(revid);
     const title = revid === 98 ? 'Wrong article' : 'Tea';
@@ -64,14 +50,15 @@ test('a watched article can be checked, compared and edited at the chosen revisi
     });
   });
   await a.goto(origin + '#/wiki/Tea');
-  await button(a, 'Watch').click();
-  await link(a, 'View list').click();
-  await a.getByText('Watching from revision 11').waitFor();
+  await button(a, 'Save this article').click();
+  await button(a, 'Remove from Saved').waitFor();
+  await link(a, 'Saved').click();
+  await link(a, 'Tea').waitFor();
   await a.reload();
-  await a.getByText('Watching from revision 11').waitFor();
-  assert.deepEqual(counts, { info: 0, history: 0, topics: 0 });
-  await button(a, 'Check Wikipedia').click();
-  await link(a, 'Compare changes').click();
+  await link(a, 'Tea').waitFor();
+  assert.deepEqual(counts, { info: 0, history: 0 }, 'Nothing is checked until the reader asks');
+  await button(a, 'Check for changes').click();
+  await link(a, 'See what changed').click();
   await a.locator('.compare-change').waitFor();
   assert.deepEqual(
     parsed.sort((x, y) => x - y),
@@ -79,68 +66,59 @@ test('a watched article can be checked, compared and edited at the chosen revisi
   );
   assert.equal(await a.locator('.compare-change del').innerText(), 'drink');
   assert.equal(await a.locator('.compare-change ins').innerText(), 'beverage');
-  assert.equal(await link(a, 'Full Wikipedia diff').getAttribute('href'), 'https://en.wikipedia.org/w/index.php?oldid=11&diff=12');
-  await button(a, 'Mark reviewed').click();
-  await link(a, 'Read this revision').click();
-  await a.getByText(/Viewing Wikipedia revision 12/).waitFor();
+  assert.equal(await link(a, 'See every change on Wikipedia').getAttribute('href'), 'https://en.wikipedia.org/w/index.php?oldid=11&diff=12');
+  await button(a, 'Mark as read').click();
+  await link(a, 'Read this text').click();
+  await a.getByText('An older text from Wikipedia.').waitFor();
   await a.getByText('Tea is a beverage.').waitFor();
   await link(a, 'History').click();
-  await button(a, 'Compare with latest').click();
-  await a.getByText('You are reading the latest revision.').waitFor();
-  await button(a, 'Recent edits').click();
   await a.getByText('Move a citation and update text.').waitFor();
-  await a.getByText(/Later reverted/).waitFor();
-  await button(a, 'Talk topics').click();
-  assert.equal(await link(a, 'Cold tea?').getAttribute('href'), 'https://en.wikipedia.org/w/index.php?oldid=77#Cold_tea%3F');
-  assert.equal(await a.getByText('A reply').count(), 0);
-  await link(a, 'Read').click();
-  await button(a, 'Write a version').click();
+  await a.getByText('Later reverted').waitFor();
+  assert.equal(await link(a, 'Discussion on Wikipedia').getAttribute('href'), 'https://en.wikipedia.org/wiki/Talk%3ATea');
+  await button(a, 'Compare with latest').click();
+  await a.getByText('Nothing has changed since then.').waitFor();
+  await link(a, 'Article').click();
+  await link(a, 'Edit').click();
   await button(a, 'Tea is a beverage.').click();
-  assert.equal(await a.getByLabel('Your wording').inputValue(), 'Tea is a beverage.');
+  assert.equal(await a.getByLabel('Your text').inputValue(), 'Tea is a beverage.');
   await button(a, 'Cancel').click();
-  await link(a, 'View list').click();
-  await a.getByText('Watching from revision 12').waitFor();
-  await button(a, 'Check Wikipedia').click();
-  await a.getByText(/Up to date/).waitFor();
+  await link(a, 'Saved').click();
+  await button(a, 'Check for changes').click();
+  await a.getByText('No changes', { exact: true }).waitFor();
   latest = 13;
-  await button(a, 'Check Wikipedia').click();
-  await link(a, 'Compare changes').click();
-  await a.getByText(/paragraphs and headings match/).waitFor();
+  await button(a, 'Check for changes').click();
+  await link(a, 'See what changed').click();
+  await a.getByText(/These read the same/).waitFor();
   assert.equal(await a.locator('.compare-change').count(), 0);
   await a.goto(origin + '#/wiki/Tea/history');
   await button(a, 'Compare with a year ago').click();
-  await a.locator('.revision-pair').waitFor();
-  assert.match(a.url(), /from=3&to=13/);
+  await a.waitForURL(/from=3&to=13/);
+  await a.locator('.compare-change').waitFor();
   await a.goto(origin + '#/wiki/Tea/changes?from=11&to=98');
   await a.getByText(/do not both belong/).waitFor();
   await a.goto(origin + '#/wiki/Tea/changes?from=wrong&to=11');
-  await a.getByText('Use two different revision numbers to compare changes.').waitFor();
+  await a.getByText('This link needs two different Wikipedia texts to compare.').waitFor();
   await a.goto(origin + '#/library');
   fail = true;
-  await button(a, 'Check Wikipedia').click();
+  await button(a, 'Check for changes').click();
   await a.getByRole('alert').waitFor();
-  await link(a, 'Compare changes').waitFor();
+  await link(a, 'See what changed').waitFor();
   fail = false;
   pending = Promise.withResolvers();
   const start = a.waitForRequest((request) => request.url().includes('prop=info'));
-  await button(a, 'Check Wikipedia').click();
+  await button(a, 'Check for changes').click();
   await start;
-  await button(a, 'Stop watching Tea').click();
+  await button(a, 'Remove Tea').click();
   pending.resolve();
-  await a.getByText(/Choose Watch/).waitFor();
+  await a.getByText(/Nothing saved yet/).waitFor();
   await a.reload();
-  assert.equal(await a.locator('.watchlist li').count(), 0);
-  const input = a.getByRole('combobox');
+  await a.getByText(/Nothing saved yet/).waitFor();
+  const input = a.getByRole('combobox', { name: 'Search articles' });
   await input.fill('https://en.wikipedia.org/w/index.php?oldid=12#Early_history');
   await input.press('Enter');
   await a.getByText('Tea is a beverage.').waitFor();
   assert.match(a.url(), /wiki\/Tea\?oldid=12.*section=Early_history/);
   await a.locator('#passage-1:focus').waitFor();
-  await a.goto(origin + '#/wiki/Pluto');
-  const select = a.getByRole('combobox', { name: 'Version', exact: true });
-  assert.match(await select.locator('option:checked').innerText(), /Wikipedia baseline/);
-  await select.selectOption({ label: 'Infinipedia Guides' });
-  await a.getByText('The version published by Infinipedia Guides').waitFor();
   assert.equal(await a.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
 });

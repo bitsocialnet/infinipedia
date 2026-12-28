@@ -121,7 +121,7 @@ export function ReferenceList({ ids, reading }: { ids: string[]; reading: Readin
 export function ArticleTable({ table, reading }: { table: Table; reading: Reading }) {
   const { t } = useTranslation();
   return (
-    <details className='article-table'>
+    <details className='article-table' open={table.rows.length <= 20}>
       <summary>
         {table.caption || t('table')} · {t('row_count', { number: table.rows.length })}
       </summary>
@@ -190,7 +190,7 @@ export function usePhotos(reading?: Reading) {
   const [photos, setPhotos] = useState<Record<string, Photo>>({});
   useEffect(() => {
     if (!reading) return;
-    const files = [...new Set([...reading.figures.values()].flat().map((entry) => entry.file))].slice(0, 16);
+    const files = [...new Set([reading.picture ?? [], ...reading.figures.values()].flat().map((entry) => entry.file))].slice(0, 16);
     if (!files.length) return;
     const controller = new AbortController();
     void loadPhotos(files, controller.signal)
@@ -220,5 +220,41 @@ export function Illustration({ figure, photo }: { figure: Figure; photo?: Photo 
         {!visible && figure.caption && <span> · {figure.caption}</span>}
       </figcaption>
     </figure>
+  );
+}
+
+// The box beside the opening. Its facts start folded on a phone, where they would push the article off the screen.
+export function Infobox({ title, reading, photos }: { title: string; reading: Reading; photos: Record<string, Photo> }) {
+  const { t } = useTranslation();
+  const [open] = useState(() => matchMedia('(min-width: 821px)').matches);
+  const { picture, facts } = reading;
+  return (
+    <aside className='infobox' aria-label={t('quick_facts')}>
+      <p className='infobox-title' lang='en'>
+        {title}
+      </p>
+      {picture && <Illustration figure={picture} photo={photos[picture.file]} />}
+      {facts.length > 0 && (
+        <details open={open}>
+          <summary>{t('quick_facts')}</summary>
+          <dl lang='en'>
+            {facts.map(([label, runs], index) =>
+              runs.length ? (
+                <div key={index}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <RichText runs={runs} reading={reading} />
+                  </dd>
+                </div>
+              ) : (
+                <div key={index} className='infobox-heading'>
+                  <dt>{label}</dt>
+                </div>
+              ),
+            )}
+          </dl>
+        </details>
+      )}
+    </aside>
   );
 }

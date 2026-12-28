@@ -1,6 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { pigment } from '../lib/catalog';
-import type { GroupId } from '../data/groups';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { countWords, wordDiff, type WordPart } from '../lib/align';
 import type { Block } from '../lib/blocks';
 
@@ -46,52 +45,60 @@ function Shaped({ block, children }: { block: Block; children: ReactNode }) {
 
 // Past this share of changed words a word-by-word diff is harder to read than the two texts.
 const rewriteShare = 0.5;
+const mostlyKept = (parts: WordPart[], before: string) => countWords(parts, 'removed') / before.split(/\s+/).length <= rewriteShare;
 
-// A block shown as the change from `before` to `after`. A rewritten block is shown whole instead: in
-// `gloss` mode only the new text, since the reader has the old one right above it.
-export function DiffBlock({ before, after, mode = 'compare' }: { before?: Block; after?: Block; mode?: 'compare' | 'gloss' }) {
+// A block shown as the change from `before` to `after`. A rewritten block is shown whole instead.
+export function DiffBlock({ before, after }: { before?: Block; after?: Block }) {
   if (before && after) {
     const parts = wordDiff(before.text, after.text);
-    const words = before.text.split(/\s+/).length;
-    if (countWords(parts, 'removed') / words <= rewriteShare) {
+    if (mostlyKept(parts, before.text))
       return (
         <Shaped block={after}>
           <DiffParts parts={parts} />
         </Shaped>
       );
-    }
-    if (mode === 'gloss') return <Shaped block={after}>{after.text}</Shaped>;
-    return (
-      <>
+  }
+  return (
+    <>
+      {before && (
         <Shaped block={before}>
           <Marked text={before.text} change='removed' />
         </Shaped>
+      )}
+      {after && (
         <Shaped block={after}>
           <Marked text={after.text} change='added' />
         </Shaped>
-      </>
-    );
-  }
-  const only = (after ?? before)!;
-  return (
-    <Shaped block={only}>
-      <Marked text={only.text} change={after ? 'added' : 'removed'} />
-    </Shaped>
+      )}
+    </>
   );
 }
 
-// One pigment stripe per group, so a version published by two groups shows both.
-export function Stripes({ ids }: { ids: GroupId[] }) {
+// The same change as two columns, each with only its own words marked. Text that was rewritten needs no marks.
+export function DiffPair({ before, after, names }: { before?: Block; after?: Block; names: [string, string] }) {
+  const { t } = useTranslation();
+  const parts = before && after ? wordDiff(before.text, after.text) : undefined;
+  const marked = parts && mostlyKept(parts, before!.text);
+  const side = (block: Block | undefined, other: 'removed' | 'added', name: string) => (
+    <div className='pair-side' data-name={name}>
+      {!block ? (
+        <p className='pair-empty'>{t('not_in_this_text')}</p>
+      ) : marked ? (
+        <Shaped block={block}>
+          <DiffParts parts={parts!.filter(({ change }) => change !== other)} />
+        </Shaped>
+      ) : (
+        <BlockText block={block} />
+      )}
+    </div>
+  );
   return (
-    <span className='stripes' aria-hidden='true'>
-      {ids.map((id) => (
-        <span key={id} style={{ '--pigment': pigment(id) } as CSSProperties} />
-      ))}
-    </span>
+    <div className='pair'>
+      {side(before, 'added', names[0])}
+      {side(after, 'removed', names[1])}
+    </div>
   );
 }
-
-export const pigmentVars = (left: GroupId, right: GroupId) => ({ '--left': pigment(left), '--right': pigment(right) }) as CSSProperties;
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(document.documentElement.lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });

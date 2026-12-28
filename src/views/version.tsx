@@ -6,10 +6,9 @@ import { Propose } from '../components/propose';
 import { PassageEditor } from '../components/passage-editor';
 import { BlockText, DiffBlock } from '../components/text';
 import { useCatalog } from '../lib/catalog';
-import { loadArticle, pathForTitle, sourceVersion, type Version } from '../lib/article';
+import { loadArticle, loadExcerpt, pathForTitle, sourceVersion, type Version } from '../lib/article';
 import { useEdition } from '../lib/edition-store';
 import { withEdition } from '../lib/edition-version';
-import { useIssues } from '../lib/issue-store';
 import { saveVersion, useLibrary } from '../lib/library';
 import { limits, readPassage, type Original, type Passage, type SignedEdit } from '../lib/passage';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
@@ -36,7 +35,7 @@ function OriginalPassage({ original, wording }: { original: Original; wording: s
   const [confirmation, setConfirmation] = useState<Confirmation>('checking');
   useEffect(() => {
     let active = true;
-    void loadArticle(title, live, live ? revision : undefined)
+    void (live ? loadArticle(title, revision) : loadExcerpt(title))
       .then((result) => {
         if (!active) return;
         if (result.status !== 'ok') return setConfirmation('unavailable');
@@ -64,11 +63,11 @@ function OriginalPassage({ original, wording }: { original: Original; wording: s
   }, [title, revision, live, passage, quote, original.version, edition]);
   return (
     <section className='origin-check'>
-      <h2>{t('starting_passage')}</h2>
+      <h2>{t('original_text')}</h2>
       <blockquote>{quote}</blockquote>
       <p role='status'>
         {typeof confirmation === 'object'
-          ? t('passage_confirmed', { name: groups[confirmation.version.groups[0]].name })
+          ? t('original_confirmed', { name: groups[confirmation.version.groups[0]].name })
           : confirmation === 'checking'
             ? t('checking_this_quote_against_the_original')
             : confirmation === 'unavailable'
@@ -129,26 +128,23 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
   const previous = edits.at(-2);
   const [editing, setEditing] = useState(false);
   const saved = useLibrary().find((item) => item.token === token);
-  const own = useIssues().entries.find((entry) => entry.mine);
   const { state } = useLocation();
   const [error, setError] = useState(Boolean(state?.unsaved));
   return (
-    <article className='fork-page version-page'>
+    <article className='page version-page'>
       <title>{t('version_title', { title, author: edit.author })}</title>
       <div>
-        <Link className='fork-back' to={'/wiki/' + pathForTitle(title)}>
-          {t('open_article')}
-        </Link>
         <h1>{title}</h1>
-        <p className='fork-byline'>
-          <Trans i18nKey='version_by' components={{ author: <strong>{edit.author}</strong> }} />
+        <p className='origin'>
+          <strong>{t('point_of_view_by', { author: edit.author })}</strong>{' '}
+          <Link to={'/wiki/' + pathForTitle(title) + (saved ? `?v=saved-${saved.id}` : '')}>{saved ? t('read_in_the_article') : t('open_article')}</Link>
         </p>
         {state?.temporary && <p className='choose-note'>{t('signed_with_a_temporary_key_this_link')}</p>}
         <p className='fork-wording'>{edit.wording}</p>
         <p className='edit-reason'>{edit.reason}</p>
         <Attribution edit={edit} />
         <section className='fork-changes'>
-          <h2>{previous ? t('previous_version', { author: previous.author }) : t('what_changed')}</h2>
+          <h2>{t('what_changed')}</h2>
           <div className='history-changes'>
             <DiffBlock before={{ kind: 'paragraph', text: previous?.wording ?? original.quote }} after={{ kind: 'paragraph', text: edit.wording }} />
           </div>
@@ -158,30 +154,25 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
         <div className='version-actions'>
           {edits.length < limits.edits && (
             <button type='button' className='fork-primary' onClick={() => setEditing(true)}>
-              {t('build_on_this_version')}
+              {t('edit_this_further')}
             </button>
           )}
           {saved ? (
-            <Link to='/library'>{t('saved_in_your_library')}</Link>
+            <Link to='/library'>{t('saved')}</Link>
           ) : (
             <button type='button' className='text-button' onClick={() => void saveVersion(passage, token).catch(() => setError(true))}>
-              {t('save_to_library')}
+              {t('save')}
             </button>
           )}
         </div>
         {!saved && error && <p role='alert'>{t('could_not_save_in_this_browser_copy')}</p>}
         <ShareLink file={{ version: token }} />
         <Propose passage={passage} token={token} />
-        {saved && (
-          <p className='own-issue'>
-            <Link to={'/publish?include=' + saved.id}>{own ? t('add_to_your_next_issue') : t('start_an_edition_with_this_version')}</Link>
-          </p>
-        )}
       </div>
       <div>
         {previous && (
           <details className='fork-detail lineage'>
-            <summary>{t('earlier_count', { number: edits.length - 1 })}</summary>
+            <summary>{t('earlier_edits', { number: edits.length - 1 })}</summary>
             {edits
               .slice(0, -1)
               .reverse()

@@ -9,8 +9,9 @@ import test from 'node:test';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 import { canonicalJson, cidOf } from '../src/lib/cid.ts';
+import { withoutWikipedia } from './browser.mjs';
 
-test('one follow picks up independent publisher revisions and keeps the last verified issue offline', async (t) => {
+test('choosing Planetary Desk picks up its revisions and keeps the last verified edition offline', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'infinipedia-editor-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const key = generateKeyPairSync('ed25519');
@@ -58,14 +59,21 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const origin = server.resolvedUrls.local[0];
+  await withoutWikipedia(context);
+  // The status and the update button are folded away on the Points of view page.
+  const updates = () => page.locator('details', { hasText: 'Planetary Desk updates' }).evaluate((node) => (node.open = true));
+  const openViews = async () => {
+    await page.getByRole('link', { name: 'Points of view', exact: true }).click();
+    await updates();
+  };
   await page.goto(origin);
-  await page.getByRole('button', { name: 'Follow Planetary Desk' }).click();
-  await page.getByRole('link', { name: 'Manage your Planetary Desk subscription' }).click();
-  await page.getByText(/Up to date with the publisher/).waitFor();
+  await openViews();
+  await page.getByRole('radio', { name: /^Planetary Desk/ }).check();
+  await page.getByText(/Up to date\./).waitFor();
   for (const edit of seed.index.revisions) {
     await page.getByRole('link', { name: 'Infinipedia home' }).click();
     await page.goto(origin + '#/wiki/' + edit.title.replaceAll(' ', '_'));
-    await page.getByText('The version published by Planetary Desk', { exact: true }).waitFor();
+    await page.getByText('Point of view: A planet.').waitFor();
     await page.getByText(edit.lead, { exact: true }).waitFor();
     assert.equal(await page.locator('.edition-sources a').count(), edit.sources.length);
     if (edit === ceres) {
@@ -78,15 +86,15 @@ test('one follow picks up independent publisher revisions and keeps the last ver
         );
       });
       await t.test('a citation-only change is visible alongside matching paragraphs', async () => {
-        await page.getByRole('link', { name: 'Compare versions' }).click();
-        await page.getByRole('button', { name: /matching paragraphs/ }).click();
+        await page.getByRole('navigation', { name: 'Article views' }).getByRole('link', { name: 'Compare' }).click();
+        await page.getByRole('button', { name: 'Show the text that is the same' }).first().click();
         assert.equal(await page.locator('.edition-sources a').count(), ceres.sources.length);
       });
     }
   }
 
-  await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
-  await page.getByText(/Up to date with the publisher/).waitFor();
+  await openViews();
+  await page.getByText(/Up to date\./).waitFor();
   const lead = 'Ceres is a dwarf planet in the main asteroid belt. Its gravity gives it a nearly round shape.';
   const draft = join(dir, 'changes.json');
   await writeFile(
@@ -126,24 +134,25 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     await page.waitForFunction(() => typeof window.resumeVerification === 'function');
     const peer = await context.newPage();
     try {
-      await peer.goto(origin + '#/groups');
-      await peer.getByText(/Up to date with the publisher\. Latest edit: Clarify the shape criterion\./).waitFor();
+      await peer.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
+      await peer.getByText(lead, { exact: true }).waitFor();
     } finally {
       await peer.close();
       await page.evaluate(() => window.resumeVerification());
     }
-    await page.getByText(/Showing the last verified edition\. Latest edit: Clarify the shape criterion\./).waitFor();
+    await page.getByText(/Showing the last one/).waitFor();
   });
 
   const home = page.getByRole('link', { name: 'Infinipedia home' });
   await home.click();
   await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
   await page.getByText(lead, { exact: true }).waitFor();
-  await page.getByRole('link', { name: 'Compare versions' }).click();
-  assert.match(await page.locator('.compare-change').first().innerText(), /main asteroid belt/);
+  await page.getByRole('navigation', { name: 'Article views' }).getByRole('link', { name: 'Compare' }).click();
+  assert.match(await page.locator('.compare-body .pair').first().innerText(), /main asteroid belt/);
   await page.getByRole('link', { name: 'History', exact: true }).click();
-  await page.getByText('Clarify the shape criterion.', { exact: false }).waitFor();
-  assert.equal(await page.getByText(/Verified in the group’s signed index/).count(), 3);
+  await page.getByText('Clarify the shape criterion.').waitFor();
+  await page.getByRole('heading', { name: 'Changes by Planetary Desk' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Show the change' }).count(), 3);
 
   const forged = JSON.parse(accepted);
   forged.index.revisions.at(-1).lead = 'A modified unsigned paragraph.';
@@ -151,7 +160,8 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     responseOverride = badHead;
     await page.goto(origin + '#/groups');
     await page.reload();
-    await page.getByText(/Showing the last verified edition\./).waitFor();
+    await updates();
+    await page.getByText(/Showing the last one/).waitFor();
     await home.click();
     await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
     await page.getByText(lead, { exact: true }).waitFor();
@@ -165,29 +175,30 @@ test('one follow picks up independent publisher revisions and keeps the last ver
       return requests === 1 ? route.fulfill({ status: 429, headers, body: '' }) : route.fulfill({ headers, body: accepted });
     });
     subtest.after(() => page.unroute(publisherUrl));
-    await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
+    await openViews();
     const check = page.getByRole('button', { name: 'Check for updates' });
     await check.click();
-    await page.getByText(/Gateway rate limit/).waitFor();
+    await page.getByText(/Too many checks/).waitFor();
     assert.equal(await check.isDisabled(), true);
     await home.click();
     await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
     await page.getByText(lead, { exact: true }).waitFor();
-    await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
+    await openViews();
     await page.reload();
-    await page.getByText(/Gateway rate limit/).waitFor();
+    await updates();
+    await page.getByText(/Too many checks/).waitFor();
     await page.clock.fastForward(61000);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     assert.equal(await check.isDisabled(), true);
     assert.equal(requests, 1);
     await page.clock.fastForward(60000);
     await check.click();
-    await page.getByText(/Up to date with the publisher/).waitFor();
+    await page.getByText(/Up to date\./).waitFor();
     assert.equal(requests, 2);
   });
-  await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
-  await page.getByRole('button', { name: 'Unfollow Planetary Desk' }).click();
+  await openViews();
+  await page.getByRole('radio', { name: /^Wikipedia/ }).check();
   await home.click();
   await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
-  await page.getByText('The Wikipedia baseline', { exact: true }).waitFor();
+  await page.getByText(/Wikipedia can’t be reached right now/).waitFor();
 });

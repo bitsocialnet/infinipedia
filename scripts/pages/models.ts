@@ -1,5 +1,5 @@
 import { definitions, models, modelsAsOf, tests, type Model, type Test } from '../../src/data/models.ts';
-import { modelsPath, questionPath } from '../../src/site.ts';
+import { modelsPath, questionPath, openSourceAi } from '../../src/site.ts';
 import { html } from './html.ts';
 import type { Page } from './layout.ts';
 import { articlePath, citation, howMade, longDate } from './questions.ts';
@@ -40,7 +40,7 @@ function modelPage(model: Model): Page {
       ],
     },
     body: html`<article class="question question-page">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${root}q/">Questions</a> / <a href="${root}${modelsPath}">Open-source AI</a></nav>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${root}q/">Browse</a> / <a href="${root}${modelsPath}">Which AI models are open source?</a></nav>
       <h1>${question(model)}</h1>
       <p class="question-answer">${model.answer}</p>
       <div class="two-readings">
@@ -70,15 +70,12 @@ function modelPage(model: Model): Page {
       <ul class="unsure">
         ${model.uncertain.map((line) => html`<li>${line}</li>`)}
       </ul>
-      <section class="guide-lead">
-        <h2>Disagree, or know a better source?</h2>
-        <p>Rewrite any paragraph of ${model.wikipediaTitle}, cite your source and send the result as a signed link. You don’t need an account.</p>
-        <div class="lead-actions">
-          <a class="fork-primary" href="${root}${articlePath(model.wikipediaTitle)}?v=baseline&edit=1&full=1">Write your version</a>
-          <a href="${root}${modelsPath}">Compare ${models.length} models</a>
-          <button type="button" class="text-button" data-copy hidden>Copy link to this page</button>
-        </div>
-      </section>
+      <div class="lead-actions">
+        <a class="button" href="${root}${modelsPath}">Compare ${models.length} models</a>
+        <a href="${root}${articlePath(model.wikipediaTitle)}">Read the Wikipedia article</a>
+        <a href="${root}#/group/${openSourceAi.address}">Suggest a change</a>
+        <button type="button" class="text-button" data-copy hidden>Copy link</button>
+      </div>
       ${howMade(root)}
     </article>`,
   };
@@ -97,7 +94,7 @@ function overview(): Page {
       answers: choices.map(({ id, label }) => ({ text: `${passing(id)} of ${models.length}`, note: label })),
     },
     body: html`<div class="question question-page">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${root}q/">Questions</a> / Technology</nav>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${root}q/">Browse</a></nav>
       <h1>Which AI models are open source?</h1>
       <p class="question-answer">It depends on whose definition you use. Pick one and the table changes.</p>
       <div class="model-table">
@@ -160,7 +157,8 @@ function overview(): Page {
       <p class="model-dispute">${definitions.dispute.summary}</p>
       ${citation({ label: 'The Register', ...definitions.dispute })}
       <div class="lead-actions">
-        <button type="button" class="text-button" data-copy hidden>Copy link to this page</button>
+        <a href="${root}#/group/${openSourceAi.address}">Suggest a change</a>
+        <button type="button" class="text-button" data-copy hidden>Copy link</button>
       </div>
       ${howMade(root)}
     </div>`,
