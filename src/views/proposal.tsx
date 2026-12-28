@@ -91,7 +91,7 @@ function Discussion({ group, entry }: { group: GroupRecord; entry: Entry }) {
         <ReplyForm group={address} entry={entry} parent={entry.post} done={load} />
       ) : (
         <button type='button' className='text-button' onClick={() => setTarget(entry.post)}>
-          {t('reply_to_the_version')}
+          {t('reply')}
         </button>
       )}
     </section>
@@ -117,16 +117,16 @@ export function ProposalPage() {
       </section>
     );
   return (
-    <article className='community community-post'>
+    <article className='page community community-post'>
       <nav className='breadcrumb'>
-        <Link to='/groups'>{t('groups')}</Link> / <Link to={'/group/' + address}>{group.title}</Link>
+        <Link to='/groups'>{t('points_of_view')}</Link> / <Link to={'/group/' + address}>{group.title}</Link>
       </nav>
       <p className={'standing standing-' + entry.standing}>
         {entry.standing === 'published' ? t('standing_published') : entry.standing === 'waiting' ? t('standing_waiting') : t('standing_open')}
       </p>
       <CommunityEntry entry={entry} group={address} full>
         <p className='entry-links'>
-          <Link to={'/v/' + entry.token}>{t('inspect_signatures_and_the_starting_passage')}</Link>
+          <Link to={'/v/' + entry.token}>{t('open_this_edit')}</Link>
         </p>
       </CommunityEntry>
       {entry.standing === 'waiting' ? <p>{t('discussion_after_approval')}</p> : <Discussion key={entry.post} group={group} entry={entry} />}

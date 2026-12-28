@@ -6,7 +6,7 @@ import { readerCard, sitePages } from '../scripts/pages/index.ts';
 import { renderPage } from '../scripts/pages/layout.ts';
 import { citedSources } from '../src/data/cited-sources.ts';
 import { models, tests } from '../src/data/models.ts';
-import { modelCount, modelsPath, siteOrigin } from '../src/site.ts';
+import { modelCount, modelsPath, openSourceAi, siteOrigin } from '../src/site.ts';
 import { openSite } from './browser.mjs';
 
 const pages = sitePages();
@@ -49,6 +49,23 @@ test('the model comparison agrees with its own facts', async () => {
   assert.deepEqual(unchecked, [], 'Run corepack yarn check:sources --write');
 });
 
+test('the AI model pages and the points of view page lead to the community about them', async (t) => {
+  const { origin, browser } = await openSite(t);
+  const page = await browser.newPage();
+  const community = '#/group/' + openSourceAi.address;
+  await page.goto(origin + '#/groups');
+  const link = page.getByRole('link', { name: openSourceAi.name });
+  assert.ok((await link.getAttribute('href')).endsWith(community));
+  await page.evaluate((id) => localStorage.setItem('infinipedia:follows', JSON.stringify([id])), 'community-' + openSourceAi.address);
+  await page.reload();
+  await page.getByLabel('Community address').waitFor();
+  assert.equal(await page.locator('.open-group a').count(), 0, 'an added community is not offered again');
+  for (const { path } of pages.filter(({ path }) => path === modelsPath || models.some(({ slug }) => path === `q/${slug}/`))) {
+    await page.goto(origin + path);
+    assert.ok((await page.getByRole('link', { name: 'Suggest a change' }).first().getAttribute('href')).endsWith(community), path);
+  }
+});
+
 test('question pages work without JavaScript under the deployed security policy', async (t) => {
   const { origin, browser } = await openSite(t);
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
@@ -57,7 +74,7 @@ test('question pages work without JavaScript under the deployed security policy'
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   page.on('response', (response) => response.status() >= 400 && problems.push(response.url()));
   await page.goto(origin);
-  await page.getByRole('link', { name: 'questions with more than one answer' }).click();
+  await page.getByRole('link', { name: 'articles with more than one point of view' }).click();
   await page.getByRole('link', { name: /Which AI models are open source/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'gpt-oss' });
   const answers = async () => (await row.locator('td').first().innerText()).trim();

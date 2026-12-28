@@ -5,7 +5,7 @@ export function EditionSources({ sources }: { sources: EditionSource[] }) {
   const { t } = useTranslation();
   return (
     <div className='edition-sources'>
-      <strong>{t('sources_for_this_lead')}</strong>
+      <strong>{t('sources')}</strong>
       <ul>
         {sources.map((source, index) => (
           <li key={index}>

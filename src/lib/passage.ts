@@ -42,15 +42,15 @@ function checkOriginal(origin: Original) {
     !line(origin.quote, limits.wording) ||
     Object.keys(origin).length !== 6
   )
-    throw new Error('Invalid starting passage.');
+    throw new Error('The original text is missing or damaged.');
 }
 
 function checkChange(change: Change, before: string) {
   if (!line(change?.author, limits.author) || !line(change.wording, limits.wording) || !line(change.reason, limits.reason))
-    throw new Error('Enter a display name, one paragraph and a short explanation.');
-  if (change.wording === before) throw new Error('Change the wording before creating your version.');
+    throw new Error('Enter your name, one paragraph and a short reason.');
+  if (change.wording === before) throw new Error('Change the text first.');
   if (change.ai !== undefined && !['none', 'checked', 'unchecked'].includes(change.ai)) throw new Error('Say whether AI wrote this text.');
-  if (!line(change.source, limits.source) || !validSource(change.source)) throw new Error('Add an HTTP or HTTPS source without login details.');
+  if (!line(change.source, limits.source) || !validSource(change.source)) throw new Error('Add a web link to your source, without login details.');
 }
 
 const previousText = ({ original, edits }: Passage) => edits.at(-1)?.wording ?? original.quote;
@@ -60,7 +60,7 @@ export async function addEdit(passage: Passage, change: Change, key: CryptoKeyPa
   const { original, edits } = passage;
   checkOriginal(original);
   checkChange(change, previousText(passage));
-  if (edits.length >= limits.edits) throw new Error('This link has reached its revision limit. Start a new version from the article.');
+  if (edits.length >= limits.edits) throw new Error('This text cannot take more edits. Start again from the article.');
   const previous = edits.at(-1);
   const parent = previous ? await cidOf(previous) : await firstParent(original);
   const publicKey = encode(new Uint8Array(await crypto.subtle.exportKey('raw', key.publicKey)));

@@ -27,7 +27,7 @@ export function validFeed(address: string) {
 }
 
 function validate(index: Index) {
-  if (!line(index.name, issueLimits.name) || !line(index.principles, issueLimits.principles)) throw new Error('Add an edition name and a short editorial statement.');
+  if (!line(index.name, issueLimits.name) || !line(index.principles, issueLimits.principles)) throw new Error('Add a name and a short description.');
   if (index.feed !== '' && !validFeed(index.feed)) throw new Error('Use a raw GitHub HTTPS link to a public JSON file, or leave the update address blank.');
   if (!Array.isArray(index.versions) || !index.versions.length || index.versions.length > issueLimits.articles || !index.versions.every((v) => line(v, maxToken)))
     throw new Error('Choose between one and ' + issueLimits.articles + ' versions.');
@@ -61,12 +61,12 @@ async function readSelections(tokens: string[]) {
 export async function signIssue(draft: IssueDraft, prior: string | undefined, key: CryptoKeyPair) {
   const publicKey = encode(new Uint8Array(await crypto.subtle.exportKey('raw', key.publicKey)));
   const previous = prior ? await readIssue(prior) : undefined;
-  if (previous && previous.index.publicKey !== publicKey) throw new Error('This edition uses a different signing key. Return to the browser that created it.');
+  if (previous && previous.index.publicKey !== publicKey) throw new Error('This collection belongs to another account. Return to the browser that created it.');
   const index: Index = { ...draft, format, publicKey, issuedAt: new Date().toISOString(), earlier: previous ? [...previous.index.earlier, previous.cid] : [] };
   validate(index);
   await readSelections(index.versions);
   const signature = encode(new Uint8Array(await crypto.subtle.sign('Ed25519', key.privateKey, bytes(index))));
-  return packLink(bytes({ index, signature }), 'This issue is too large for a link. Choose fewer articles or shorter versions.');
+  return packLink(bytes({ index, signature }), 'This collection is too large for a link. Choose fewer or shorter edits.');
 }
 
 export async function readIssue(token: string): Promise<Issue> {

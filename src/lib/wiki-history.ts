@@ -5,12 +5,9 @@ export const wikiPage = (title: string) => 'https://en.wikipedia.org/wiki/' + en
 export const fullHistory = (title: string) => 'https://en.wikipedia.org/w/index.php?title=' + encodeURIComponent(title) + '&action=history';
 export const wikiDiff = (from: number, to: number) => wikipediaRevisionUrl(from) + '&diff=' + to;
 export type Edit = { revid: number; parentid: number; timestamp: string; comment?: string; parsedcomment?: string; tags?: string[]; minor?: boolean };
-export type Topic = { name: string; url: string };
 type Info = { title: string; lastrevid?: number; revisions?: Edit[] };
 type Response = {
   query?: { pages: Info[] };
-  parse?: { revid: number; sections: { toclevel: number; line: string; anchor: string }[] };
-  error?: { code?: string };
 };
 
 async function query(params: Record<string, string>, signal: AbortSignal): Promise<Response> {
@@ -35,19 +32,6 @@ export async function recentEdits(title: string, signal: AbortSignal, start?: st
       (edit) => Number.isSafeInteger(edit.revid) && edit.revid > 0 && Number.isSafeInteger(edit.parentid) && Number.isFinite(Date.parse(edit.timestamp)),
     ) ?? []
   ).map((edit) => ({ ...edit, comment: edit.parsedcomment ? detached(edit.parsedcomment).textContent.trim() : edit.comment }));
-}
-
-export async function talkTopics(title: string, signal: AbortSignal): Promise<Topic[]> {
-  const { parse, error } = await query({ action: 'parse', page: 'Talk:' + title, prop: 'sections|revid', redirects: '1' }, signal);
-  if (error?.code === 'missingtitle') return [];
-  if (!parse || !Number.isSafeInteger(parse.revid)) throw new Error('Talk page unavailable.');
-  return parse.sections
-    .filter((section) => section.toclevel === 1 && section.anchor)
-    .map((section) => ({
-      name: detached(section.line).textContent.trim(),
-      url: wikipediaRevisionUrl(parse.revid) + '#' + encodeURIComponent(section.anchor),
-    }))
-    .filter((topic) => topic.name);
 }
 
 // Only titles explicitly watched by the reader are checked. Keep requests small and sequential.

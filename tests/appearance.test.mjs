@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openSite } from './browser.mjs';
+import { openSite, withoutWikipedia } from './browser.mjs';
 
-test('appearance follows the OS, remembers overrides, and keeps the page still while its panel opens', async (t) => {
+test('appearance follows the OS, remembers overrides, and keeps the page still while its menu opens', async (t) => {
   const { origin, browser } = await openSite(t);
   const page = await browser.newPage({ viewport: { width: 1440, height: 780 }, colorScheme: 'light' });
+  await withoutWikipedia(page);
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + '#/wiki/Pluto');
-  const panel = page.getByRole('complementary', { name: 'Appearance' });
+  const menu = page.locator('#appearance-menu');
   const prose = page.locator('.passage-text > p').first();
   const radio = (name) => page.getByRole('radio', { name, exact: true });
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -21,55 +22,50 @@ test('appearance follows the OS, remembers overrides, and keeps the page still w
   };
   const button = page.getByRole('button', { name: 'Appearance', exact: true });
   await prose.waitFor();
-  assert.equal(await panel.count(), 0, 'The margin belongs to the versions until a reader opens the controls');
-  const place = () => page.evaluate(() => ['#appearance-button', '.passage-text > p'].map((selector) => document.querySelector(selector).getBoundingClientRect().x));
+  assert.equal(await menu.isVisible(), false);
+  const place = () => page.evaluate(() => ['.appearance-button', '.passage-text > p'].map((selector) => document.querySelector(selector).getBoundingClientRect().x));
   const before = await place();
   await button.click();
-  await panel.waitFor();
-  assert.deepEqual(await place(), before, 'Opening the controls must not move the text or the button');
+  await menu.waitFor();
+  assert.deepEqual(await place(), before, 'Opening the menu must not move the text or the button');
   const initial = { color: await bg(), size: await size() };
   assert(await radio('Automatic').isChecked());
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await bg();
   assert.notEqual(dark, initial.color);
-  await radio('Light').check();
+  await radio('Light').check({ force: true });
   assert.equal(await bg(), initial.color);
-  await radio('Dark').check();
+  await radio('Dark').check({ force: true });
   await page.emulateMedia({ colorScheme: 'light' });
   assert.equal(await bg(), dark);
-  await radio('Small').check();
+  await radio('Small').check({ force: true });
   assert((await size()) < initial.size);
-  await radio('Large').check();
+  await radio('Large').check({ force: true });
   assert((await size()) > initial.size);
   for (const w of [1280, 1440, 1680]) {
     await checkWidth(w);
     const standard = await width();
-    await radio('Wide').check();
+    await radio('Wide').check({ force: true });
     assert((await width()) > standard, 'Wide must increase paragraph width at ' + w);
-    await panel.getByRole('group', { name: 'Width' }).getByRole('radio', { name: 'Standard' }).check();
+    await menu.getByRole('group', { name: 'Width' }).getByRole('radio', { name: 'Standard' }).check({ force: true });
   }
-  await radio('Wide').check();
-  await page.evaluate(() => window.scrollTo(0, 850));
-  assert((await panel.boundingBox()).y > 0);
-  await panel.getByRole('button', { name: 'Hide appearance' }).click();
-  assert(await button.evaluate((el) => document.activeElement === el));
+  await radio('Wide').check({ force: true });
+  await page.locator('h1').click();
+  assert.equal(await menu.isVisible(), false, 'A click elsewhere closes the menu');
   await page.reload();
   await prose.waitFor();
-  assert.equal(await panel.count(), 0);
-  await button.click();
-  await radio('Wide').press('Escape');
-  assert.equal(await panel.count(), 0);
   await button.click();
   for (const name of ['Wide', 'Large', 'Dark']) assert(await radio(name).isChecked());
-  for (const w of [1120, 1119, 821, 820, 390, 320]) await checkWidth(w);
-  const dialog = page.getByRole('dialog', { name: 'Appearance' });
-  await dialog.waitFor();
-  await radio('Automatic').check();
-  await page.keyboard.press('Escape');
+  await radio('Wide').press('Escape');
+  assert.equal(await menu.isVisible(), false);
   assert(await button.evaluate((el) => document.activeElement === el));
-  assert.equal(await bg(), initial.color);
-  await page.getByRole('link', { name: 'Infinipedia home' }).click();
   await button.click();
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  for (const w of [1120, 821, 820, 390, 320]) {
+    await checkWidth(w);
+    const box = await menu.boundingBox();
+    assert(box.x >= 0 && box.x + box.width <= w, 'The menu fits at ' + w);
+  }
+  await radio('Automatic').check({ force: true });
+  assert.equal(await bg(), initial.color);
   assert.deepEqual(errors, []);
 });

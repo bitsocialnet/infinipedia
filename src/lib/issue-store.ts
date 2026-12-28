@@ -43,7 +43,7 @@ async function restore() {
     if (current === readNumber) set(entries, raw);
   } catch {
     if (current !== readNumber) return;
-    snapshot = { ...snapshot, ready: true, error: 'Could not load your saved editions. Check storage access in this browser.' };
+    snapshot = { ...snapshot, ready: true, error: 'Could not load your saved collections. Check your browser’s site storage.' };
     notify();
   }
 }
@@ -94,7 +94,7 @@ async function commit(id: IssueId, previous?: Installed, next?: Installed, signa
     signal?.throwIfAborted();
     const current = snapshot.entries.find((entry) => entry.issue.id === id);
     if (current?.issue.cid === next?.issue.cid) return;
-    if (current?.issue.cid !== previous?.issue.cid) throw new Error('Another tab updated this edition. Review the latest issue and try again.');
+    if (current?.issue.cid !== previous?.issue.cid) throw new Error('Another tab updated this collection. Check the latest update and try again.');
     const expected = stored;
     const entries = snapshot.entries.filter((entry) => entry.issue.id !== id);
     if (next) entries.unshift(next);
@@ -123,7 +123,7 @@ export async function keepIssue(issue: Issue, mine = false, signal?: AbortSignal
   await (initializing ??= restore());
   const previous = snapshot.entries.find((entry) => entry.issue.id === issue.id);
   if (previous?.issue.cid === issue.cid) return;
-  if (previous && !succeeds(issue, previous.issue)) throw new Error('This issue does not continue your saved history. Open the latest issue in Groups.');
+  if (previous && !succeeds(issue, previous.issue)) throw new Error('This update does not continue the collection you saved. Open the latest one from Points of view.');
   const next = { mine: mine || !!previous?.mine, issue, past: previous ? [previous.issue.token, ...previous.past] : [] };
   await commit(issue.id, previous, next, signal);
 }

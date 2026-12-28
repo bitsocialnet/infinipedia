@@ -2,13 +2,9 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { recentEdits, talkTopics, fullHistory, wikiPage, wikiDiff, type Edit, type Topic } from '../lib/wiki-history';
+import { recentEdits, fullHistory, wikiPage, type Edit } from '../lib/wiki-history';
 import { changesUrl } from './watchlist';
 import { formatDate } from './text';
-import { wikipediaRevisionUrl } from '../lib/wikipedia';
-
-type Kind = 'recent' | 'topics' | 'year' | 'latest';
-type Panel = { kind: 'recent'; edits: Edit[] } | { kind: 'topics'; topics: Topic[] } | { kind: 'loading'; requested: Kind } | { kind: 'info'; message: string };
 
 function tag(edit: Edit) {
   if (edit.tags?.includes('mw-reverted')) return i18next.t('later_reverted');
@@ -21,98 +17,83 @@ export function Activity({ title, revision }: { title: string; revision: number 
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const pinned = params.has('oldid');
-  const [panel, setPanel] = useState<Panel>();
+  const [edits, setEdits] = useState<Edit[] | 'failed'>();
+  const [round, setRound] = useState(0);
+  const [message, setMessage] = useState('');
   const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
-  async function load(kind: Kind) {
+  useEffect(() => {
+    const leaving = new AbortController();
+    recentEdits(title, leaving.signal).then(setEdits, () => {
+      if (!leaving.signal.aborted) setEdits('failed');
+    });
+    return () => {
+      leaving.abort();
+      pending.current?.abort();
+    };
+  }, [title, round]);
+
+  // Compares what is being read with last year's text, or an old text with today's.
+  async function compare() {
     pending.current?.abort();
-    if (panel?.kind === kind) {
-      setPanel(undefined);
-      return;
-    }
-    const controller = new AbortController();
-    pending.current = controller;
-    const { signal } = controller;
-    setPanel({ kind: 'loading', requested: kind });
+    const { signal } = (pending.current = new AbortController());
+    setMessage(t('looking_up_revisions'));
     try {
-      if (kind === 'topics') {
-        const topics = await talkTopics(title, signal);
-        if (!signal.aborted) setPanel({ kind, topics });
-        return;
-      }
       const cutoff = new Date();
       cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
-      const edits = await recentEdits(title, signal, kind === 'year' ? cutoff.toISOString().split('.')[0] + 'Z' : undefined);
+      const [other] = await recentEdits(title, signal, pinned ? undefined : cutoff.toISOString().split('.')[0] + 'Z');
       if (signal.aborted) return;
-      if (kind === 'recent') setPanel({ kind, edits });
-      else if (kind === 'latest') {
-        if (!edits.length || edits[0].revid === revision)
-          setPanel({ kind: 'info', message: edits.length ? t('you_are_reading_the_latest_revision') : t('the_latest_revision_is_unavailable') });
-        else void navigate(changesUrl(title, revision, edits[0].revid));
-      } else if (!edits.length) setPanel({ kind: 'info', message: t('wikipedia_has_no_revision_for_this_title') });
-      else if (edits[0].revid === revision) setPanel({ kind: 'info', message: t('this_is_already_the_revision_that_was') });
-      else void navigate(changesUrl(title, edits[0].revid, revision));
+      if (!other) setMessage(t('wikipedia_has_no_revision_for_this_title'));
+      else if (other.revid === revision) setMessage(t('nothing_changed_since'));
+      else void navigate(pinned ? changesUrl(title, revision, other.revid) : changesUrl(title, other.revid, revision));
     } catch {
-      if (!signal.aborted) setPanel({ kind: 'info', message: t('could_not_load_that_history_try_again') });
+      if (!signal.aborted) setMessage(t('could_not_load_that_history_try_again'));
     }
   }
+
   return (
     <section className='activity'>
-      <h2>{t('on_wikipedia')}</h2>
-      <div className='version-actions'>
-        <button type='button' className='text-button' aria-expanded={panel?.kind === 'recent'} onClick={() => void load('recent')}>
-          {t('recent_edits')}
-        </button>
-        <button type='button' className='text-button' aria-expanded={panel?.kind === 'topics'} onClick={() => void load('topics')}>
-          {t('talk_topics')}
-        </button>
-        <button type='button' className='text-button' onClick={() => void load(pinned ? 'latest' : 'year')}>
+      <h2>{t('changes_on_wikipedia')}</h2>
+      {!edits && <p role='status'>{t('looking_up_revisions')}</p>}
+      {edits === 'failed' && (
+        <p role='alert'>
+          {t('could_not_load_that_history_try_again')}{' '}
+          <button
+            type='button'
+            className='text-button'
+            onClick={() => {
+              setEdits(undefined);
+              setRound(round + 1);
+            }}
+          >
+            {t('try_again')}
+          </button>
+        </p>
+      )}
+      {Array.isArray(edits) && (
+        <ol>
+          {edits.map((edit) => (
+            <li key={edit.revid}>
+              <p>
+                {edit.parentid > 0 ? (
+                  <Link to={changesUrl(title, edit.parentid, edit.revid)}>{formatDate(edit.timestamp)}</Link>
+                ) : (
+                  <strong>{formatDate(edit.timestamp)}</strong>
+                )}
+                {tag(edit) && <small>{tag(edit)}</small>}
+              </p>
+              <p lang={edit.comment ? 'en' : undefined}>{edit.comment || t('no_public_edit_summary')}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className='more-links'>
+        <button type='button' className='text-button' onClick={() => void compare()}>
           {pinned ? t('compare_with_latest') : t('compare_with_a_year_ago')}
         </button>
-      </div>
-      {panel?.kind === 'loading' && <p role='status'>{panel.requested === 'topics' ? t('reading_the_talk_page') : t('looking_up_revisions')}</p>}
-      {panel?.kind === 'info' && <p role='status'>{panel.message}</p>}
-      {panel?.kind === 'topics' && (
-        <>
-          <p>{panel.topics.length ? t('headings_from_the_current_talk_page_some') : t('no_discussion_headings_found')}</p>
-          <ul>
-            {panel.topics.map((topic) => (
-              <li key={topic.url}>
-                <a href={topic.url} rel='noreferrer'>
-                  {topic.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {panel?.kind === 'recent' && (
-        <>
-          <p>{panel.edits.length ? t('edit_summaries_from_wikipedia_contributors_even_a') : t('no_recent_edits_found')}</p>
-          <ol>
-            {panel.edits.map((edit) => (
-              <li key={edit.revid}>
-                <small>
-                  <a href={wikipediaRevisionUrl(edit.revid)}>
-                    {formatDate(edit.timestamp)} · {edit.revid}
-                  </a>
-                  {tag(edit) && ' · ' + tag(edit)}
-                </small>
-                <p>{edit.comment || t('no_public_edit_summary')}</p>
-                {edit.parentid > 0 && (
-                  <div className='version-actions'>
-                    <Link to={changesUrl(title, edit.parentid, edit.revid)}>{t('compare_text')}</Link>
-                    <a href={wikiDiff(edit.parentid, edit.revid)}>{t('full_wikipedia_diff')}</a>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-      <p>
-        <a href={fullHistory(title)}>{t('all_revisions')}</a> · <a href={wikiPage('Talk:' + title)}>{t('full_talk_page')}</a>
+        <a href={fullHistory(title)}>{t('full_history_on_wikipedia')}</a>
+        <a href={wikiPage('Talk:' + title)}>{t('discussion_on_wikipedia')}</a>
       </p>
+      {message && <p role='status'>{message}</p>}
     </section>
   );
 }

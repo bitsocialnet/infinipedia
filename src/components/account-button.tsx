@@ -21,7 +21,7 @@ export function AccountButton() {
         className='account-button'
         aria-haspopup='dialog'
         disabled={!ready}
-        aria-label={account ? t('bitsocial_account') : undefined}
+        aria-label={t(account ? 'bitsocial_account' : defaultHost ? 'log_in' : 'create_account')}
         onClick={() => setOpen(account ? 'manage' : defaultHost ? 'login' : 'signup')}
       >
         {account ? (
@@ -32,7 +32,13 @@ export function AccountButton() {
             <bdi>{account.name || shortAddress(account.address)}</bdi>
           </>
         ) : (
-          t(defaultHost ? 'log_in' : 'your_key')
+          <>
+            <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='1.6' aria-hidden='true'>
+              <circle cx='10' cy='6.5' r='3.5' />
+              <path d='M3 17.5c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5' />
+            </svg>
+            <span>{t(defaultHost ? 'log_in' : 'create_account')}</span>
+          </>
         )}
       </button>
       {open && (

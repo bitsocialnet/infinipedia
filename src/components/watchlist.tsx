@@ -1,4 +1,4 @@
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { pathForTitle } from '../lib/article';
@@ -6,30 +6,50 @@ import { watch, unwatch, checkWatched, useWatchlist } from '../lib/watchlist';
 
 const storageError = 'could_not_save_this_change_check_that';
 
-export function WatchButton({ title, revision }: { title: string; revision: number }) {
-  const { t } = useTranslation();
-  const active = useWatchlist().some((entry) => entry.title === title);
-  const [error, setError] = useState('');
+export function Bookmark({ filled }: { filled?: boolean }) {
   return (
-    <span className='watch-button'>
+    <svg
+      width='20'
+      height='20'
+      viewBox='0 0 20 20'
+      fill={filled ? 'currentColor' : 'none'}
+      stroke='currentColor'
+      strokeWidth='1.6'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <path d='M5 2.75h10v14.5l-5-3.75-5 3.75z' />
+    </svg>
+  );
+}
+
+export function SaveButton({ title, revision }: { title: string; revision: number }) {
+  const { t } = useTranslation();
+  const saved = useWatchlist().some((entry) => entry.title === title);
+  const [error, setError] = useState('');
+  const label = saved ? t('remove_from_saved') : t('save_article');
+  return (
+    <>
       <button
-        className='text-button'
+        className='save-button'
         type='button'
-        aria-pressed={active}
+        aria-pressed={saved}
+        aria-label={label}
+        title={label}
         onClick={() => {
           setError('');
           try {
-            if (active) unwatch(title);
+            if (saved) unwatch(title);
             else watch(title, revision);
           } catch {
             setError(t(storageError));
           }
         }}
       >
-        {active ? t('watching') : t('watch')}
+        <Bookmark filled={saved} />
       </button>
-      {error ? <span role='alert'>{error}</span> : active && <Link to='/library'>{t('view_list')}</Link>}
-    </span>
+      {error && <span role='alert'>{error}</span>}
+    </>
   );
 }
 
@@ -53,7 +73,7 @@ export function MarkReviewed({ title, from, to }: { title: string; from: number;
           }
         }}
       >
-        {t('mark_reviewed')}
+        {t('mark_as_read')}
       </button>
       {error && <span role='alert'>{error}</span>}
     </>
@@ -67,7 +87,6 @@ export function Watchlist() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => () => current.current?.abort(), []);
-  const changed = watched.filter((item) => item.latest && item.latest !== item.revision).length;
   async function check() {
     if (current.current) return;
     const controller = new AbortController();
@@ -84,37 +103,22 @@ export function Watchlist() {
     }
   }
   return (
-    <section className='watchlist' aria-label={t('watchlist')}>
-      <div>
-        <h2>
-          {t('watchlist')}
-          {changed ? ' · ' + t('watch_changes', { number: changed }) : ''}
-        </h2>
-        {!!watched.length && (
-          <button disabled={busy} type='button' className='text-button' onClick={() => void check()}>
-            {busy ? t('checking') : t('check_wikipedia')}
-          </button>
-        )}
-      </div>
+    <section className='watchlist'>
+      <h2>{t('articles')}</h2>
       {watched.length ? (
         <>
-          <p>{t('checking_sends_just_the_watched_titles_to')}</p>
-          <ul aria-live='polite'>
+          <ul className='rows' aria-live='polite'>
             {watched.map(({ title, revision, checked, latest }) => (
               <li key={title}>
-                <div>
-                  <Link to={'/wiki/' + pathForTitle(title)}>{title}</Link>
-                  <small>
-                    {checked
-                      ? t('watch_date', { date: new Date(checked).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }) }) + ' · '
-                      : ''}
-                    {!checked ? t('watching_revision', { revision }) : !latest ? t('no_revision_found') : latest === revision ? t('up_to_date') : t('new_revision')}
-                  </small>
-                </div>
-                {latest && latest !== revision && <Link to={changesUrl(title, revision, latest)}>{t('compare_changes')}</Link>}
+                <Link to={'/wiki/' + pathForTitle(title)}>{title}</Link>
+                {latest && latest !== revision ? (
+                  <Link to={changesUrl(title, revision, latest)}>{t('see_what_changed')}</Link>
+                ) : (
+                  checked && <small>{t('no_changes')}</small>
+                )}
                 <button
                   type='button'
-                  aria-label={t('stop_watching', { title })}
+                  aria-label={t('remove_title', { title })}
                   className='text-button'
                   onClick={() => {
                     try {
@@ -124,16 +128,17 @@ export function Watchlist() {
                     }
                   }}
                 >
-                  {t('stop_watching_label')}
+                  {t('remove')}
                 </button>
               </li>
             ))}
           </ul>
+          <button disabled={busy} type='button' className='text-button' title={t('checking_sends_just_the_watched_titles_to')} onClick={() => void check()}>
+            {busy ? t('checking') : t('check_for_changes')}
+          </button>
         </>
       ) : (
-        <p>
-          <Trans i18nKey='watch_hint' components={{ watch: <strong /> }} />
-        </p>
+        <p>{t('no_saved_articles')}</p>
       )}
       {error && <p role='alert'>{error}</p>}
     </section>

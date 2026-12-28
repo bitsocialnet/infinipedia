@@ -53,9 +53,9 @@ test('account tools stay bound to the login, service and tab that opened them', 
   }
   async function restore(page, key) {
     await button(page, 'Log in').click();
-    await button(page, 'Use a backup key').click();
-    await page.getByLabel('Bitsocial backup key').fill(key);
-    await button(page, 'Import key').click();
+    await button(page, 'Use a recovery key').click();
+    await page.getByLabel('Recovery key', { exact: true }).fill(key);
+    await button(page, 'Open my account').click();
     await button(page, 'Sign out').waitFor();
   }
   async function signOut(page) {
@@ -95,7 +95,7 @@ test('account tools stay bound to the login, service and tab that opened them', 
     const second = newAccountKey();
     await restore(page, first);
     const peer = await open();
-    await button(peer, 'Bitsocial account').click();
+    await button(peer, 'Your account').click();
     await button(peer, 'Sign out').click();
     const confirmation = button(peer, 'Sign out on this device');
     await confirmation.waitFor();
@@ -108,14 +108,14 @@ test('account tools stay bound to the login, service and tab that opened them', 
       .filter({ hasText: /another tab/ })
       .waitFor();
     await button(peer, 'Close').click();
-    await button(peer, 'Bitsocial account').click();
+    await button(peer, 'Your account').click();
     assert.equal(await peer.locator('.profile-owner code').textContent(), (await identity(second)).address);
-    await button(peer, 'Show backup key').click();
-    await peer.getByLabel('Bitsocial backup key').waitFor();
+    await button(peer, 'Show recovery key').click();
+    await peer.getByLabel('Recovery key', { exact: true }).waitFor();
     await signOut(page);
     await restore(page, second);
     await peer.locator('.account-button bdi').waitFor();
-    assert.equal(await peer.getByLabel('Bitsocial backup key').count(), 0);
+    assert.equal(await peer.getByLabel('Recovery key', { exact: true }).count(), 0);
     await signOut(page);
     await peer.close();
     await page.close();
@@ -127,22 +127,22 @@ test('account tools stay bound to the login, service and tab that opened them', 
     try {
       unavailable = true;
       await button(page, 'Create account').click();
-      await dialog.getByLabel('Public display name').fill('Library reader');
-      await button(dialog, 'Create a key on this device').click();
-      await button(dialog, 'Show backup key').waitFor();
+      await dialog.getByLabel('Name', { exact: true }).fill('Library reader');
+      await button(dialog, 'Create account').click();
+      await button(dialog, 'Show recovery key').waitFor();
       const address = await dialog.locator('.profile-owner code').innerText();
       assert.match(address, /^12D3/);
       assert.equal(await dialog.locator('.profile-owner h3').innerText(), 'Library reader');
-      await button(dialog, 'Show backup key').click();
-      const key = await dialog.getByLabel('Bitsocial backup key').inputValue();
-      await button(dialog, 'I saved my backup key').click();
+      await button(dialog, 'Show recovery key').click();
+      const key = await dialog.getByLabel('Recovery key', { exact: true }).inputValue();
+      await button(dialog, 'I saved my recovery key').click();
       await signOut(page);
       await restore(page, key);
       assert.equal(await dialog.locator('.profile-owner code').innerText(), address);
       assert.equal(registrations, 0);
 
       unavailable = false;
-      await button(dialog, 'Register this key').click();
+      await button(dialog, 'Sign up by email').click();
       await dialog.getByLabel('Email', { exact: true }).fill('reader@example.org');
       await dialog.getByLabel('New password').fill(crypto.randomUUID());
       await button(dialog, 'Create account').click();

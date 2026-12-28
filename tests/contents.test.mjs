@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openSite } from './browser.mjs';
+import { openSite, withoutWikipedia } from './browser.mjs';
 
-test('an article keeps a navigable outline across versions, on long pages and at phone sizes', async (t) => {
+test('an article keeps a navigable outline across points of view, on long pages and at phone sizes', async (t) => {
   const { origin, browser } = await openSite(t);
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
   page.setDefaultTimeout(3500);
+  await withoutWikipedia(page);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const outline = page.getByRole('navigation', { name: 'Article contents' });
@@ -17,8 +18,12 @@ test('an article keeps a navigable outline across versions, on long pages and at
   await active('History');
   assert.equal(await page.evaluate(() => document.activeElement.querySelector('h2').textContent), 'History');
   assert((await outline.boundingBox()).y >= 0);
-  await page.locator('.rail-item').filter({ hasText: 'Infinipedia Guides' }).click();
-  await page.getByText('The version published by Infinipedia Guides').waitFor();
+  await page.getByRole('button', { name: /points of view/ }).click();
+  await page
+    .locator('.view-menu')
+    .getByRole('link', { name: /Both sides/ })
+    .click();
+  await page.getByText('Point of view: Both sides.').waitFor();
   await button('Discovery').click();
   await active('Discovery');
   await button('Introduction').click();

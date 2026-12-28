@@ -8,3 +8,6 @@ export const questionPath = (slug: string) => `q/${slug}/`;
 // The reader links to the model comparison without loading its data. A test keeps the count right.
 export const modelsPath = questionPath('open-source-ai');
 export const modelCount = 10;
+
+// The first community, which we run. Everyone else's address comes from its owner.
+export const openSourceAi = { name: 'Open-source AI', address: '12D3KooWJzVnrZWMcRN9zKF38no7g25V4J9jKtMWBEUYqaxKq5eZ' };

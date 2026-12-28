@@ -9,7 +9,11 @@ import { searchTitles, wikipediaSearch } from '../lib/wikipedia';
 
 const curatedTitles = [...new Set([...planetaryTitles, ...guides.map((guide) => guide.title)])];
 
-export const versionCount = (title: string, hasEdition: boolean) => 1 + Number(hasEdition && planetaryTitles.includes(title)) + Number(!!guideForTitle(title));
+// How many points of view the reader ships with for a title.
+export function viewCount(title: string, hasEdition: boolean) {
+  const guide = guideForTitle(title);
+  return 1 + Number(hasEdition && planetaryTitles.includes(title)) + (guide ? 1 + guide.sides.filter((side) => side.opening).length : 0);
+}
 
 export function SearchBox({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
@@ -83,8 +87,8 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
 
   return (
     <form role='search' className={compact ? 'search search-compact' : 'search'} onSubmit={onSubmit}>
-      <label htmlFor={`${listId}-input`} className={compact ? 'visually-hidden' : 'search-label'}>
-        {t('look_up_any_article')}
+      <label htmlFor={`${listId}-input`} className='visually-hidden'>
+        {t('search_articles')}
       </label>
       <div className='search-field'>
         <input
@@ -97,7 +101,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete='off'
           spellCheck={false}
-          placeholder={compact ? t('search_or_paste_a_wikipedia_link') : t('article_title_or_english_wikipedia_link')}
+          placeholder={t('search_articles')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -109,7 +113,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
-        <button type='submit'>{t('read')}</button>
+        <button type='submit'>{t('search')}</button>
       </div>
       {trimmed && !titleQuery && (
         <p className='search-hint' role='status'>
@@ -119,7 +123,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
       {expanded && (
         <ul id={listId} role='listbox' className='search-options'>
           {options.map((title, index) => {
-            const versions = versionCount(title, !!edition);
+            const count = viewCount(title, !!edition);
             return (
               <li
                 key={title}
@@ -131,7 +135,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
                 onClick={() => go(title)}
               >
                 <span>{title}</span>
-                {versions > 1 && <span className='search-option-note'>{t('versions_number', { number: versions })}</span>}
+                {count > 1 && <span className='search-option-note'>{t('points_of_view_count', { number: count })}</span>}
               </li>
             );
           })}

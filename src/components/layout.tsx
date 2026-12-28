@@ -11,8 +11,9 @@ import { observeAccount } from '../lib/accounts/client';
 import { AccountButton } from './account-button';
 import { openBugReport } from './bug-report-button';
 import { AppearanceButton } from './appearance';
-import { LanguageButton } from './language-button';
+import { LanguageSelect } from './language-select';
 import { SearchBox } from './search-box';
+import { Bookmark } from './watchlist';
 
 import { repository as repo } from '../site';
 
@@ -74,14 +75,13 @@ export function Layout() {
         </Link>
         <SearchBox compact />
         <nav className='topbar-nav' aria-label={t('main')}>
-          <NavLink to='/discover'>{t('discover')}</NavLink>
-          <NavLink to='/library'>{t('library')}</NavLink>
-          <NavLink to='/groups' aria-label={t('groups_you_follow')}>
-            {t('groups')}
+          <NavLink to='/discover'>{t('browse')}</NavLink>
+          <NavLink to='/library' title={t('saved')} className='topbar-saved'>
+            <Bookmark />
+            <span>{t('saved')}</span>
           </NavLink>
         </nav>
         <div className='topbar-tools'>
-          <LanguageButton />
           <AppearanceButton />
           <AccountButton />
         </div>
@@ -90,15 +90,17 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className='footer'>
-        <p>
+        <p className='footer-notice'>
           <Trans i18nKey='footer_notice' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' /> }} />
         </p>
         <p>
-          <a href='about/'>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
-          {' · '}
+          <a href='about/'>{t('how_it_works')}</a>
+          <Link to='/groups'>{t('points_of_view')}</Link>
+          <a href={repo}>{t('source_code')}</a>
           <button type='button' aria-haspopup='dialog' onClick={openBugReport}>
             {t('report_a_bug')}
           </button>
+          <LanguageSelect />
         </p>
       </footer>
     </div>

@@ -2,7 +2,7 @@ import { localizeError } from '../lib/translations';
 import { useTranslation, Trans } from 'react-i18next';
 import { useDraftSigner } from '../components/signing-identity';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { type Issue, type Selection, issueLimits, readIssue, validFeed } from '../lib/issue';
 import { keepIssue, useIssues } from '../lib/issue-store';
 import { useLibrary, type SavedVersion } from '../lib/library';
@@ -10,15 +10,19 @@ import { readPassage } from '../lib/passage';
 import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { cidOf, shortCid } from '../lib/cid';
 
-function Editor({ previous, options, start, restart }: { previous?: Issue; options: Selection[]; start?: string; restart?: () => void }) {
+function Editor({ previous, options, restart }: { previous?: Issue; options: Selection[]; restart?: () => void }) {
   const { t } = useTranslation();
   const signer = useDraftSigner();
   const navigate = useNavigate();
   const [picked, setPicked] = useState(() => {
     const selected = new Map<string, string>();
     for (const entry of previous?.selections ?? []) selected.set(entry.passage.original.title, entry.token);
-    const first = options.find((option) => option.cid === start);
-    if (first) selected.set(first.passage.original.title, first.token);
+    // A first collection starts with the newest edit of every article.
+    if (!previous)
+      for (const { passage, token } of options) {
+        const { title } = passage.original;
+        if (!selected.has(title) && selected.size < issueLimits.articles) selected.set(title, token);
+      }
     return selected;
   });
   const [name, setName] = useState(previous?.index.name ?? '');
@@ -27,7 +31,7 @@ function Editor({ previous, options, start, restart }: { previous?: Issue; optio
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const issueNumber = (previous?.index.earlier.length ?? -1) + 2;
-  const headline = previous ? t('prepare_issue', { number: issueNumber }) : t('create_an_edition');
+  const headline = previous ? t('prepare_issue', { number: issueNumber }) : t('publish_a_collection');
   function pick(title: string, token: string) {
     const next = new Map(picked);
     if (next.get(title) === token) next.delete(title);
@@ -61,11 +65,11 @@ function Editor({ previous, options, start, restart }: { previous?: Issue; optio
     }
   }
   return (
-    <div className='publishing'>
+    <div className='page publishing'>
       <title>{headline + ' – Infinipedia'}</title>
-      <Link to='/library'>{t('library')}</Link>
+      <Link to='/library'>{t('saved')}</Link>
       <h1>{headline}</h1>
-      <p className='publisher-intro'>{t('give_readers_a_set_of_versions_they')}</p>
+      <p className='lede'>{t('give_readers_a_set_of_versions_they')}</p>
       <form onSubmit={sign}>
         <fieldset disabled={busy} className='pub-main'>
           <legend>{t('editorial_identity')}</legend>
@@ -88,7 +92,6 @@ function Editor({ previous, options, start, restart }: { previous?: Issue; optio
             placeholder={t('what_can_readers_expect_from_your_edition')}
             maxLength={issueLimits.principles}
           />
-          <p>{t('one_edition_per_browser_signing_key_use')}</p>
           <details open={!!previous?.index.feed}>
             <summary>{t('automatic_updates_optional')}</summary>
             <p>{t('share_by_link_alone_or_give_followers')}</p>
@@ -122,14 +125,14 @@ function Editor({ previous, options, start, restart }: { previous?: Issue; optio
                   </span>
                 </label>
                 <details>
-                  <summary>{t('review_passage')}</summary>
+                  <summary>{t('review')}</summary>
                   <p>{edit.wording}</p>
                   <a href={edit.source} target='_blank' rel='ugc noreferrer'>
                     {t('source_at', { host: new URL(edit.source).hostname })}
                   </a>{' '}
                   ·{' '}
                   <Link target='_blank' rel='noreferrer' to={'/v/' + token}>
-                    {t('all_changes')}
+                    {t('open_this_edit')}
                   </Link>
                 </details>
               </div>
@@ -187,7 +190,6 @@ function Editor({ previous, options, start, restart }: { previous?: Issue; optio
 // Show the actual verified text before signing a selection, even if local display metadata has changed.
 function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue }) {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
   const [review, setReview] = useState<{ previous?: Issue; options: Selection[]; broken: number }>();
   // A draft owns the exact passages and history its writer reviewed. Library
   // removals or an account change in a second tab must not replace them.
@@ -227,17 +229,12 @@ function Options({ saved, previous }: { saved: SavedVersion[]; previous?: Issue 
     <>
       {!!broken && <p role='alert'>{broken === 1 ? t('skipped_a_saved_link_that_could_not') : t('unverified_links', { number: broken })}</p>}
       {options.length ? (
-        <Editor
-          previous={review.previous}
-          options={options}
-          start={params.get('include') ?? undefined}
-          restart={review.previous?.cid !== previous?.cid ? () => setReview(undefined) : undefined}
-        />
+        <Editor previous={review.previous} options={options} restart={review.previous?.cid !== previous?.cid ? () => setReview(undefined) : undefined} />
       ) : (
-        <div className='publishing'>
-          <h1>{t('create_an_edition')}</h1>
-          <p className='publisher-intro'>{t('start_with_one_passage_write_your_version')}</p>
-          <Link to='/discover'>{t('explore_questions')}</Link> · <Link to='/'>{t('find_an_article')}</Link>
+        <div className='page publishing'>
+          <h1>{t('publish_a_collection')}</h1>
+          <p className='lede'>{t('start_with_one_passage_write_your_version')}</p>
+          <Link to='/discover'>{t('browse')}</Link>
         </div>
       )}
     </>

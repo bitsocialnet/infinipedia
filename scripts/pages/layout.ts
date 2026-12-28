@@ -14,7 +14,7 @@ export type Page = {
 
 export type Assets = { styles: string[]; logo: string };
 
-// These pages work without JavaScript. page.js only applies a reader's saved appearance and copies links.
+// These pages work without JavaScript. page.js applies a reader's saved appearance, copies links and turns on the search box.
 export function renderPage(page: Page, assets: Assets) {
   const root = '../'.repeat(page.path.split('/').length - 1);
   const address = `${siteOrigin}/${page.path}`;
@@ -25,7 +25,7 @@ export function renderPage(page: Page, assets: Assets) {
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
-        <meta name="theme-color" content="#fbf6ea" />
+        <meta name="theme-color" content="#ffffff" />
         <title>${page.title} – Infinipedia</title>
         <meta name="description" content="${page.description}" />
         <link rel="canonical" href="${address}" />
@@ -48,19 +48,24 @@ export function renderPage(page: Page, assets: Assets) {
           <a class="skip-link" href="#content">Skip to content</a>
           <header class="topbar">
             <a class="topbar-logo" href="${root}" aria-label="Infinipedia home"><img src="${root}${assets.logo}" alt="" width="168" height="36" /></a>
+            <form class="search" role="search" data-search="${root}" hidden>
+              <div class="search-field">
+                <input type="search" name="title" required autocomplete="off" placeholder="Search articles" aria-label="Search articles" />
+                <button type="submit">Search</button>
+              </div>
+            </form>
             <nav class="topbar-nav" aria-label="Main">
-              <a href="${root}q/">Questions</a>
-              <a href="${root}#/groups">Groups</a>
-              <a href="${root}about/">About</a>
+              <a href="${root}q/">Browse</a>
+              <a href="${root}#/library">Saved</a>
             </nav>
           </header>
           <main id="content" class="content" tabindex="-1">${page.body}</main>
           <footer class="footer">
-            <p>
-              Text is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Infinipedia is an independent project and is not
-              affiliated with Wikipedia or the Wikimedia Foundation.
+            <p class="footer-notice">
+              Articles come from Wikipedia. Other points of view come from their own writers. All text is under
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Infinipedia is not affiliated with Wikipedia.
             </p>
-            <p><a href="${root}about/">How it works</a> · <a href="${repository}">Source code</a></p>
+            <p><a href="${root}about/">How it works</a><a href="${root}#/groups">Points of view</a><a href="${repository}">Source code</a></p>
           </footer>
         </div>
       </body>

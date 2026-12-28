@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { fileUrl, type SharedFile } from '../lib/link';
 
-export function ShareLink({ label, file }: { label?: string; file?: SharedFile }) {
+export function ShareLink({ file }: { file?: SharedFile }) {
   const { t } = useTranslation();
   const [message, setMessage] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -27,7 +27,7 @@ export function ShareLink({ label, file }: { label?: string; file?: SharedFile }
 
   return (
     <div className='fork-share'>
-      <label htmlFor='share-link'>{label ?? t('share_this_version')}</label>
+      <label htmlFor='share-link'>{t('share_this_link')}</label>
       <div className='search-field'>
         <input ref={field} id='share-link' value={url} readOnly onFocus={(event) => event.target.select()} />
         <button type='button' onClick={copy}>
@@ -42,7 +42,7 @@ export function ShareLink({ label, file }: { label?: string; file?: SharedFile }
         )}
         {file && (
           <a href={fileUrl(file)} download={'issue' in file ? 'infinipedia-issue.json' : 'infinipedia-version.json'}>
-            {'issue' in file ? t('download_issue_file') : t('download_version_file')}
+            {t('download_as_a_file')}
           </a>
         )}
         <span role='status'>

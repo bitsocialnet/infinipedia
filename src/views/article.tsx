@@ -1,27 +1,27 @@
 import { localizeError } from '../lib/translations';
 import { useTranslation } from 'react-i18next';
-import { articleSource, revisionId } from '../lib/wikipedia';
 import { Suspense, use, useMemo, useState } from 'react';
-import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity } from '../components/activity';
-import { WatchButton } from '../components/watchlist';
 import { CompareView } from '../components/compare-view';
+import { Contents } from '../components/contents';
 import { HistoryView } from '../components/history-view';
 import { PassageEditor } from '../components/passage-editor';
-import type { Passage } from '../lib/passage';
 import { ReadView } from '../components/read-view';
-import { AppearanceRail } from '../components/appearance';
-import { VersionRail } from '../components/version-rail';
+import { ViewPicker } from '../components/view-picker';
+import { SaveButton } from '../components/watchlist';
+import { isCommunityId, isIssueId, isSavedId, type GroupId } from '../data/groups';
 import { planetaryTitles } from '../data/planetary-baselines';
-import { isCommunityId, isIssueId, type GroupId } from '../data/groups';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, versionFor, type Article } from '../lib/article';
-import { useEdition } from '../lib/edition-store';
-import { issueShelves, withShelves } from '../lib/issue-version';
-import { useIssues } from '../lib/issue-store';
 import { useCommunities, useShelves } from '../lib/community/store';
-import { SavedForArticle } from '../components/selection';
+import { useEdition } from '../lib/edition-store';
 import { withEdition } from '../lib/edition-version';
 import { useFollows } from '../lib/follows';
+import { useIssues } from '../lib/issue-store';
+import { issueShelves, withShelves } from '../lib/issue-version';
+import type { Passage } from '../lib/passage';
+import { useSavedShelves } from '../lib/saved-views';
+import { articleSource, revisionId } from '../lib/wikipedia';
 
 export type Mode = 'read' | 'compare' | 'history';
 
@@ -33,7 +33,9 @@ export function ArticlePage({ mode }: { mode: Mode }) {
       fallback={
         <div className='article-layout'>
           <header className='article-header'>
-            <h1>{title}</h1>
+            <div className='article-title'>
+              <h1>{title}</h1>
+            </div>
             <p className='article-loading' role='status'>
               {t('loading_title', { title })}
             </p>
@@ -50,7 +52,6 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const oldid = revisionId(params.get('oldid'));
-  const full = params.get('full') === '1' || !!oldid;
   const [, refresh] = useState(0);
   if (params.has('oldid') && !oldid)
     return (
@@ -58,33 +59,28 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
         {t('invalid_wikipedia_revision')}
       </p>
     );
-  const result = use(loadArticle(title, full, oldid));
-  if (result.status === 'missing') {
+  const result = use(loadArticle(title, oldid));
+  if (result.status !== 'ok') {
+    const missing = result.status === 'missing';
     return (
       <div className='status'>
         <title>{`${title} – Infinipedia`}</title>
         <h1>{title}</h1>
-        <p>{t('wikipedia_has_no_article_with_this_title')}</p>
-        <Link to='/'>{t('back_to_search')}</Link>
-      </div>
-    );
-  }
-  if (result.status === 'error') {
-    return (
-      <div className='status'>
-        <title>{`${title} – Infinipedia`}</title>
-        <h1>{title}</h1>
-        <p>{t('article_load_failed', { reason: localizeError(result.message) })}</p>
-        <button
-          type='button'
-          className='fork-primary'
-          onClick={() => {
-            retryArticle(title, full, oldid);
-            refresh((value) => value + 1);
-          }}
-        >
-          {t('try_again')}
-        </button>
+        <p>{missing ? t('wikipedia_has_no_article_with_this_title') : t('article_load_failed', { reason: localizeError(result.message) })}</p>
+        {missing ? (
+          <Link to='/'>{t('back_to_search')}</Link>
+        ) : (
+          <button
+            type='button'
+            className='fork-primary'
+            onClick={() => {
+              retryArticle(title, oldid);
+              refresh((value) => value + 1);
+            }}
+          >
+            {t('try_again')}
+          </button>
+        )}
       </div>
     );
   }
@@ -93,64 +89,48 @@ function ArticleLoader({ title, mode }: { title: string; mode: Mode }) {
   return <ArticleView key={result.article.title} article={result.article} mode={mode} />;
 }
 
-// The version a reader sees by default: the first group they follow that publishes one, then the baseline.
-export function defaultGroup(article: Article, follows: GroupId[]): GroupId {
-  return follows.find((group) => versionFor(article, group)) ?? 'baseline';
-}
-
 function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Passage | null>(null);
   const { edition, status } = useEdition();
-  const { ready, entries } = useIssues();
+  const issues = useIssues();
   const communities = useCommunities();
   const groupShelves = useShelves();
-  const shelves = useMemo(() => [...groupShelves, ...issueShelves(entries)], [groupShelves, entries]);
+  const saved = useSavedShelves(base.title);
+  const shelves = useMemo(() => [...groupShelves, ...issueShelves(issues.entries), ...saved.shelves], [groupShelves, issues.entries, saved.shelves]);
   const article = useMemo(() => withShelves(withEdition(base, edition), shelves), [base, edition, shelves]);
   const follows = useFollows();
   const [params] = useSearchParams();
   const requested = ((mode === 'compare' && params.get('b')) || params.get('v')) as GroupId | null;
-  const asked = [...follows, requested, params.get('a')];
-  if ((!ready && asked.some(isIssueId)) || (!communities.ready && asked.some(isCommunityId)))
+
+  // Wait for whatever the reader asked for. Otherwise Wikipedia would flash by first.
+  const first = follows.includes('baseline') ? follows.slice(0, follows.indexOf('baseline')) : follows;
+  const asked = [...first, requested, params.get('a')];
+  const waiting =
+    (!issues.ready && asked.some(isIssueId)) ||
+    (!communities.ready && asked.some(isCommunityId)) ||
+    (!saved.ready && asked.some(isSavedId)) ||
+    (status === 'loading' && !edition && asked.includes('planetary') && planetaryTitles.includes(article.title));
+  if (waiting)
     return (
       <p className='status' role='status'>
-        {t('checking_your_saved_editions')}
+        {t('opening_this_point_of_view')}
       </p>
     );
-  // Pinned examples and full Wikipedia articles have separate revisions of the same title.
-  const onFullArticle = (id: GroupId) =>
-    !article.live && shelves.some((shelf) => shelf.id === id && shelf.selections.some(({ passage: { original } }) => original.live && original.title === article.title));
-  const preferred =
-    requested ??
-    follows.find((id) => (id === 'planetary' && status === 'loading' && planetaryTitles.includes(article.title)) || versionFor(article, id) || onFullArticle(id));
-  if (preferred && onFullArticle(preferred)) {
-    const next = new URLSearchParams(params);
-    next.set('full', '1');
-    return <Navigate replace to={'?' + next} />;
-  }
-  if (preferred === 'planetary' && planetaryTitles.includes(article.title) && !edition && status === 'loading') {
-    return (
-      <p className='status' role='status'>
-        {t('verifying_the_planetary_desk_edition')}
-      </p>
-    );
-  }
-  if (requested === 'planetary' && !versionFor(article, 'planetary')) {
-    return (
-      <section className='status'>
-        <h1>{t('planetary_desk_version_unavailable')}</h1>
-        <p>{t('unavailable_edition', { title: article.title })}</p>
-        <Link to={`/wiki/${pathForTitle(article.title)}?v=baseline`}>{t('read_the_wikipedia_baseline')}</Link> · <Link to='/groups'>{t('check_the_publisher')}</Link>
-      </section>
-    );
-  }
-  const selected = requested && versionFor(article, requested) ? requested : defaultGroup(article, follows);
-  const group = mode === 'compare' && selected === 'baseline' && !params.has('b') ? article.versions[0].groups[0] : selected;
-  const version = versionFor(article, group)!;
-  const path = `/wiki/${pathForTitle(article.title)}`;
-  const query = articleSource(params);
-  if (requested || mode === 'compare') query.set('v', group);
-  const suffix = query.size ? '?' + query : '';
+
+  const found = requested && versionFor(article, requested);
+  const preferred = found ? requested : (first.find((id) => versionFor(article, id)) ?? 'baseline');
+  const version = versionFor(article, preferred)!;
+  const path = '/wiki/' + pathForTitle(article.title);
+  const source = articleSource(params).toString();
+  const linkTo = (page: string, query = '') => path + page + (source || query ? '?' + [source, query].filter(Boolean).join('&') : '');
+  const view = requested ? 'v=' + preferred : '';
+  const editing = mode === 'read' && params.get('edit') === '1';
+  const tab = (name: string, active: boolean, to: string, className?: string) => (
+    <Link className={className} to={to} aria-current={active ? 'page' : undefined}>
+      {name}
+    </Link>
+  );
 
   return (
     <div className='article-layout'>
@@ -158,36 +138,32 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
       <header className='article-header'>
         <div className='article-title'>
           <h1>{article.title}</h1>
-          <WatchButton key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
+          <ViewPicker article={article} current={version} shelves={shelves} linkTo={(query) => linkTo('', query)} />
         </div>
         <nav className='tabs' aria-label={t('article_views')}>
-          <NavLink to={`${path}${suffix}`} end>
-            {t('read')}
-          </NavLink>
-          <NavLink to={`${path}/compare${mode === 'compare' ? '?' + params : suffix}`}>{t('compare_versions')}</NavLink>
-          <NavLink to={`${path}/history${suffix}`}>{t('history')}</NavLink>
+          {tab(t('article'), mode === 'read' && !editing, linkTo('', view))}
+          {(article.versions.length > 1 || mode === 'compare') && tab(t('compare'), mode === 'compare', linkTo('/compare', view))}
+          {tab(t('edit'), editing, linkTo('', [view, 'edit=1'].filter(Boolean).join('&')), 'tabs-end')}
+          {tab(t('history'), mode === 'history', linkTo('/history', view))}
+          <SaveButton key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
         </nav>
       </header>
-      <VersionRail article={article} current={version} group={group} mode={mode} follows={follows} />
-      <AppearanceRail />
+      {mode === 'read' && (
+        <aside className='rail' aria-label={t('article_navigation')}>
+          <Contents key={version.cid} blocks={version.blocks} />
+        </aside>
+      )}
       <div className='article-main'>
-        {(isIssueId(requested) || isCommunityId(requested)) && !versionFor(article, requested) && (
-          <p className='choose-note'>{selected === 'baseline' ? t('show_wikipedia') : t('show_next_edition')}</p>
-        )}
-        {params.has('oldid') && (
-          <p className='revision-notice'>
-            {t('viewing_revision', { revision: article.baseline.wikipediaRevision })}{' '}
-            <Link to={path + '?full=1&v=baseline'} onClick={() => retryArticle(article.title, true)}>
-              {t('latest_article')}
-            </Link>
-          </p>
-        )}
-        <SavedForArticle article={article} shelves={shelves} />
-        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} onEdit={setDraft} />}
+        {requested && !found && <p className='choose-note'>{t('point_of_view_unavailable')}</p>}
+        {mode === 'read' && <ReadView key={version.cid} article={article} version={version} editing={editing} linkTo={linkTo} onEdit={setDraft} />}
         {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
-        {mode === 'compare' && <CompareView article={article} group={group} />}
-        {mode === 'history' && <Activity key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />}
-        {mode === 'history' && <HistoryView version={version} group={group} />}
+        {mode === 'compare' && <CompareView article={article} current={version} />}
+        {mode === 'history' && (
+          <>
+            {preferred !== 'baseline' && <HistoryView version={version} title={article.title} />}
+            <Activity key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
+          </>
+        )}
       </div>
     </div>
   );

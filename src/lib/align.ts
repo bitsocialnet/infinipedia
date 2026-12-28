@@ -36,41 +36,16 @@ export function compareBlocks(left: Block[], right: Block[], maxEditLength?: num
   return rows;
 }
 
-// For reading one version with notes in the margin: for each block of `current`, what `other` has in its
-// place. Blocks where `other` matches are absent from the map. `changed` with an empty `replacedBy` means
-// `other` drops the block; `insertedAfter` holds blocks only `other` has, right after this one.
-export type MarginNote = { changed: boolean; replacedBy: Block[]; insertedAfter: Block[] };
-
-export function marginNotes(current: Block[], other: Block[]): Map<number, MarginNote> {
-  const notes = new Map<number, MarginNote>();
-  const noteAt = (index: number) => {
-    let note = notes.get(index);
-    if (!note) {
-      note = { changed: false, replacedBy: [], insertedAfter: [] };
-      notes.set(index, note);
-    }
-    return note;
-  };
+// Where `current` reads differently from `other`, so a point of view can show which words are its own.
+export function changedBlocks(current: Block[], other: Block[]): Set<number> {
+  const changed = new Set<number>();
   let index = 0;
-  for (const row of compareBlocks(current, other)) {
-    if (row.type === 'same') {
-      index += row.blocks.length;
-      continue;
-    }
-    if (row.left.length === 0) {
-      noteAt(Math.max(0, index - 1)).insertedAfter.push(...row.right);
-      continue;
-    }
-    // Pair replaced blocks one to one; extra replacement blocks go with the last replaced block.
-    row.left.forEach((_, offset) => {
-      const last = offset === row.left.length - 1;
-      const note = noteAt(index + offset);
-      note.changed = true;
-      note.replacedBy.push(...(last ? row.right.slice(offset) : row.right.slice(offset, offset + 1)));
-    });
-    index += row.left.length;
+  for (const row of compareBlocks(other, current)) {
+    const blocks = row.type === 'same' ? row.blocks : row.right;
+    if (row.type === 'changed') blocks.forEach((_, offset) => changed.add(index + offset));
+    index += blocks.length;
   }
-  return notes;
+  return changed;
 }
 
 export type WordPart = { text: string; change: 'same' | 'removed' | 'added' };

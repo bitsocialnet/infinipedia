@@ -84,10 +84,7 @@ export async function checkWatched(signal: AbortSignal) {
       const current = read(entry.title);
       // Changing the reviewed point, removing or re-adding a watch invalidates outstanding checks.
       if (current?.id !== entry.id || current.checked !== entry.checked) continue;
-      if (latest.has(entry.title)) {
-        retryArticle(entry.title, true);
-        retryArticle(entry.title, false);
-      }
+      if (latest.has(entry.title)) retryArticle(entry.title);
       // A delayed reply only writes status for its watch ID. It cannot resurrect a removed title.
       localStorage.setItem(resultKey(entry.id), JSON.stringify({ latest: latest.get(entry.title), checked: Date.now() }));
       if (read(entry.title)?.id !== entry.id) localStorage.removeItem(resultKey(entry.id));

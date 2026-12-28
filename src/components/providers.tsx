@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { openSourceAi } from '../site';
 import { addressPattern } from '../lib/community/messages';
+import { communityId } from '../lib/community/store';
 import { defaultProviders, parseProviders, saveProviders, useProviders } from '../lib/community/providers';
+import { useFollows } from '../lib/follows';
 
 // Accepts the address itself or a link that contains it.
 const findAddress = (value: string) => value.split(/[^1-9A-HJ-NP-Za-km-z]+/).find((part) => addressPattern.test(part));
@@ -11,6 +14,7 @@ export function OpenGroup() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [error, setError] = useState(false);
+  const added = useFollows().includes(communityId(openSourceAi.address));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const address = findAddress(String(new FormData(event.currentTarget).get('address') ?? ''));
@@ -19,6 +23,12 @@ export function OpenGroup() {
   }
   return (
     <form className='open-group' onSubmit={submit}>
+      {!added && (
+        <p>
+          <Link to={'/group/' + openSourceAi.address}>{openSourceAi.name}</Link>
+          <small>{t('open_source_ai_description')}</small>
+        </p>
+      )}
       <label htmlFor='group-address'>{t('group_address')}</label>
       <div className='search-field'>
         <input id='group-address' name='address' required spellCheck={false} autoCapitalize='off' autoComplete='off' placeholder='12D3KooW…' />

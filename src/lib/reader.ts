@@ -13,6 +13,8 @@ export type Reading = {
   referenceLists: Map<number, string[][]>;
   figures: Map<number, Figure[]>;
   tables: Map<number, Table[]>;
+  // The box beside a Wikipedia opening. A row without a value is a heading.
+  picture?: Figure;
   facts: [string, Run[]][];
 };
 
@@ -114,14 +116,17 @@ export function extractReading(html: string): Reading {
   for (const ref of body.querySelectorAll('ol.references li[id]')) references.set(ref.id, inline(ref.querySelector('.reference-text') ?? ref));
 
   const box = body.querySelector('table.infobox');
+  const picture = box ? figure(box) : undefined;
   if (box) {
-    const image = figure(box);
-    if (image) add(figures, 0, image);
     for (const row of box.querySelectorAll(':scope > tbody > tr')) {
-      const heading = row.querySelector(':scope > th');
+      const heading = row.querySelector(':scope > th:not(.infobox-above)');
       const value = row.querySelector(':scope > td');
-      if (heading && value && clean(heading.textContent) && clean(value.textContent)) facts.push([clean(heading.textContent), inline(value)]);
+      if (!heading || !clean(heading.textContent)) continue;
+      if (!value) facts.push([clean(heading.textContent), []]);
+      else if (clean(value.textContent)) facts.push([clean(heading.textContent), inline(value)]);
     }
+    // A heading needs rows of its own.
+    for (let i = facts.length - 1; i >= 0; i--) if (!facts[i][1].length && !facts[i + 1]?.[1].length) facts.splice(i, 1);
   }
 
   for (const el of body.querySelectorAll('p, h2, h3, h4, h5, h6, li, dt, dd, figure, .thumb, table.wikitable, pre, ol.references')) {
@@ -163,5 +168,5 @@ export function extractReading(html: string): Reading {
     }
     lines.push(runs);
   }
-  return { blocks, lines, sections, references, referenceLists, figures, facts, tables };
+  return { blocks, lines, sections, references, referenceLists, figures, picture, facts, tables };
 }

@@ -23,7 +23,7 @@ void i18next.use(initReactI18next).init({
 // The initial language can still be loading when the reader makes a choice.
 // Only the most recent request may change the language or save a preference.
 let pending: AbortController | undefined;
-export function cancelLanguageChange() {
+function cancelLanguageChange() {
   pending?.abort();
   pending = undefined;
 }

@@ -15,7 +15,7 @@ self.onmessage = async ({ data: { job, expected } }: MessageEvent<{ job: Signing
       if ((await activeAccount())?.publicKey !== expected) return changed();
       self.postMessage({ token });
     } catch (error) {
-      self.postMessage({ error: error instanceof Error ? error.message : 'Could not sign this change.' });
+      self.postMessage({ error: error instanceof Error ? error.message : 'Could not save this edit.' });
     }
   } catch {
     self.postMessage({ unavailable: true });

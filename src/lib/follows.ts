@@ -1,15 +1,16 @@
-// The groups a reader follows, in order of preference, kept in localStorage. The first followed group that
-// publishes a version of an article is the one the reader sees; the baseline is always the last fallback.
+// The points of view a reader chose, in order, kept in localStorage. An article opens with the first one that covers it.
+// Whatever comes after Wikipedia (`baseline`) was added for its updates and waits in the article's menu.
 import { useSyncExternalStore } from 'react';
 import { defaultFollows, editorialGroupIds, isCommunityId, isIssueId, type GroupId } from '../data/groups';
 
 const storageKey = 'infinipedia:follows';
+const isAdded = (id: unknown) => isIssueId(id) || isCommunityId(id);
 const listeners = new Set<() => void>();
 
 function read(): GroupId[] {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as unknown;
-    if (Array.isArray(stored)) return stored.filter((id): id is GroupId => editorialGroupIds.includes(id as GroupId) || isIssueId(id) || isCommunityId(id));
+    if (Array.isArray(stored)) return stored.filter((id): id is GroupId => id === 'baseline' || editorialGroupIds.includes(id as GroupId) || isAdded(id));
   } catch {
     // Unreadable storage falls back to the defaults below.
   }
@@ -49,18 +50,11 @@ export function useFollows() {
 }
 
 export function toggleFollow(group: GroupId) {
-  write(snapshot.includes(group) ? snapshot.filter((id) => id !== group) : [group, ...snapshot]);
+  if (snapshot.includes(group)) write(snapshot.filter((id) => id !== group));
+  else write([...(snapshot.length ? snapshot : ['baseline' as const]), group]);
 }
 
-export function moveFollow(group: GroupId, direction: -1 | 1) {
-  const from = snapshot.indexOf(group);
-  const to = from + direction;
-  if (from < 0 || to < 0 || to >= snapshot.length) return;
-  const next = [...snapshot];
-  [next[from], next[to]] = [next[to], next[from]];
-  write(next);
-}
-
-export function resetFollows() {
-  write(defaultFollows);
+export function openFirst(group: GroupId) {
+  const added = snapshot.filter((id) => id !== group && isAdded(id));
+  write(group === 'baseline' ? ['baseline', ...added] : [group, 'baseline', ...added]);
 }

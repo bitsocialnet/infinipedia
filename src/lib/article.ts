@@ -1,8 +1,8 @@
-// Resolves a title into its Wikipedia baseline and the bundled guide opening. Signed editions and groups are
-// layered on top in edition-version.ts and issue-version.ts, where publishers of the same version share one entry.
+// Resolves a title into its Wikipedia text and the points of view bundled with the reader. Signed editions and groups
+// are layered on top in edition-version.ts and issue-version.ts, where publishers of the same text share one entry.
 import { excerptFor, type BaselineSnapshot } from '../data/excerpts';
-import { groups, type GroupId } from '../data/groups';
-import { guideForTitle } from '../data/guides';
+import { sideIds, type GroupId } from '../data/groups';
+import { guideForTitle, guideWriter } from '../data/guides';
 import { parseBlocks, type Block } from './blocks';
 import { baselineRecord } from './baseline-record';
 import type { EditionSource } from './edition';
@@ -44,7 +44,7 @@ export type Version = {
 export type Article = {
   title: string;
   baseline: BaselineSnapshot;
-  // Whether the baseline was fetched from Wikipedia just now rather than read from a pinned excerpt.
+  // Whether the text was fetched from Wikipedia just now. The few saved excerpts stand in when Wikipedia is out of reach.
   live: boolean;
   versions: Version[];
 };
@@ -67,20 +67,36 @@ async function buildArticle(baseline: BaselineSnapshot, live: boolean): Promise<
     groups: ['baseline'],
     history: [root],
   };
+  const versions = [baselineVersion];
   const guide = guideForTitle(baseline.title);
-  const defaults = [baselineVersion];
   if (guide && baselineVersion.blocks[0]?.kind === 'paragraph') {
-    // A bundled editorial overlay replaces only the opening paragraph. Keep all later links and references.
-    const sources = guide.sides.map((side) => side.source);
-    const blocks: Block[] = [{ kind: 'paragraph', text: guide.lead }, ...baselineVersion.blocks.slice(1)];
-    const body = guide.lead + root.body.slice(baselineVersion.blocks[0].text.length);
-    const overlay = { author: groups.guides.name, lead: guide.lead, sources, summary: guide.question };
-    const cid = await cidOf({ parent: root.cid, ...overlay });
-    const guideSource = sourceId ? await cidOf({ parent: sourceId, ...overlay }) : undefined;
-    const revision = { author: groups.guides.name, cid, parentCid: root.cid, body, sources, summary: guide.question, createdAt: '' };
-    defaults.unshift({ cid, sourceId: guideSource, body, blocks, groups: ['guides'], history: [revision, root] });
+    // Our own points of view replace only the opening paragraph. Keep all later links and references.
+    const openings: { group: GroupId; lead: string; sources: EditionSource[] }[] = [
+      { group: 'guides', lead: guide.lead, sources: guide.sides.map((side) => side.source) },
+    ];
+    guide.sides.forEach(({ opening, source }, index) => {
+      if (opening) openings.push({ group: sideIds[index], lead: opening, sources: [source] });
+    });
+    for (const { group, lead, sources } of openings) {
+      const overlay = { author: guideWriter, lead, sources, summary: guide.question };
+      const cid = await cidOf({ parent: root.cid, ...overlay });
+      const { blocks, body } = withOpening(baselineVersion, lead);
+      const revision = { author: guideWriter, cid, parentCid: root.cid, body, sources, summary: guide.question, createdAt: '' };
+      versions.unshift({
+        cid,
+        sourceId: sourceId && (await cidOf({ parent: sourceId, ...overlay })),
+        body,
+        blocks,
+        groups: [group],
+        history: [revision, root],
+      });
+    }
   }
-  return { title: baseline.title, baseline, live, versions: defaults };
+  return { title: baseline.title, baseline, live, versions };
+}
+
+export function withOpening({ body, blocks }: Version, lead: string): { body: string; blocks: Block[] } {
+  return { body: lead + body.slice(blocks[0].text.length), blocks: [{ kind: 'paragraph', text: lead }, ...blocks.slice(1)] };
 }
 
 // Wikipedia titles start with a capital letter and use spaces; URLs use underscores.
@@ -91,32 +107,35 @@ export const titleFromPath = (path: string) => {
 export const pathForTitle = (title: string) => encodeURIComponent(title.replace(/ /g, '_'));
 
 // React's use() must see the same promise on the render after suspension, including on failure.
-const cache = new Map<string, Promise<ArticleResult>>();
-const cacheKey = (title: string, full: boolean, revision?: number) => JSON.stringify([full && revision ? null : title, full, revision]);
+const cache = new Map<string | number, Promise<ArticleResult>>();
+const cacheKey = (title: string, revision?: number) => revision ?? title;
 
-export function retryArticle(title: string, full: boolean, revision?: number) {
-  cache.delete(cacheKey(title, full, revision));
+export function retryArticle(title: string, revision?: number) {
+  cache.delete(cacheKey(title, revision));
 }
 
-async function resolve(title: string, full: boolean, revision?: number): Promise<ArticleResult> {
-  const excerpt = full ? undefined : excerptFor(title);
-  if (excerpt) return { status: 'ok', article: await buildArticle(excerpt, false) };
+async function resolve(title: string, revision?: number): Promise<ArticleResult> {
   try {
     const baseline = await fetchBaseline(title, revision);
-    if (!baseline) return { status: 'missing', title };
-    // A redirect such as "134340 Pluto" lands on a title with a pinned excerpt.
-    const redirected = full ? undefined : excerptFor(baseline.title);
-    return { status: 'ok', article: await buildArticle(redirected ?? baseline, !redirected) };
+    return baseline ? { status: 'ok', article: await buildArticle(baseline, true) } : { status: 'missing', title };
   } catch (error) {
+    const excerpt = revision ? undefined : excerptFor(title);
+    if (excerpt) return { status: 'ok', article: await buildArticle(excerpt, false) };
     return { status: 'error', title, message: error instanceof Error ? error.message : String(error) };
   }
 }
 
-export function loadArticle(title: string, full = false, revision?: number) {
-  const key = cacheKey(title, full, revision);
+// Older signed links quote the saved excerpt itself.
+export async function loadExcerpt(title: string): Promise<ArticleResult> {
+  const excerpt = excerptFor(title);
+  return excerpt ? { status: 'ok', article: await buildArticle(excerpt, false) } : { status: 'missing', title };
+}
+
+export function loadArticle(title: string, revision?: number) {
+  const key = cacheKey(title, revision);
   let pending = cache.get(key);
   if (!pending) {
-    pending = resolve(title, full, revision);
+    pending = resolve(title, revision);
     // A single large article can contain thousands of text runs. Keep a small recent set.
     if (cache.size >= 12) cache.delete(cache.keys().next().value!);
   } else {
@@ -128,5 +147,10 @@ export function loadArticle(title: string, full = false, revision?: number) {
 
 export const versionFor = (article: Article, group: GroupId) => article.versions.find((version) => version.groups.includes(group));
 
-// Older live links and pinned excerpts identify the exact rendered version.
+// The order of the points of view menu: Wikipedia, then each side, then everyone else.
+const menuOrder: GroupId[] = ['baseline', ...sideIds, 'planetary', 'guides'];
+const rank = ({ groups }: Version) => menuOrder.indexOf(groups[0]) + 1 || menuOrder.length + 1;
+export const viewsOf = (article: Article) => article.versions.toSorted((a, b) => rank(a) - rank(b));
+
+// Older live links and saved excerpts identify the exact rendered version.
 export const sourceVersion = (article: Article, id: string) => article.versions.find((version) => version.sourceId === id || version.cid === id);

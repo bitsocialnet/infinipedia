@@ -48,20 +48,20 @@ function IssueReader({ issue }: { issue: Issue }) {
     }
   }
   return (
-    <article className='issue'>
+    <article className='page issue'>
       <title>{t('issue_title', { name: index.name, number })}</title>
       <header>
         <p className='issue-meta'>{t('signed_issue', { number, date: formatDate(index.issuedAt) })}</p>
         <h1>{index.name}</h1>
-        <p className='publisher-intro'>{index.principles}</p>
+        <p className='lede'>{index.principles}</p>
         <div className='version-actions'>
           {older && <Link to={'/edition/' + installed.issue.token}>{t('open_the_issue_saved_in_this_browser')}</Link>}
           {!older && (!following || !current) && (
             <button type='button' disabled={!ready || busy} className='fork-primary' onClick={() => void follow()}>
-              {newer ? (following ? t('use_issue', { number }) : t('follow_from', { number })) : t('follow_name', { name: index.name })}
+              {newer && following ? t('use_issue', { number }) : t('add_to_my_points_of_view')}
             </button>
           )}
-          {current && following && <Link to='/groups'>{t('following_manage_in_groups')}</Link>}
+          {current && following && <Link to='/groups'>{t('added_to_your_points_of_view')}</Link>}
           {current && mine && <Link to='/publish'>{t('prepare_next_issue')}</Link>}
           <SignatureDetails className='issue-identity' summary={t('publisher_identity')} description={t('the_issue_is_signed_by_the_key')} publicKey={index.publicKey}>
             <p>{t('issue_id')}</p>
@@ -83,15 +83,12 @@ function IssueReader({ issue }: { issue: Issue }) {
                 </a>
               </p>
             ) : (
-              <p className='issue-info'>
-                {index.feed ? t('publish_new_issues_at_the_same_update') : t('updates_travel_by_link_open_the_publishers')}{' '}
-                {t('following_gives_this_edition_priority_on_matching')}
-              </p>
+              <p className='issue-info'>{index.feed ? t('publish_new_issues_at_the_same_update') : t('updates_travel_by_link_open_the_publishers')}</p>
             )}
           </>
         )}
         {error && <p role='alert'>{localizeError(error)}</p>}
-        <ShareLink label={t('share_this_issue')} file={mine && current && index.feed ? undefined : { issue: token }} />
+        <ShareLink file={mine && current && index.feed ? undefined : { issue: token }} />
         {mine && current && index.feed && (
           <details className='issue-file' open>
             <summary>{t('publish_updates')}</summary>
@@ -105,7 +102,7 @@ function IssueReader({ issue }: { issue: Issue }) {
       <h2 className='issue-heading'>{selections.length === 1 ? t('in_this_issue') : t('issue_articles', { number: selections.length })}</h2>
       {selections.map(({ passage, token: link, cid: selectionId }) => {
         const edit = passage.edits.at(-1)!;
-        const { title, live } = passage.original;
+        const { title } = passage.original;
         return (
           <section className='issue-entry' key={selectionId}>
             <div>
@@ -122,7 +119,7 @@ function IssueReader({ issue }: { issue: Issue }) {
                 <a href={edit.source} rel='ugc noreferrer'>
                   {t('source_at', { host: new URL(edit.source).hostname })}
                 </a>
-                {current && <Link to={'/wiki/' + pathForTitle(title) + '?v=' + id + (live ? '&full=1' : '')}>{t('read_in_article')}</Link>}
+                {current && <Link to={'/wiki/' + pathForTitle(title) + '?v=' + id}>{t('read_in_the_article')}</Link>}
               </div>
             </div>
           </section>
@@ -152,7 +149,7 @@ export function IssuePage() {
       <section className='status'>
         <h1>{t('this_edition_could_not_be_verified')}</h1>
         <p>{t('check_the_full_link_and_that_this')}</p>
-        <Link to='/groups'>{t('groups_you_follow')}</Link>
+        <Link to='/groups'>{t('points_of_view')}</Link>
       </section>
     );
   return <IssueReader issue={issue} key={issue.cid} />;

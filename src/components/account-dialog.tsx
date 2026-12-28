@@ -141,13 +141,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
     );
   }
   return (
-    <ToolDialog
-      title={view === 'signup' && !host && !account ? t('your_signing_key') : titles[view]()}
-      done={t('close')}
-      close={close}
-      locked={locked}
-      className='account-dialog'
-    >
+    <ToolDialog title={titles[view]()} done={t('close')} close={close} locked={locked} className='account-dialog'>
       <div className='account-content' key={view}>
         {unavailable && <p role='alert'>{accountError('storage_failed')}</p>}
         {(view === 'signup' || view === 'login' || view === 'credentials') && (
@@ -329,7 +323,7 @@ function LoginForm({
           </label>
           <p className='account-note'>{t('local_key_explanation')}</p>
           <button className='fork-primary' type='submit' disabled={busy}>
-            {t('create_local_key')}
+            {t('create_account')}
           </button>
         </form>
       )}
@@ -470,8 +464,8 @@ function AccountPanel({ account, busy, submit, show }: { account: Account; busy:
           )}
         </div>
       </section>
-      <section>
-        <h3>{t('profile_hosting')}</h3>
+      <details open={!!profile?.started || !!node}>
+        <summary>{t('profile_hosting')}</summary>
         {profile?.started && <p className='profile-status'>{t('profile_running', { host: new URL(profile.node).host })}</p>}
         {node && !profile?.started && !busy && <p>{t('profile_not_running', { host: new URL(node).host })}</p>}
         {!node && <p>{t('your_identity_can_sign_edits_without_a')}</p>}
@@ -490,7 +484,7 @@ function AccountPanel({ account, busy, submit, show }: { account: Account; busy:
             {t('use_your_own_node')}
           </button>
         </div>
-      </section>
+      </details>
       <button type='button' className='text-button' disabled={busy} onClick={() => show('logout')}>
         {t('sign_out')}
       </button>

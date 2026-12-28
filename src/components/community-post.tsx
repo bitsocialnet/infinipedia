@@ -69,7 +69,7 @@ export function KeyNeeded({ children }: { children: string }) {
     <div className='key-needed'>
       <p>{children}</p>
       <button type='button' className='fork-primary' aria-haspopup='dialog' onClick={() => setOpen(true)}>
-        {t('set_up_your_key')}
+        {t('create_account')}
       </button>
       {open && (
         <Suspense fallback={null}>

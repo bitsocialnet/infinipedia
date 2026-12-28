@@ -1,40 +1,21 @@
 import { useGuideLabels } from '../lib/guide-labels';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { guides, type Guide } from '../data/guides';
+import { Link } from 'react-router-dom';
+import type { Guide } from '../data/guides';
+import { pathForTitle } from '../lib/article';
 import { sourceLink } from '../lib/source-text';
 
 export function QuestionList({ entries }: { entries: Guide[] }) {
-  const { questionLabel, topicLabel } = useGuideLabels();
+  const { questionLabel } = useGuideLabels();
   return (
     <ul className='question-list'>
       {entries.map((entry) => (
         <li key={entry.slug}>
-          <Link to={'/discover/' + entry.slug}>
-            <span>{questionLabel(entry)}</span>
-            <small>{topicLabel(entry.topic)}</small>
-          </Link>
+          <Link to={'/discover/' + entry.slug}>{questionLabel(entry)}</Link>
         </li>
       ))}
     </ul>
-  );
-}
-
-export function RandomQuestion({ except }: { except?: string }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  return (
-    <button
-      className='text-button surprise'
-      type='button'
-      onClick={() => {
-        const options = guides.filter((guide) => guide.slug !== except);
-        void navigate('/discover/' + options[Math.floor(Math.random() * options.length)].slug);
-      }}
-    >
-      {t('random_question')}
-    </button>
   );
 }
 
@@ -67,17 +48,30 @@ export function CopyPage({ label, path, page }: { label: string; path?: string; 
   );
 }
 
+// Planetary Desk writes the case for Pluto. Every other side has an opening of its own.
+export function sidePath({ title, sides }: Guide, index: number) {
+  const view = sides[index].opening ? `side-${index + 1}` : index ? 'planetary' : 'baseline';
+  return `/wiki/${pathForTitle(title)}?v=${view}`;
+}
+
 export function TwoReadings({ guide }: { guide: Guide }) {
+  const { t } = useTranslation();
   const { sideLabel } = useGuideLabels();
   return (
     <div className='two-readings'>
-      {guide.sides.map(({ heading, body, source }, index) => (
-        <section key={heading}>
+      {guide.sides.map(({ label, body, source }, index) => (
+        <section key={label}>
           <h2>{sideLabel(guide, index)}</h2>
           <p lang='en'>{body}</p>
-          <a href={sourceLink(source)} target='_blank' rel='noreferrer'>
-            {source.label}
-          </a>
+          <p className='source-line'>
+            {t('source')}{' '}
+            <a href={sourceLink(source)} target='_blank' rel='noreferrer'>
+              {source.label}
+            </a>
+          </p>
+          <Link className='button' to={sidePath(guide, index)}>
+            {t('read_from_this_point_of_view')}
+          </Link>
         </section>
       ))}
     </div>

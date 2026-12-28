@@ -1,4 +1,4 @@
-// Runs a real group on a disposable node and drives it from the built reader: propose, approve, read, discuss.
+// Runs a real community on a disposable node and drives it from the built reader: suggest, approve, read, discuss.
 // Usage: PKC_JS=/path/to/@pkcprotocol/pkc-js node --test tests/group-local.mjs   (see tests/group-node.mjs)
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -9,11 +9,11 @@ import { startGroupNode } from './group-node.mjs';
 const text = 'Tea is a hot drink. It is made by steeping leaves in water.';
 const article = `<div class="mw-parser-output"><p><b>Tea</b> is a hot drink. It is made by steeping leaves in water.</p><h2 id="History">History</h2><p>People have drunk tea for a long time.</p></div>`;
 
-test('a proposal waits for a group editor, then reaches a follower who never signed in', { timeout: 120_000 }, async (t) => {
+test('a suggestion waits for an editor, then reaches a reader who never made an account', { timeout: 120_000 }, async (t) => {
   const node = await startGroupNode();
   t.after(() => node.stop());
   const editorKey = await node.pkc.createSigner();
-  // The same file the guide gives to group owners.
+  // The same file the guide gives to community owners.
   const { title, description, ...options } = JSON.parse(await readFile(new URL('../docs/group.example.json', import.meta.url), 'utf8'));
   const community = await node.pkc.createCommunity({ title, description });
   await community.edit({ ...options, roles: { [editorKey.address]: { role: 'moderator' } } });
@@ -37,19 +37,16 @@ test('a proposal waits for a group editor, then reaches a follower who never sig
     });
     if (key !== undefined) {
       await page.goto(origin);
-      await page.getByRole('button', { name: 'Your key', exact: true }).click();
+      await page.locator('.account-button').click();
       const dialog = page.getByRole('dialog');
       if (key) {
-        await dialog.getByRole('button', { name: 'Use a backup key' }).click();
-        await dialog.getByLabel('Bitsocial backup key').fill(key);
-        await dialog.getByRole('button', { name: 'Import key' }).click();
-        await dialog.getByText('Your key is ready').waitFor();
+        await dialog.getByRole('button', { name: 'Use a recovery key' }).click();
+        await dialog.getByLabel('Recovery key', { exact: true }).fill(key);
+        await dialog.getByRole('button', { name: 'Open my account' }).click();
+        await dialog.getByText('Your account is ready').waitFor();
       } else {
-        await dialog.getByLabel('Public display name').fill('Ada');
-        await dialog
-          .getByRole('button', { name: /key/i })
-          .filter({ hasText: /create/i })
-          .click();
+        await dialog.getByLabel('Name', { exact: true }).fill('Ada');
+        await dialog.getByRole('button', { name: 'Create account', exact: true }).click();
         await dialog.getByText('Public address').waitFor();
       }
       await dialog.getByRole('button', { name: 'Close' }).click();
@@ -60,35 +57,35 @@ test('a proposal waits for a group editor, then reaches a follower who never sig
   const writer = await person('');
   await writer.goto(origin + '#/group/' + address);
   await writer.getByRole('heading', { name: 'Kitchen Table' }).waitFor();
-  await writer.getByText('No proposals are waiting.').waitFor();
-  await writer.goto(origin + '#/wiki/Tea?full=1');
-  await writer.getByRole('button', { name: 'Write a version' }).click();
+  await writer.getByText('Nothing published yet.').waitFor();
+  await writer.goto(origin + '#/wiki/Tea');
+  await writer.getByRole('link', { name: 'Edit', exact: true }).click();
   await writer.locator('#passage-0 .choose-passage').click();
-  await writer.getByLabel('Your wording').fill('Tea is a drink made by steeping leaves in hot water. It can be served hot or cold.');
+  await writer.getByLabel('Your text').fill('Tea is a drink made by steeping leaves in hot water. It can be served hot or cold.');
   await writer.getByLabel('Why change it?').fill('Tea can be cold');
-  await writer.getByLabel('Source URL').fill('https://example.org/iced-tea');
+  await writer.getByLabel('Link to a source').fill('https://example.org/iced-tea');
   await writer.getByLabel('Did AI write any of this?').selectOption('checked');
-  await writer.getByRole('button', { name: 'Sign and create link' }).click();
-  await writer.getByText('The writer says AI helped').waitFor();
-  await writer.getByText('Propose to a group').click();
-  await writer.getByRole('button', { name: 'Send proposal' }).click();
-  await writer.getByText('Proposal sent. It is waiting for the group’s editors.').waitFor();
+  await writer.getByRole('button', { name: 'Save and get a link' }).click();
+  await writer.getByText('Suggest to a community').waitFor();
+  await writer.getByText('Suggest to a community').click();
+  await writer.getByRole('button', { name: 'Send suggestion' }).click();
+  await writer.getByText('Sent. It is waiting for the community’s editors.').waitFor();
 
   const editor = await person(editorKey.privateKey.replace(/=+$/, ''));
   const follower = await person();
   await follower.goto(origin + '#/group/' + address);
-  await follower.getByRole('button', { name: 'Follow', exact: true }).click();
+  await follower.getByRole('button', { name: 'Add to my points of view', exact: true }).click();
   await follower.getByRole('heading', { name: 'Waiting for approval (1)' }).waitFor();
-  await t.test('a follower sees the queue but keeps reading Wikipedia until an editor approves', async () => {
+  await t.test('a reader sees the queue but keeps reading Wikipedia until an editor approves', async () => {
     assert.equal(await follower.getByRole('button', { name: 'Approve' }).count(), 0);
-    await follower.goto(origin + '#/wiki/Tea?full=1');
+    await follower.goto(origin + '#/wiki/Tea');
     await follower.getByText(text).waitFor();
     assert.equal(await follower.getByText('It can be served hot or cold.').count(), 0);
   });
 
   await editor.goto(origin + '#/group/' + address);
   await editor.getByRole('button', { name: 'Approve' }).click();
-  await editor.getByText('Decision sent.').waitFor();
+  await editor.getByText('Sent. It shows here in about a minute.').waitFor();
   await follower.goto(origin + '#/group/' + address);
   await follower.getByRole('heading', { name: 'Tea', exact: true }).waitFor();
   for (;;) {
@@ -97,18 +94,27 @@ test('a proposal waits for a group editor, then reaches a follower who never sig
     await follower.waitForTimeout(1500);
   }
 
-  await t.test('the approved version opens by default, offline and after Wikipedia moves the paragraph', async () => {
+  await t.test('the approved edit is in the menu and opens first once chosen, offline and after Wikipedia moves the paragraph', async () => {
     await follower.route(node.network.gateways[0] + '/**', (route) => route.abort());
     follower.wikipediaMovesOn();
-    await follower.goto(origin + '#/wiki/Tea?full=1');
+    await follower.goto(origin + '#/wiki/Tea');
     await follower.reload();
     await follower.getByText('A new first paragraph.').waitFor();
+    await follower.getByText(text).waitFor();
+    await follower.getByRole('button', { name: '2 points of view' }).click();
+    await follower
+      .locator('.view-menu')
+      .getByRole('link', { name: /^Kitchen Table/ })
+      .waitFor();
+    await follower.getByRole('link', { name: 'Choose which opens first' }).click();
+    await follower.getByRole('radio', { name: /^Kitchen Table/ }).check();
+    await follower.goto(origin + '#/wiki/Tea');
     await follower.getByText('It can be served hot or cold.').waitFor();
     assert.equal(await follower.getByText(text).count(), 0);
     await follower.unroute(node.network.gateways[0] + '/**');
   });
 
-  await t.test('a reply answers the group’s question and appears in the discussion', async () => {
+  await t.test('a reply answers the community’s question and appears in the discussion', async () => {
     await writer.goto(origin + '#/group/' + address);
     for (;;) {
       await writer.getByRole('button', { name: 'Check for updates' }).click();
@@ -121,7 +127,7 @@ test('a proposal waits for a group editor, then reaches a follower who never sig
     await writer.getByText('Type the word "source" to show you read the rules.').waitFor();
     await writer.getByLabel('Your answer').fill('source');
     await writer.getByRole('button', { name: 'Send answer' }).click();
-    await writer.getByText('Reply sent.').waitFor();
+    await writer.getByText('Sent. Your reply shows here in about a minute.').waitFor();
     for (;;) {
       await writer.reload();
       const shown = writer.getByText('Thanks. Iced tea counts too.');
