@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cidOf } from '../src/lib/cid.ts';
 import { postToken, versionPost } from '../src/lib/community/post.ts';
+import { addressOf, transportOf } from '../src/lib/community/peers.ts';
 import { defaultProviders, parseProviders, providerUrl } from '../src/lib/community/providers.ts';
 import { addEdit, readPassage } from '../src/lib/passage.ts';
 import { openSite } from './browser.mjs';
@@ -32,6 +33,30 @@ test('providers are HTTPS or local, without logins, and a bad list never replace
   assert.deepEqual(parseProviders(defaultProviders), defaultProviders);
   for (const bad of [null, {}, { gateways: [], pubsub: ['https://a.example'] }, { gateways: ['https://a.example', 'nonsense'], pubsub: ['https://a.example'] }])
     assert.equal(parseProviders(bad), undefined);
+});
+
+test('a list saved before direct connections existed keeps to the services its reader chose', () => {
+  const old = { gateways: ['https://a.example'], pubsub: ['https://b.example'] };
+  assert.deepEqual(parseProviders(old), { ...old, route: 'services', routers: defaultProviders.routers });
+  assert.equal(parseProviders({ ...old, route: 'peers' }).route, 'peers');
+  assert.equal(parseProviders({ ...old, route: 'anything' }), undefined);
+  assert.equal(parseProviders({ ...old, routers: ['nonsense'] }), undefined);
+});
+
+test('only a public address is looked up for the map of connections', () => {
+  assert.equal(addressOf('/ip4/198.18.5.4/udp/4002/quic-v1/webtransport/certhash/uEi'), '198.18.5.4');
+  assert.equal(addressOf('/dns4/89-36-231-48.k51qzi5.libp2p.direct/tcp/4003/tls/ws'), '89.36.231.48');
+  for (const none of [
+    '/ip4/192.168.1.4/tcp/4001/ws',
+    '/ip4/10.0.0.1/tcp/1/ws',
+    '/ip4/127.0.0.1/tcp/1/ws',
+    '/dns4/node.example/tcp/443/tls/ws',
+    '/ip4/999.1.1.1/tcp/1/ws',
+    '/dns4/10-0-0-1.example/tcp/1/ws',
+  ])
+    assert.equal(addressOf(none), undefined, none);
+  assert.equal(transportOf('/ip4/198.18.5.4/udp/4002/quic-v1/webtransport/certhash/uEi'), 'WebTransport');
+  assert.equal(transportOf('/dns4/node.example/tcp/443/tls/ws'), 'WebSocket');
 });
 
 test('a chosen community changes an article only with edits its editors approved', async (t) => {

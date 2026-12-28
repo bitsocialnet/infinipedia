@@ -4,6 +4,7 @@ import PKC from '@pkcprotocol/pkc-js';
 import { unlock } from '../accounts/vault.ts';
 import { readPassage } from '../passage.ts';
 import { postToken } from './post.ts';
+import { peersOf } from './peers.ts';
 import type { Answer, Ask, Entry, FromWorker, GroupRecord, Problem, Reply, Role, ToWorker } from './messages.ts';
 import type { Providers } from './providers.ts';
 
@@ -26,16 +27,18 @@ class Failure extends Error {
   }
 }
 
-let connection: { key: string; client: Promise<Client> } | undefined;
-function connect({ gateways, pubsub }: Providers) {
-  const key = JSON.stringify([gateways, pubsub]);
-  if (connection?.key === key) return connection.client;
-  void connection?.client.then((old) => old.destroy()).catch(() => {});
+type Way = 'peers' | 'services';
+const connections = new Map<Way, { key: string; client: Promise<Client> }>();
+function connect(way: Way, { routers, gateways, pubsub }: Providers) {
+  const key = JSON.stringify(way === 'peers' ? routers : [gateways, pubsub]);
+  const open = connections.get(way);
+  if (open?.key === key) return open.client;
+  void open?.client.then((old) => old.destroy()).catch(() => {});
   const client = PKC({
-    ipfsGatewayUrls: gateways,
-    pubsubKuboRpcClientsOptions: pubsub,
+    ...(way === 'peers'
+      ? { libp2pJsClientsOptions: [{ key: 'libp2pjs' }], httpRoutersOptions: routers, ipfsGatewayUrls: [], pubsubKuboRpcClientsOptions: [] }
+      : { ipfsGatewayUrls: gateways, pubsubKuboRpcClientsOptions: pubsub, httpRoutersOptions: [] }),
     kuboRpcClientsOptions: [],
-    httpRoutersOptions: [],
     nameResolvers: [],
     resolveAuthorNames: false,
     validatePages: true,
@@ -45,11 +48,33 @@ function connect({ gateways, pubsub }: Providers) {
     pkc.on('error', () => {});
     return pkc;
   });
-  connection = { key, client };
-  client.catch(() => {
-    connection = undefined;
-  });
+  connections.set(way, { key, client });
+  client.catch(() => connections.delete(way));
   return client;
+}
+
+// Peers get this long before the services are tried, and the services then keep the job for a while.
+const patience = 12_000;
+const retryPeers = 5 * 60_000;
+let peersFailed = -Infinity;
+const wayOf = ({ route }: Providers): Way => (route === 'services' || (route === 'both' && performance.now() - peersFailed < retryPeers) ? 'services' : 'peers');
+
+// Returns the client that can load this group, so a post is only ever sent one way.
+async function reach(address: string, providers: Providers, signal: AbortSignal) {
+  const way = wayOf(providers);
+  const load = async (by: Way, ms: number) => {
+    const client = await limited(connect(by, providers), ms, signal);
+    return { client, community: await limited(client.getCommunity({ address }), ms, signal) };
+  };
+  if (way === 'services' || providers.route === 'peers') return load(way, 45_000);
+  try {
+    return await load('peers', patience);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const reached = await load('services', 45_000);
+    peersFailed = performance.now();
+    return reached;
+  }
 }
 
 function limited<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
@@ -104,8 +129,7 @@ async function entry(
   return { post: comment.cid, token, writer: comment.author.address, writerName: comment.author.displayName, at: comment.timestamp, standing, replies };
 }
 
-async function readGroup(client: Client, address: string, signal: AbortSignal): Promise<GroupRecord> {
-  const community = await limited(client.getCommunity({ address }), 45_000, signal);
+async function readGroup(community: Community, signal: AbortSignal): Promise<GroupRecord> {
   const editors = Object.fromEntries(Object.entries(community.roles ?? {}).flatMap(([who, value]) => (value ? [[who, value.role as Role]] : [])));
   const [posts, waiting] = await Promise.all([listed(community, signal), queued(community, signal)]);
   const entries = await Promise.all([
@@ -129,8 +153,8 @@ async function readGroup(client: Client, address: string, signal: AbortSignal): 
   };
 }
 
-async function readThread(client: Client, address: string, cid: string, signal: AbortSignal): Promise<Reply[]> {
-  const [community, post] = await limited(Promise.all([client.getCommunity({ address }), client.getComment({ cid })]), 45_000, signal);
+async function readThread(client: Client, community: Community, cid: string, signal: AbortSignal): Promise<Reply[]> {
+  const post = await limited(client.getComment({ cid }), 45_000, signal);
   const replies: Reply[] = [];
   const seen = new Set<string>();
   type Page = { comments: Listed[]; nextCid?: string };
@@ -228,9 +252,13 @@ function publish(id: number, publication: Publication, signal: AbortSignal) {
 }
 
 async function perform(id: number, ask: Ask, providers: Providers, signal: AbortSignal): Promise<Answer> {
-  const client = await connect(providers);
-  if (ask.type === 'group') return { group: await readGroup(client, ask.address, signal) };
-  if (ask.type === 'thread') return { replies: await readThread(client, ask.address, ask.post, signal) };
+  if (ask.type === 'network') {
+    const via = wayOf(providers);
+    return { network: { via, peers: via === 'peers' ? peersOf(await connect(via, providers)) : [] } };
+  }
+  const { client, community } = await reach(ask.address, providers, signal);
+  if (ask.type === 'group') return { group: await readGroup(community, signal) };
+  if (ask.type === 'thread') return { replies: await readThread(client, community, ask.post, signal) };
   const { account, seed } = await unlock(ask.account).catch(() => {
     throw new Failure('account');
   });
