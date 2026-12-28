@@ -1,0 +1,26 @@
+{
+  "title": "Kitchen Table",
+  "description": "Plain explanations of food and drink.",
+  "rules": ["Cite a source a reader can open.", "Say whether AI wrote any of it."],
+  "roles": {
+    "12D3KooW...the public address of an editor": { "role": "moderator" }
+  },
+  "settings": {
+    "challenges": [
+      {
+        "name": "publication-match",
+        "pendingApproval": true,
+        "options": {
+          "matches": "[{\"propertyName\":\"content\",\"regexp\":\"#/v/[A-Za-z0-9_-]{40,}\"}]",
+          "error": "Post a signed Infinipedia version."
+        },
+        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "reply": true } }]
+      },
+      {
+        "name": "question",
+        "options": { "question": "Type the word \"source\" to show you read the rules.", "answer": "source" },
+        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "post": true } }]
+      }
+    ]
+  }
+}

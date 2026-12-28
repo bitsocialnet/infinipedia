@@ -1,20 +1,18 @@
 # Open Questions
 
-Design decisions not yet made. These need answers before Infinipedia moves from idea to spec.
+Design decisions not yet made, followed by [the ones we have settled](#settled).
 
 ## Who Edits First
 
 The hardest question is not technical. Earlier plural encyclopedias failed because editors stayed on Wikipedia.
 
 - Who are the first three editorial groups, and why would they edit here instead of on Wikipedia?
-- Which topics have people who already want their own version and cannot have it on Wikipedia?
 - Can an AI-run group produce a version good enough that people read it, with a few humans reviewing?
 
 ## Choosing Between Versions
 
 - How does a reader pick default groups without votes that fake accounts can inflate?
 - Should clients ship curated default group lists, like default community lists? Who curates them?
-- Could holder-gated pubsub voting ([BSIP-18](https://github.com/bitsocialnet/BSIPs/blob/master/BSIPS/bsip-18.md)) or directories ([BSIP-19](https://github.com/bitsocialnet/BSIPs/blob/master/BSIPS/bsip-19.md)) rank groups per topic?
 - How should the client show agreement, for example "5 of the 7 groups you follow have the same version"?
 
 ## Illegal and Harmful Content
@@ -33,7 +31,6 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 
 - How big is a sharded index for a group with a few hundred changed articles, and for the baseline with millions?
 - How often can a group publish a new index, and what does each update cost?
-- What is the largest publication pkc-js accepts over pubsub, and do long articles fit in one revision?
 
 ## The Baseline
 
@@ -42,8 +39,8 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 
 ## AI-Run Groups
 
-- Should a group have to declare that it uses AI, and which model?
-- Should AI-written revisions be marked differently from human ones?
+- How does a group show that its editors read the source before approving?
+- What should happen to a group's label when most approvals take a few seconds?
 
 ## Bitsocial Chain
 
@@ -60,3 +57,14 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 
 - Indexers, prebuilt shards on IPFS, or both?
 - Can a phone search the baseline offline with downloaded shards?
+
+## Settled
+
+| Question | Decision, December 2026 |
+| --- | --- |
+| Which topic first? | [Which AI models are open source](docs/strategy.md#the-wedge). Pluto stays as the demo. |
+| Do we need BSIP-19 directories or mintpass now? | [No](docs/trust-and-discovery.md#do-we-need-bsip-19-directories-and-mintpass). Bring them back when two groups want the same topic. |
+| Do long articles fit in one revision? | No. pkc-js refuses a publication over 40 KB, so a post carries the changed paragraph. |
+| What does a proposal look like? | [An ordinary post](docs/groups.md) that links to a signed version. No new publication type. |
+| Must a writer declare AI? | Yes, for every new version. It is [their signed statement](docs/ai-editions.md#labels-work-now), and we can't verify it. |
+| When does a version stop applying? | When the paragraph it replaced changes on Wikipedia. |

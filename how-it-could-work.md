@@ -1,6 +1,6 @@
 # How It Could Work
 
-This is a sketch, not a spec. The protocol pieces would become an Application-category BSIP in `bitsocialnet/BSIPs` once the open questions are settled.
+This is a sketch, not a spec. Parts of it now work in a simpler form: [groups](docs/groups.md) are communities whose approved posts carry signed paragraphs. The full index, the imported baseline and search are still ideas. The protocol pieces would become an Application-category BSIP in `bitsocialnet/BSIPs` once the open questions are settled.
 
 ## Layers
 
@@ -54,6 +54,8 @@ The baseline has to be refreshed from new dumps on a schedule, by a job anyone c
 Grokipedia content is not imported. It is under the xAI Community License, which can be revoked and requires xAI's notices on every copy, and there is no official dump.
 
 ## Edit Proposals
+
+This works today with one difference: there is no index. An approved post is the decision.
 
 Anyone can propose a revision to a group. The proposal is published to the group over pubsub and passes the group's anti-spam challenges, like any Bitsocial publication. The group's moderators accept it, which updates the group index, or reject it.
 
