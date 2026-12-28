@@ -32,9 +32,9 @@ Don't say "the AI is accurate" or "the sources are verified". Say what the scrip
 
 ## What is decentralized here?
 
-**Good.** Each community runs on its owner's computer and is identified by its key. We cannot edit it, hide it from its readers or delete it. An edit is signed by its writer and opens from a link or a file, without our server. The services that carry community records can be replaced in the settings.
+**Good.** Each community runs on its owner's computer and is identified by its key. We cannot edit it, hide it from its readers or delete it. An edit is signed by its writer and opens from a link or a file, without our server. Its records reach a reader straight from other computers, and the settings show which ones.
 
-What is still central, and we should say it first: the article text comes from Wikipedia's servers, the site is served from one host, and the default providers are a short list. The code is open and a copy can be hosted anywhere.
+What is still central, and we should say it first: the article text comes from Wikipedia's servers, the site is served from one host, and a short list of services tells the browser which computers have a community. The code is open and a copy can be hosted anywhere.
 
 ## Doesn't this just move the moderation problem?
 

@@ -12,10 +12,10 @@ What works, what blocks a launch and what comes after. [Strategy](strategy.md) e
 | Question pages | 31 pages with their own address and preview image. They work without JavaScript. |
 | Source checks | A script finds all 93 quoted phrases in their sources. [How to maintain them](question-pages.md) |
 | Communities | Public queue, approval, discussion and offline reading. [Open-source AI](groups.md#the-first-one) is live on our node. |
-| Providers | The IPFS gateways and pubsub services can be replaced under **Points of view → Network settings**. [Details](providers.md) |
+| Network | Communities load over direct connections, with web services as a backup. **Settings** shows the connections on a map, and every address can be replaced. Articles still come from Wikipedia. [Details](providers.md) |
 | Accounts | An account on the device works. Email sign-up is built and hidden until a public service exists. [Details](accounts.md) |
 
-Tested on the public network: suggesting, approving, and reading the result in the article. Tested on a local node: the same, plus offline reading and replies. Not tested: a community with thousands of posts, Firefox and a physical phone.
+Tested on the public network: suggesting, approving, and reading the result in the article, through web services. Over direct connections: opening a community and an edit's discussion, and sending a post that the community refused. Tested on a local node: the same, plus offline reading and replies. Not tested: a community with thousands of posts, Firefox and a physical phone.
 
 ## What blocks Hacker News
 
@@ -38,6 +38,8 @@ Everything else can wait.
 
 | What | Why it waits | What it needs |
 | --- | --- | --- |
+| Discussion tab on every article | Needs a decision on where posts live | [One general community](directory-and-discussion.md#the-smallest-first-version), no server |
+| Infinipedia Pass and a voted list of points of view | Needs at least three communities, and 5chan Pass and Seedit Gold in use first | [The proposal](directory-and-discussion.md) |
 | Endorsements and a feed | Useful once a reader adds a few people | [A signed post format](trust-and-discovery.md), no server |
 | AI drafting into a community's queue | Needs a community that wants it | [A script the community runs](ai-editions.md) with its own model key |
 | Email sign-up | No public account service yet | Set the default host in `src/lib/accounts/client.ts` and have the service allow this site |
@@ -55,7 +57,6 @@ These need something that stays online. Nobody should have to use ours. Each get
 - Source checking on a schedule for communities that ask for it.
 - Media hosting.
 - Hosting for communities without their own node.
-- [BSIP-19](https://github.com/bitsocialnet/BSIPs/blob/master/BSIPS/bsip-19.md) directories, once two independent communities want the same topic.
 - A copy of Wikipedia that doesn't depend on Wikipedia's servers.
 
 ## What we won't do

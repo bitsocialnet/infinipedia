@@ -24,7 +24,7 @@ Wikipedia lets you switch the language of an article from a button beside its ti
 
 Old words survive in the code, in file formats and in web addresses. Changing those would break links people already have.
 
-Technical words belong inside **Technical details** or **Network settings**, which are closed until someone opens them.
+Technical words belong inside **Technical details** or the Network part of **Settings**.
 
 ## Rules for a screen
 
@@ -46,8 +46,8 @@ Checked on 28 December 2026 with the article on Pluto.
 | Beside the title | Languages | Listen, copy link, edit history | Points of view |
 | Under the title | Article, Talk, Read, Edit, View history, Save | “Fact-checked by Grok” | Article, Compare, Edit, History, Save |
 | Contents | Left | Left | Left |
-| Text size and color | A panel on the right | Light or dark | A small **Aa** menu |
+| Text size and color | A panel on the right | Light or dark | The settings button |
 | Who wrote this | In the history | One AI model, with suggestions from signed-in readers | One line above the text |
 | Seeing the other side | Read the talk page | No | One click |
 
-There is no Talk tab. Discussion belongs to a community and sits under each edit. The Wikipedia discussion is linked from **History**.
+There is no Talk tab yet. Discussion belongs to a community and sits under each edit, and there is a [proposal](directory-and-discussion.md#discussion) to collect it on the article. The Wikipedia discussion is linked from **History**.

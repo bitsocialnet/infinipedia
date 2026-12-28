@@ -43,9 +43,9 @@ Until there are enough communities, we choose the list by hand and say so.
 
 ## Do we need BSIP-19 directories and mintpass?
 
-**Not now.** [BSIP-19](https://github.com/bitsocialnet/BSIPs/blob/master/BSIPS/bsip-19.md) directories let people vote on which community should hold a topic, and a paid or verified pass makes each vote cost something. That solves a contest between communities. We have one, and it is ours.
+**Not before there are communities to list.** A directory lets people vote on which community comes first, and a paid pass makes each vote cost something. That solves a contest between communities. We have one, and it is ours.
 
-Bring it back when **two independent communities want to be the first result for one topic**, or when readers ask for a list of communities we don't choose ourselves. Even then a directory should order what a newcomer browses. It should never pick the point of view someone reads.
+There is now a [proposal](directory-and-discussion.md) for an Infinipedia Pass, one public list of communities, and the top three in an article's menu. Voting would order that list for newcomers. It would not change the text an article opens with unless a reader asks for that.
 
 ## Ways to cheat, and what happens
 
