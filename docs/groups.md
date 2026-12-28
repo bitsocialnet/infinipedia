@@ -74,6 +74,7 @@ A rejected post leaves the queue. The writer keeps the edit and can send it to a
 
 - A community's point of view appears in the menu of every article it changed, once the reader has chosen **Add to my points of view**. It opens first only if they pick it on the **Points of view** page.
 - Only edits an editor wrote or approved count. A waiting or unreviewed post never changes an article.
+- A writer can change the text of a post later, even after approval. Infinipedia ignores that and keeps the edit the editor approved. To correct it, suggest a new one.
 - An edit applies while the paragraph it changed still stands on Wikipedia, word for word. After that it stays in the menu, marked as written for an earlier text.
 - The last approved edits stay on the reader's device and work when the community is offline.
 - Added communities are checked at most every ten minutes.
@@ -103,7 +104,7 @@ PKC_JS=/path/to/node_modules/@pkcprotocol/pkc-js node --test tests/group-local.m
 PKC_JS=/path/to/node_modules/@pkcprotocol/pkc-js node --test tests/discussion-local.mjs
 ```
 
-Each takes about 20 seconds. The first suggests an edit, approves it as an editor, reads it with the network off, moves the paragraph on Wikipedia and posts a reply. The second starts discussions with the settings in `discussion.example.json`, replies, and removes them as a moderator and as the writer.
+Each takes about 20 seconds. The first suggests an edit, approves it as an editor, reads it with the network off, moves the paragraph on Wikipedia, posts a reply, and changes a post after its approval. The second starts discussions with the settings in `discussion.example.json`, replies, and removes them as a moderator and as the writer.
 
 On 28 December 2026 we did the same on the public network with Open-source AI and three separate browsers. The suggestion was accepted in 2 seconds. Another reader had the approved edit in the article 54 seconds after it was sent. Most of that is the community's node republishing its record.
 

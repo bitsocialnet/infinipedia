@@ -132,6 +132,7 @@ type Read = {
   author: { address: string; displayName?: string };
   replyCount?: number;
   lastReplyTimestamp?: number;
+  raw: { comment: { content?: string } };
 };
 const shared = ({ cid, author, timestamp, replyCount = 0 }: Read, standing: Entry['standing']) => ({
   post: cid,
@@ -149,8 +150,9 @@ function topic(comment: Read, standing: Entry['standing']): Topic | undefined {
 }
 
 async function entry(comment: Read, standing: Entry['standing']): Promise<Entry | undefined> {
-  // A discussion can quote a link to an edit without suggesting it.
-  const token = linkedArticle(comment.link) ? undefined : postToken(comment.content);
+  // A discussion can quote a link to an edit without suggesting it. A writer can change a post after an editor approved
+  // it, so only the text it was first signed with counts.
+  const token = linkedArticle(comment.link) ? undefined : postToken(comment.raw.comment.content);
   if (!token) return;
   try {
     const { original, edits } = await readPassage(token);
