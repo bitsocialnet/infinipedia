@@ -201,6 +201,14 @@ ins {
 textarea {
   resize: vertical;
 }
+/* Browsers draw the arrow against the border and ignore padding on it, so every select draws its own. */
+:root select:not([multiple]) {
+  padding-inline-end: 2.25rem;
+  appearance: none;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236f7888' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.2 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 0.75rem center / 0.75rem;
+}
 
 /* Shell */
 .topbar,
@@ -384,10 +392,10 @@ textarea {
   gap: 0.4rem;
 }
 .language-select select {
-  padding: 0.25rem 0.35rem;
+  padding-block: 0.35rem;
+  padding-inline-start: 0.65rem;
   border: 1px solid var(--rule-strong);
   border-radius: 6px;
-  background: var(--paper);
 }
 .content {
   min-height: 65vh;
