@@ -148,7 +148,7 @@ test('a writer and a separate reader share a collection, compare it and keep the
   await link(writer, 'Read it in the article').click();
   await writer.getByText('Point of view: Sam.').waitFor();
   await writer.getByText(wording, { exact: true }).waitFor();
-  await link(writer, 'Saved').click();
+  await link(writer, 'Saved').first().click();
   await link(writer, 'Publish your edits as a collection').click();
   await writer.getByLabel('Name', { exact: true }).fill(editionName);
   await writer.getByLabel('What is your point of view?').fill('A source for every change.');

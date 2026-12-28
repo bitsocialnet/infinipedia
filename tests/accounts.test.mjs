@@ -31,7 +31,7 @@ async function sign(page, name) {
   return (await readPassage(page.url().split('/v/')[1])).edits.at(-1);
 }
 async function publish(page, name) {
-  await page.getByRole('link', { name: 'Saved', exact: true }).first().click();
+  await page.locator('.topbar').getByRole('link', { name: 'Saved', exact: true }).click();
   await page.getByRole('link', { name: 'Publish your edits as a collection' }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('What is your point of view?').fill('Keep the history of the article.');

@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useDismiss } from '../lib/use-dismiss';
 import { LanguageSelect } from './language-select';
 
@@ -51,9 +52,29 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   return <Appearance.Provider value={{ preferences, update }}>{children}</Appearance.Provider>;
 }
 
-export function AppearanceButton() {
-  const { t } = useTranslation();
+// Rendered twice when the settings page is open, so each copy names its own radio buttons.
+export function AppearanceFields() {
   const { preferences, update } = useContext(Appearance)!;
+  const id = useId();
+  return (
+    <div className='appearance-fields'>
+      {(Object.keys(options) as Setting[]).map((setting) => (
+        <fieldset key={setting}>
+          <legend>{labels[setting]()}</legend>
+          {Object.entries(options[setting]).map(([value, label]) => (
+            <label key={value}>
+              <input type='radio' name={id + setting} value={value} checked={preferences[setting] === value} onChange={() => update({ [setting]: value })} />
+              <span>{label()}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
+export function SettingsButton() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -74,25 +95,21 @@ export function AppearanceButton() {
         ref={button}
         aria-expanded={open}
         aria-controls='appearance-menu'
-        aria-label={t('appearance')}
-        title={t('appearance')}
+        aria-label={t('settings')}
+        title={t('settings')}
         onClick={() => setOpen(!open)}
       >
-        Aa
+        <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinejoin='round' aria-hidden='true'>
+          <path d='M10.2 5.2L10.4 2.5L13.6 2.5L13.8 5.2L15.5 5.9L17.6 4.2L19.8 6.4L18.1 8.5L18.8 10.2L21.5 10.4L21.5 13.6L18.8 13.8L18.1 15.5L19.8 17.6L17.6 19.8L15.5 18.1L13.8 18.8L13.6 21.5L10.4 21.5L10.2 18.8L8.5 18.1L6.4 19.8L4.2 17.6L5.9 15.5L5.2 13.8L2.5 13.6L2.5 10.4L5.2 10.2L5.9 8.5L4.2 6.4L6.4 4.2L8.5 5.9z' />
+          <circle cx='12' cy='12' r='3' />
+        </svg>
       </button>
       <div className='appearance-menu' id='appearance-menu' hidden={!open}>
-        {(Object.keys(options) as Setting[]).map((setting) => (
-          <fieldset key={setting}>
-            <legend>{labels[setting]()}</legend>
-            {Object.entries(options[setting]).map(([value, label]) => (
-              <label key={value}>
-                <input type='radio' name={setting} value={value} checked={preferences[setting] === value} onChange={() => update({ [setting]: value })} />
-                <span>{label()}</span>
-              </label>
-            ))}
-          </fieldset>
-        ))}
+        <AppearanceFields />
         <LanguageSelect />
+        <Link to='/settings' onClick={() => setOpen(false)}>
+          {t('all_settings')}
+        </Link>
       </div>
     </div>
   );

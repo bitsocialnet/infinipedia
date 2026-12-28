@@ -85,7 +85,7 @@ test('a newcomer finds a question, switches point of view and compares', async (
     await page.getByText('From Wikipedia, the free encyclopedia').waitFor();
   });
 
-  await page.getByRole('link', { name: 'Browse', exact: true }).click();
+  await page.locator('.topbar').getByRole('link', { name: 'Browse', exact: true }).click();
   await t.test('skip to content focuses the main area without changing the hash route', async () => {
     await page.getByRole('heading', { name: 'Articles with more than one point of view', exact: true }).waitFor();
     const url = page.url();

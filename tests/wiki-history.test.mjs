@@ -52,7 +52,7 @@ test('a saved article can be checked, compared and edited at the chosen revision
   await a.goto(origin + '#/wiki/Tea');
   await button(a, 'Save this article').click();
   await button(a, 'Remove from Saved').waitFor();
-  await link(a, 'Saved').click();
+  await link(a, 'Saved').first().click();
   await link(a, 'Tea').waitFor();
   await a.reload();
   await link(a, 'Tea').waitFor();
@@ -82,7 +82,7 @@ test('a saved article can be checked, compared and edited at the chosen revision
   await button(a, 'Tea is a beverage.').click();
   assert.equal(await a.getByLabel('Your text').inputValue(), 'Tea is a beverage.');
   await button(a, 'Cancel').click();
-  await link(a, 'Saved').click();
+  await link(a, 'Saved').first().click();
   await button(a, 'Check for changes').click();
   await a.getByText('No changes', { exact: true }).waitFor();
   latest = 13;

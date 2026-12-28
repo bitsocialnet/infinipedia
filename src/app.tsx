@@ -29,6 +29,7 @@ const router = createHashRouter([
       { path: 'group/:address', lazy: async () => ({ Component: (await import('./views/community')).CommunityPage }) },
       { path: 'group/:address/:post', lazy: async () => ({ Component: (await import('./views/proposal')).ProposalPage }) },
       { path: 'library', element: <LibraryPage /> },
+      { path: 'settings', lazy: async () => ({ Component: (await import('./views/settings')).SettingsPage }) },
       { path: 'publish', lazy: async () => ({ Component: (await import('./views/publish')).PublishPage }) },
       {
         path: 'edition/:token',

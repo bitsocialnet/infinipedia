@@ -799,3 +799,92 @@ input[type='file'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Settings */
+.reading-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem 2rem;
+}
+.reading-settings .appearance-fields {
+  display: contents;
+}
+.reading-settings fieldset {
+  margin: 0;
+}
+.reading-settings .language-select label {
+  display: grid;
+  gap: 0.3rem;
+}
+.reading-settings .language-select span {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 1.25rem 0 0;
+}
+.settings-page :is(.create-account, .account-button) {
+  padding-inline: 0.75rem;
+  border: 1px solid var(--rule-strong);
+}
+.settings-page .create-account {
+  display: none;
+}
+.settings-page .account-button :is(span:not(.account-monogram), bdi) {
+  display: inline;
+}
+.choices {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+.choices label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  cursor: pointer;
+}
+.choices input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--lapis);
+  transform: translateY(0.15rem);
+}
+.peer-map {
+  display: block;
+  width: 100%;
+  margin-block: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper-sunk);
+}
+.peer-map path {
+  fill: var(--rule-strong);
+}
+.peer-map circle {
+  fill: var(--lapis);
+  stroke: var(--paper);
+}
+.rows.peers li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.peers :is(small, code) {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.peers small {
+  grid-area: 2 / 1 / auto / -1;
+}

@@ -150,7 +150,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await received.getByRole('heading', { name: 'This link does not work' }).waitFor();
     await received.close();
   });
-  await a.getByRole('link', { name: 'Saved', exact: true }).first().click();
+  await a.locator('.topbar').getByRole('link', { name: 'Saved', exact: true }).click();
   await a.reload();
   await a.getByRole('link', { name: /Tea/ }).first().click();
   await a.waitForURL(link);

@@ -20,7 +20,7 @@ test('appearance follows the OS, remembers overrides, and keeps the page still w
     await page.setViewportSize({ width: w, height: 780 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), w);
   };
-  const button = page.getByRole('button', { name: 'Appearance', exact: true });
+  const button = page.getByRole('button', { name: 'Settings', exact: true });
   await prose.waitFor();
   assert.equal(await menu.isVisible(), false);
   const place = () => page.evaluate(() => ['.appearance-button', '.passage-text > p'].map((selector) => document.querySelector(selector).getBoundingClientRect().x));

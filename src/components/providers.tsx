@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { openSourceAi } from '../site';
 import { addressPattern } from '../lib/community/messages';
 import { communityId } from '../lib/community/store';
-import { defaultProviders, parseProviders, saveProviders, useProviders } from '../lib/community/providers';
+import { defaultProviders, parseProviders, routes, saveProviders, useProviders, type Route } from '../lib/community/providers';
 import { useFollows } from '../lib/follows';
 
 // Accepts the address itself or a link that contains it.
@@ -39,52 +39,67 @@ export function OpenGroup() {
   );
 }
 
-export function ProviderSettings() {
+export function ConnectionSettings() {
   const { t } = useTranslation();
   const current = useProviders();
   const [message, setMessage] = useState<'saved' | 'invalid'>();
-  const custom = current !== defaultProviders;
   const lines = (form: FormData, name: string) =>
     String(form.get(name) ?? '')
       .split(/\s+/)
       .filter(Boolean);
+  const names: Record<Route, string> = { both: t('route_both'), peers: t('route_peers'), services: t('route_services') };
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const next = parseProviders({ gateways: lines(form, 'gateways'), pubsub: lines(form, 'pubsub') });
+    const next = parseProviders({ route: current.route, routers: lines(form, 'routers'), gateways: lines(form, 'gateways'), pubsub: lines(form, 'pubsub') });
     setMessage(next ? 'saved' : 'invalid');
     if (next) saveProviders(next);
   }
   return (
-    <details className='provider-settings'>
-      <summary>{t('network_providers')}</summary>
-      <p>{t('network_providers_explanation')}</p>
-      <form key={JSON.stringify(current)} onSubmit={submit}>
-        <label>
-          {t('ipfs_gateways')}
-          <textarea name='gateways' rows={3} spellCheck={false} defaultValue={current.gateways.join('\n')} />
-        </label>
-        <label>
-          {t('pubsub_providers')}
-          <textarea name='pubsub' rows={2} spellCheck={false} defaultValue={current.pubsub.join('\n')} />
-        </label>
-        <button type='submit' className='fork-primary'>
-          {t('save_providers')}
-        </button>
-        {custom && (
-          <button
-            type='button'
-            className='text-button'
-            onClick={() => {
-              saveProviders();
-              setMessage(undefined);
-            }}
-          >
-            {t('use_the_default_providers')}
+    <>
+      <fieldset className='choices'>
+        <legend>{t('how_communities_reach_you')}</legend>
+        {routes.map((route) => (
+          <label key={route}>
+            <input type='radio' name='route' checked={current.route === route} onChange={() => saveProviders({ ...current, route })} />
+            <span>{names[route]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <details className='provider-settings'>
+        <summary>{t('service_addresses')}</summary>
+        <p>{t('service_addresses_explanation')}</p>
+        <form key={JSON.stringify(current)} onSubmit={submit}>
+          <label>
+            {t('peer_finders')}
+            <textarea name='routers' rows={4} spellCheck={false} defaultValue={current.routers.join('\n')} />
+          </label>
+          <label>
+            {t('ipfs_gateways')}
+            <textarea name='gateways' rows={3} spellCheck={false} defaultValue={current.gateways.join('\n')} />
+          </label>
+          <label>
+            {t('pubsub_providers')}
+            <textarea name='pubsub' rows={2} spellCheck={false} defaultValue={current.pubsub.join('\n')} />
+          </label>
+          <button type='submit' className='fork-primary'>
+            {t('save_providers')}
           </button>
-        )}
-      </form>
-      {message && <p role={message === 'saved' ? 'status' : 'alert'}>{message === 'saved' ? t('providers_saved') : t('providers_invalid')}</p>}
-    </details>
+          {current !== defaultProviders && (
+            <button
+              type='button'
+              className='text-button'
+              onClick={() => {
+                saveProviders();
+                setMessage(undefined);
+              }}
+            >
+              {t('use_the_default_providers')}
+            </button>
+          )}
+        </form>
+        {message && <p role={message === 'saved' ? 'status' : 'alert'}>{message === 'saved' ? t('providers_saved') : t('providers_invalid')}</p>}
+      </details>
+    </>
   );
 }
