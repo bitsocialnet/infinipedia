@@ -12,7 +12,7 @@
         "pendingApproval": true,
         "options": {
           "matches": "[{\"propertyName\":\"content\",\"regexp\":\"#/v/[A-Za-z0-9_-]{40,}\"}]",
-          "error": "Post a signed Infinipedia version."
+          "error": "Post an edit made on Infinipedia."
         },
         "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "reply": true } }]
       },
