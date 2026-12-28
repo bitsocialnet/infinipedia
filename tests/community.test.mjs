@@ -57,6 +57,12 @@ test('only a public address is looked up for the map of connections', () => {
     assert.equal(addressOf(none), undefined, none);
   assert.equal(transportOf('/ip4/198.18.5.4/udp/4002/quic-v1/webtransport/certhash/uEi'), 'WebTransport');
   assert.equal(transportOf('/dns4/node.example/tcp/443/tls/ws'), 'WebSocket');
+  // A relayed address starts with the relay's, which says nothing about where the peer is.
+  const relayed = '/ip4/198.18.5.4/udp/4002/quic-v1/webtransport/p2p/12D3KooWRelay/p2p-circuit';
+  assert.equal(addressOf(relayed + '/p2p/12D3KooWPeer'), undefined);
+  assert.equal(transportOf(relayed + '/p2p/12D3KooWPeer'), 'Relay');
+  assert.equal(addressOf(relayed + '/webrtc/p2p/12D3KooWPeer'), undefined);
+  assert.equal(transportOf(relayed + '/webrtc/p2p/12D3KooWPeer'), 'WebRTC');
 });
 
 test('a chosen community changes an article only with edits its editors approved', async (t) => {

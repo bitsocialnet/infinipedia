@@ -6,9 +6,12 @@ type Client = Awaited<ReturnType<typeof PKC>>;
 
 const lookup = 'https://free.freeipapi.com/api/v1/json/';
 const places = new Map<string, Place | undefined>();
+// What comes before this in an address belongs to a relay, not to the peer.
+const relay = '/p2p-circuit';
 
 // Some hosts put their address in a name with dashes, such as 89-36-231-48.example.
 export function addressOf(peer: string): string | undefined {
+  if (peer.includes(relay)) return;
   const parts = /\/ip4\/(\d+)\.(\d+)\.(\d+)\.(\d+)\//.exec(peer) ?? /\/dns[46]?\/(?:[^/]*?[^\d/-])?(\d+)-(\d+)-(\d+)-(\d+)\./.exec(peer);
   const [a, b, c, d] = parts?.slice(1).map(Number) ?? [];
   if (![a, b, c, d].every((part) => part <= 255)) return;
@@ -25,9 +28,10 @@ export function addressOf(peer: string): string | undefined {
 }
 
 export function transportOf(peer: string) {
-  if (peer.includes('/webtransport')) return 'WebTransport';
-  if (peer.includes('/webrtc')) return 'WebRTC';
-  return 'WebSocket';
+  const own = peer.split(relay).at(-1)!;
+  if (own.includes('/webrtc')) return 'WebRTC';
+  if (own !== peer) return 'Relay';
+  return own.includes('/webtransport') ? 'WebTransport' : 'WebSocket';
 }
 
 function placeOf(peer: string): Place | undefined {
