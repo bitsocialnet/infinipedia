@@ -27,6 +27,9 @@ const errors = [
   'unlock_failed',
   'request_failed',
   'subscription_active',
+  'connection_restricted',
+  'connection_check_unavailable',
+  'address_limit',
 ] as const;
 export type ForgeAccountErrorCode = (typeof errors)[number];
 class AccountError extends Error {

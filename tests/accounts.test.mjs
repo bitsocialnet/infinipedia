@@ -23,6 +23,7 @@ async function sign(page, name) {
   await page.getByLabel('Your wording').fill('Text by ' + name);
   await page.getByLabel('Why change it?').fill('Add detail.');
   await page.getByLabel('Source URL').fill('https://example.org/source');
+  await page.getByLabel('Did AI write any of this?').selectOption('none');
   if (name === 'Guest') await page.getByLabel('Display name').fill(name);
   else assert.equal(await page.getByLabel('Display name').inputValue(), name);
   await button(page, 'Sign and create link').click();
@@ -37,6 +38,9 @@ async function publish(page, name) {
   await page.waitForURL('**/#/edition/**');
   return (await readIssue(page.url().split('/edition/')[1])).index;
 }
+
+// Email sign-up stays off in a build that names no service.
+process.env.VITE_FORGE_RPC_URL = 'wss://rpc.bitsocialforge.com';
 
 test('an account signs passages and editions, receives email verification and restores its key without replacing the guest', async (t) => {
   const { origin, browser } = await openSite(t);

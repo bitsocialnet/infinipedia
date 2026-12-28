@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { Request, Reply } from './messages';
 import { activeAccount, type Account } from './vault';
 
-export const defaultHost = import.meta.env.VITE_FORGE_RPC_URL?.trim() || (import.meta.env.DEV ? 'ws://localhost:9876' : 'wss://rpc.bitsocialforge.com');
+// No public service accepts sign-ups yet, so a hosted build offers a key on this device and any service the reader
+// names. When Forge RPC opens, make 'wss://rpc.bitsocialforge.com' the last value here to bring email sign-up back.
+export const defaultHost = import.meta.env.VITE_FORGE_RPC_URL?.trim() || (import.meta.env.DEV ? 'ws://localhost:9876' : '');
 let state: { ready: boolean; account?: Account; unavailable?: boolean } = { ready: false };
 const listeners = new Set<() => void>();
 let generation = 0;

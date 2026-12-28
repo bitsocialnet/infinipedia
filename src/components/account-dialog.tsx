@@ -141,7 +141,13 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
     );
   }
   return (
-    <ToolDialog title={titles[view]()} done={t('close')} close={close} locked={locked} className='account-dialog'>
+    <ToolDialog
+      title={view === 'signup' && !host && !account ? t('your_signing_key') : titles[view]()}
+      done={t('close')}
+      close={close}
+      locked={locked}
+      className='account-dialog'
+    >
       <div className='account-content' key={view}>
         {unavailable && <p role='alert'>{accountError('storage_failed')}</p>}
         {(view === 'signup' || view === 'login' || view === 'credentials') && (
@@ -268,9 +274,9 @@ function LoginForm({
   const service = pinned ?? discovery?.service;
   const signup = mode === 'signup';
   const login = mode === 'login';
-  const localSignup = signup && !account && !service && !!discovery && discovery.error !== 'invalid_service';
+  const localSignup = signup && !account && !service && (!host || (!!discovery && discovery.error !== 'invalid_service'));
   useEffect(() => {
-    if (pinned) return;
+    if (pinned || !host) return;
     const controller = new AbortController();
     void accountRequest({ type: 'discover', host }, undefined, controller.signal).then((result) => {
       if (!controller.signal.aborted) setDiscovery(result);
@@ -291,16 +297,19 @@ function LoginForm({
   }
   return (
     <>
-      {login && <p>{t('use_the_same_bitsocial_account_as_forum')}</p>}
+      {login && host && <p>{t('use_the_same_bitsocial_account_as_forum')}</p>}
+      {!host && <p>{t('email_accounts_not_open')}</p>}
       {signup && !localSignup && <p>{t('use_one_identity_across_bitsocial_apps_your')}</p>}
       {mode === 'credentials' && <p>{t('use_your_current_signing_key_to_set')}</p>}
-      {!service && !discovery && <p role='status'>{t('checking_the_account_service')}</p>}
+      {host && !service && !discovery && <p role='status'>{t('checking_the_account_service')}</p>}
       {!service && discovery && (
         <div className='service-error'>
           {localSignup ? (
             <p role='status'>{t('local_signup_unavailable')}</p>
           ) : (
-            <p role='alert'>{discovery.error === 'invalid_service' || account ? accountError(discovery.error ?? 'request_failed') : t('this_account_service_is_unavailable_you_can')}</p>
+            <p role='alert'>
+              {discovery.error === 'invalid_service' || account ? accountError(discovery.error ?? 'request_failed') : t('this_account_service_is_unavailable_you_can')}
+            </p>
           )}
           <button type='button' disabled={busy} className='text-button' onClick={() => discover(host)}>
             {t('retry_connection')}
@@ -366,12 +375,14 @@ function LoginForm({
         </form>
       )}
       <div className='account-service'>
-        <span>
-          {host === defaultHost && !pinned ? 'Forge RPC' : t('account_service')} · <bdi>{service?.host ?? host.replace(/^wss?:\/\//, '')}</bdi>
-        </span>
+        {(host || pinned) && (
+          <span>
+            {host === defaultHost && !pinned ? 'Forge RPC' : t('account_service')} · <bdi>{service?.host ?? host.replace(/^wss?:\/\//, '')}</bdi>
+          </span>
+        )}
         {!pinned && (
           <details>
-            <summary>{t('change_service')}</summary>
+            <summary>{t(host ? 'change_service' : 'use_an_account_service')}</summary>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -392,9 +403,11 @@ function LoginForm({
       </div>
       {!account && (
         <div className='account-actions'>
-          <button className='text-button' disabled={busy} type='button' onClick={() => show(login ? 'signup' : 'login')}>
-            {login ? t('create_an_account') : t('already_have_an_account_log_in')}
-          </button>
+          {host && (
+            <button className='text-button' disabled={busy} type='button' onClick={() => show(login ? 'signup' : 'login')}>
+              {login ? t('create_an_account') : t('already_have_an_account_log_in')}
+            </button>
+          )}
           <button className='text-button' disabled={busy} type='button' onClick={() => show('import')}>
             {t('use_a_backup_key')}
           </button>

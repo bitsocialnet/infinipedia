@@ -5,6 +5,9 @@ import { identity, newAccountKey } from '../src/lib/accounts/identity.ts';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
+// Email sign-up stays off in a build that names no service.
+process.env.VITE_FORGE_RPC_URL = 'wss://rpc.bitsocialforge.com';
+
 test('account tools stay bound to the login, service and tab that opened them', async (t) => {
   const { browser, origin } = await openSite(t);
   const context = await browser.newContext();
