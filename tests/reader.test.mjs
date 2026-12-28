@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { openSite } from './browser.mjs';
 
 const tea = (lead) => `<div class="mw-parser-output">
-  <table class="infobox"><tr><th>Type</th><td>Drink</td></tr></table>
+  <table class="infobox"><tr><td><a href="/wiki/File:Logo.svg"><img src="//upload.wikimedia.org/wikipedia/en/logo.png"></a><div class="infobox-caption">Former logo</div></td></tr>
+    <tr><td><a href="/wiki/File:Leaves.jpg"><img src="//upload.wikimedia.org/wikipedia/commons/leaves.jpg"></a><div class="infobox-caption">Tea leaves</div></td></tr><tr><th>Type</th><td>Drink</td></tr></table>
   <p style="margin:0"><b>Tea</b> is ${lead}.<img src="https://example.org/unused.jpg"></p>
   <div class="mw-heading"><h2 id="Preparation">Preparation</h2></div>
   <p>Steep leaves in <a href="/wiki/Water">water</a>.<sup class="reference"><a href="#cite_note-1"><span>[</span>1<span>]</span></a></sup></p>
@@ -60,6 +61,8 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   assert.equal(await a.evaluate(() => window.testSideEffect), undefined);
   assert.deepEqual(await a.evaluate(() => window.violations), []);
   assert.deepEqual(unexpectedRequests, []);
+  await a.locator('figure').getByText('Tea leaves').waitFor();
+  assert.equal(await a.getByText('Former logo').count(), 0, 'A picture keeps its own caption');
   assert.equal(await a.locator('.citation:visible').count(), 1);
   await a.getByRole('button', { name: 'Reference 1', exact: true }).click();
   assert.equal(await a.getByRole('link', { name: 'A guide to tea' }).getAttribute('href'), 'https://example.org/tea');

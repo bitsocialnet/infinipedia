@@ -80,7 +80,8 @@ function figure(element: Element): Figure | undefined {
     ?.match(/^(?:\/wiki\/|\.\/)(File:[^?#]+)/)?.[1];
   if (!img || !file) return;
   try {
-    const caption = element.querySelector('figcaption, .infobox-caption, .thumbcaption');
+    // An infobox can hold several pictures. Only the caption in the same cell describes this one.
+    const caption = (img.closest('td') ?? element).querySelector('figcaption, .infobox-caption, .thumbcaption');
     return { file: decodeURIComponent(file).replaceAll('_', ' '), alt: img.getAttribute('alt') || '', caption: clean(caption?.textContent || '') };
   } catch {
     return;
