@@ -64,11 +64,11 @@ Be generous here. They got there earlier.
 
 ## What stops fake accounts?
 
-**Good.** There is no number to fake. A community reaches your articles only if you add it, and only with edits its editors approved. Ten thousand accounts nobody chose change nothing for anyone. A community sets its own check for suggestions and replies. [How ranking will work](trust-and-discovery.md)
+**Good.** There is no number to fake. A community reaches your articles only if you add it, and only with edits its editors approved. Ten thousand accounts nobody chose change no article for anyone. A community sets its own check for suggestions and replies. The exception is the Discussion tab, where anyone can post after answering a sum. A flood there would be ours to clean up. [How ranking will work](trust-and-discovery.md)
 
 ## What about illegal or harmful content?
 
-**Partial.** A community's owner is responsible for what it publishes. We link only to our own, so nothing else appears unless a reader pastes its address. The people who run gateways can refuse to serve a record, and a reader can choose other gateways. Nobody can delete a record from every computer that has it. We have no blocklist yet, and we need one before we ship a directory.
+**Partial.** A community's owner is responsible for what it publishes. We link only to our own, so nothing else appears unless a reader pastes its address. We run the general discussion community, so what people post there is ours to moderate, and posts appear before anyone reads them. The people who run gateways can refuse to serve a record, and a reader can choose other gateways. Nobody can delete a record from every computer that has it. We have no blocklist yet, and we need one before we ship a directory.
 
 ## Why does it need a protocol at all?
 

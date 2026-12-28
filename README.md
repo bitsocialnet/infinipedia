@@ -151,7 +151,7 @@ Articles live on IPFS; only small global facts go on the chain. That is the same
 | [Questions we expect](docs/questions-we-expect.md) | The hardest questions, honest answers and the launch post |
 | [Communities](docs/groups.md) | Start one, its settings, limits and how it is built |
 | [Trust and discovery](docs/trust-and-discovery.md) | Endorsements and ranking that fake accounts can’t raise |
-| [Directory and discussion](docs/directory-and-discussion.md) | A proposal for the Infinipedia Pass, voting and a Discussion tab |
+| [Directory and discussion](docs/directory-and-discussion.md) | A proposal for the Infinipedia Pass and voting, and why discussion lives in communities |
 | [AI-assisted points of view](docs/ai-editions.md) | Labels, source checks and drafts that people approve |
 | [Providers](docs/providers.md) | Replaceable services, and the rules for adding one |
 | [Question pages](docs/question-pages.md) | Update, check and review the pages under `/q/` |
