@@ -20,7 +20,13 @@ export type GroupRecord = {
   entries: Entry[];
 };
 
+export type Place = { lat: number; lon: number; name: string };
+export type Peer = { id: string; transport: string; since: number; place?: Place };
+// via: how this visit reaches groups. Services means the reader chose them, or no peer answered.
+export type Network = { via: 'peers' | 'services'; peers: Peer[] };
+
 export type Ask =
+  | { type: 'network' }
   | { type: 'group'; address: string }
   | { type: 'thread'; address: string; post: string }
   | { type: 'propose'; address: string; title: string; content: string; account: string }
@@ -29,7 +35,14 @@ export type Ask =
 
 export type Question = { kind: 'text' | 'image'; value: string };
 export type Problem = 'offline' | 'refused' | 'unsupported' | 'unconfirmed' | 'account' | 'missing';
-export type Answer = { group?: GroupRecord; replies?: Reply[]; receipt?: { status: 'live' | 'waiting'; cid?: string }; problem?: Problem; detail?: string };
+export type Answer = {
+  group?: GroupRecord;
+  replies?: Reply[];
+  network?: Network;
+  receipt?: { status: 'live' | 'waiting'; cid?: string };
+  problem?: Problem;
+  detail?: string;
+};
 
 export type ToWorker = { id: number; ask: Ask; providers: Providers } | { id: number; reply: string } | { id: number; cancel: true };
 export type FromWorker = { id: number; question: Question } | { id: number; answer: Answer };

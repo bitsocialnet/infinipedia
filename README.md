@@ -7,7 +7,7 @@
   </a>
 </h1>
 
-<p align="center"><em>Wikipedia, with more than one point of view.</em></p>
+<p align="center"><em>The free encyclopedia with infinite points of view.</em></p>
 
 <p align="center">
   <strong><a href="https://infinipedia.net/">Open Infinipedia</a></strong> ·
@@ -31,7 +31,7 @@ It opens any English Wikipedia article. Where people disagree, a button beside t
 4. Open the link in a different browser. It shows what changed, who wrote it, the source and the original text. **Edit this further** builds on it and keeps both names.
 5. Press the bookmark on an article. **Saved** can then tell you what Wikipedia changed since you last read it.
 
-**Aa** at the top changes the text size, width, colors and menu language. There are ten languages. Articles stay in English.
+The settings button at the top changes the text size, width, colors and menu language. **All settings** adds your account and how communities reach you. There are ten languages. Articles stay in English.
 
 ## Points of view
 
@@ -51,7 +51,7 @@ A changed paragraph stays in place for as long as the paragraph it replaced stan
 
 A community is a [Bitsocial](https://bitsocial.net) community that runs on its owner's computer. Nobody else can change it, including us. The first is [Open-source AI](https://infinipedia.net/#/group/12D3KooWJzVnrZWMcRN9zKF38no7g25V4J9jKtMWBEUYqaxKq5eZ), which we run. [Start your own](docs/groups.md) with one settings file.
 
-The services that carry communities to your browser can be replaced under **Points of view → Network settings**. There is no directory of communities yet.
+Communities load over direct connections between computers, with web services as a backup. You can see the connections and replace the services in **Settings**. There is no directory of communities yet.
 
 ## Collections
 
@@ -151,6 +151,7 @@ Articles live on IPFS; only small global facts go on the chain. That is the same
 | [Questions we expect](docs/questions-we-expect.md) | The hardest questions, honest answers and the launch post |
 | [Communities](docs/groups.md) | Start one, its settings, limits and how it is built |
 | [Trust and discovery](docs/trust-and-discovery.md) | Endorsements and ranking that fake accounts can’t raise |
+| [Directory and discussion](docs/directory-and-discussion.md) | A proposal for the Infinipedia Pass, voting and a Discussion tab |
 | [AI-assisted points of view](docs/ai-editions.md) | Labels, source checks and drafts that people approve |
 | [Providers](docs/providers.md) | Replaceable services, and the rules for adding one |
 | [Question pages](docs/question-pages.md) | Update, check and review the pages under `/q/` |

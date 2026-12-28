@@ -65,6 +65,17 @@ export const aboutPage = (): Page => ({
     </p>
     <p>Anyone who adds a point of view says whether AI wrote any of it and whether they checked it. That is the writer’s own statement, and we cannot verify it.</p>
 
+    <h2 id="privacy">Privacy</h2>
+    <ul>
+      <li>
+        We use no analytics, advertising or tracking cookies. The company that hosts this website sees your IP address and which files you load, as with any website.
+      </li>
+      <li>Article text, pictures and search suggestions come from Wikipedia’s servers, so they can see what you look up.</li>
+      <li>When you open a community, your browser connects to other computers. They can see your IP address and which community you asked for.</li>
+      <li>Your settings, saved articles and recovery key stay in your browser. Clearing the site’s data deletes them.</li>
+      <li>An edit or reply you send to a community is public. Other computers keep copies, so we cannot delete it.</li>
+    </ul>
+
     <h2>What does not work yet</h2>
     <ul>
       <li>Only English Wikipedia is available. The menus come in ten languages.</li>

@@ -37,8 +37,8 @@ test('language selection changes the interface in place and keeps shared links p
     assert.deepEqual(requests, ['/translations/it/default.json', '/translations/ja/default.json']);
     await page.reload();
     await page.locator('html[lang=ja] .fork-wording').waitFor();
-    await page.goto(origin + '#/groups');
-    await page.locator('.provider-settings summary').click();
+    await page.goto(origin + '#/settings');
+    await page.locator('.provider-settings summary').first().click();
     const draft = 'https://an-unsaved.example';
     await page.locator('.provider-settings textarea').first().fill(draft);
     await choose(page, 'it');

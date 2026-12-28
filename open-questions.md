@@ -15,6 +15,8 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 - Should clients ship curated default group lists, like default community lists? Who curates them?
 - How should the client show agreement, for example "5 of the 7 groups you follow have the same version"?
 
+- Votes, a pass and discussion: [five decisions with recommendations](docs/directory-and-discussion.md#decisions-to-make).
+
 ## Illegal and Harmful Content
 
 - What moderation do clients apply by default: blocklists, hidden groups, warnings?
@@ -63,7 +65,7 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 | Question | Decision, December 2026 |
 | --- | --- |
 | Which topic first? | [Which AI models are open source](docs/strategy.md#the-wedge). Pluto stays as the demo. |
-| Do we need BSIP-19 directories or mintpass now? | [No](docs/trust-and-discovery.md#do-we-need-bsip-19-directories-and-mintpass). Bring them back when two communities want the same topic. |
+| Do we need BSIP-19 directories or mintpass now? | [Not before there are communities to list](docs/trust-and-discovery.md#do-we-need-bsip-19-directories-and-mintpass). |
 | Do long articles fit in one revision? | No. pkc-js refuses a publication over 40 KB, so a post carries the changed paragraph. |
 | What does a suggestion look like? | [An ordinary post](docs/groups.md) that links to a signed edit. No new publication type. |
 | What do we call a version? | [A point of view](docs/design.md#words). People know what that means. |

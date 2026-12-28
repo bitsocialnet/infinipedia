@@ -1,4 +1,4 @@
-import { repository, siteOrigin } from '../../src/site.ts';
+import { modelsPath, repository, siteOrigin } from '../../src/site.ts';
 import { cardAlt } from './cards.ts';
 import { html, type Html } from './html.ts';
 
@@ -17,6 +17,7 @@ export type Assets = { styles: string[]; logo: string };
 // These pages work without JavaScript. page.js applies a reader's saved appearance, copies links and turns on the search box.
 export function renderPage(page: Page, assets: Assets) {
   const root = '../'.repeat(page.path.split('/').length - 1);
+  const docs = repository + '/blob/master/docs/';
   const address = `${siteOrigin}/${page.path}`;
   const image = `${siteOrigin}/cards/${page.card.file}.png`;
   return html`<!doctype html>
@@ -61,11 +62,45 @@ export function renderPage(page: Page, assets: Assets) {
           </header>
           <main id="content" class="content" tabindex="-1">${page.body}</main>
           <footer class="footer">
-            <p class="footer-notice">
-              Articles come from Wikipedia. Other points of view come from their own writers. All text is under
-              <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Infinipedia is not affiliated with Wikipedia.
-            </p>
-            <p><a href="${root}about/">How it works</a><a href="${root}#/groups">Points of view</a><a href="${repository}">Source code</a></p>
+            <div class="footer-columns">
+              <div class="footer-notice">
+                <p>
+                  Articles come from Wikipedia. Other points of view come from their own writers. All text is under
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Infinipedia is not affiliated with Wikipedia.
+                </p>
+                <p>Infinipedia is free software under <a href="${repository}/blob/master/LICENSE">GPL-3.0-or-later</a>.</p>
+              </div>
+              <section>
+                <h2>Reading</h2>
+                <ul>
+                  <li><a href="${root}q/">Browse</a></li>
+                  <li><a href="${root}${modelsPath}">Which AI models are open source?</a></li>
+                  <li><a href="${root}#/groups">Points of view</a></li>
+                  <li><a href="${root}#/library">Saved</a></li>
+                </ul>
+              </section>
+              <section>
+                <h2>Taking part</h2>
+                <ul>
+                  <li><a href="${docs}groups.md">Start your own community</a></li>
+                  <li><a href="${root}about/#rules">Editorial rules</a></li>
+                  <li><a href="${repository}/issues">Report a bug</a></li>
+                  <li><a href="${repository}">Source code</a></li>
+                </ul>
+              </section>
+              <section>
+                <h2>About</h2>
+                <ul>
+                  <li><a href="${root}about/">How it works</a></li>
+                  <li><a href="${docs}roadmap.md">What comes next</a></li>
+                  <li><a href="${root}about/#privacy">Privacy</a></li>
+                  <li><a href="${root}#/settings">Settings</a></li>
+                </ul>
+              </section>
+            </div>
+            <div class="footer-base">
+              <a class="powered-by" href="https://bitsocial.net"><img src="${root}bitsocial.png" alt="" width="20" height="20" />Powered by Bitsocial</a>
+            </div>
           </footer>
         </div>
       </body>

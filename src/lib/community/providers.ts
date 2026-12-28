@@ -1,9 +1,15 @@
-// Groups travel over IPFS. These public services carry the records, and every record is checked against the group's key,
-// so a provider can be slow or refuse but cannot change what a group published. Readers can replace the whole list.
+// Groups travel over IPFS, straight between computers or through public services. Every record is checked against the
+// group's key, so anyone on the way can be slow or refuse but cannot change what a group published.
 import { useSyncExternalStore } from 'react';
 
-export type Providers = { gateways: string[]; pubsub: string[] };
+// both: peers first, then the services when no peer answers.
+export const routes = ['both', 'peers', 'services'] as const;
+export type Route = (typeof routes)[number];
+// Routers only say which peers have a group. The other two carry its records.
+export type Providers = { route: Route; routers: string[]; gateways: string[]; pubsub: string[] };
 export const defaultProviders: Providers = {
+  route: 'both',
+  routers: ['https://peers.pleb.bot', 'https://routing.lol', 'https://routerofbitsocial.xyz', 'https://bsotracker.online'],
   gateways: ['https://ipfsgateway.xyz', 'https://gateway.routing.lol', 'https://gateway.routerofbitsocial.xyz'],
   pubsub: ['https://pubsubprovider.xyz/api/v0', 'https://pubsub.routing.lol/api/v0'],
 };
@@ -32,7 +38,10 @@ export function parseProviders(value: unknown): Providers | undefined {
   const saved = value as Partial<Providers> | null;
   const gateways = list(saved?.gateways);
   const pubsub = list(saved?.pubsub);
-  return gateways && pubsub && { gateways, pubsub };
+  // Lists saved before peers were possible named the only services their reader trusted. Keep to those.
+  const routers = saved?.routers ? list(saved.routers) : defaultProviders.routers;
+  const route = saved?.route ?? 'services';
+  return gateways && pubsub && routers && routes.includes(route) ? { route, routers, gateways, pubsub } : undefined;
 }
 
 function read(): Providers {
@@ -57,7 +66,7 @@ export function saveProviders(next?: Providers) {
   for (const notify of listeners) notify();
 }
 
-const subscribe = (notify: () => void) => {
+export const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => {
     listeners.delete(notify);

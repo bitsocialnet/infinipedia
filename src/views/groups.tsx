@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { EditionStatus } from '../components/planetary-desk';
 import { editorialGroupIds, isCommunityId, type GroupId } from '../data/groups';
 import { openFirst, toggleFollow, useFollows } from '../lib/follows';
-import { OpenGroup, ProviderSettings } from '../components/providers';
+import { OpenGroup } from '../components/providers';
 import { followCommunity } from '../lib/community/store';
 import { repository } from '../site';
 
@@ -109,7 +109,6 @@ export function GroupsPage() {
           <a href={repository + '/blob/master/docs/groups.md'}>{t('start_your_own_community')}</a>
         </p>
       </section>
-      <ProviderSettings />
       <details className='fork-detail'>
         <summary>{t('planetary_desk_updates')}</summary>
         <EditionStatus />

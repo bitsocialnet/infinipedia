@@ -12,7 +12,7 @@ export const readerCard: Page = {
   description: '',
   card: {
     file: 'infinipedia',
-    heading: 'The encyclopedia with more than one point of view',
+    heading: 'The free encyclopedia with infinite points of view',
     answers: [{ text: 'Read any article' }, { text: 'Switch point of view' }, { text: 'Add your own' }],
   },
   body: html``,

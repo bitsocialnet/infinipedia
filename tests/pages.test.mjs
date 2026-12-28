@@ -75,7 +75,10 @@ test('question pages work without JavaScript under the deployed security policy'
   page.on('response', (response) => response.status() >= 400 && problems.push(response.url()));
   await page.goto(origin);
   await page.getByRole('link', { name: 'articles with more than one point of view' }).click();
-  await page.getByRole('link', { name: /Which AI models are open source/ }).click();
+  await page
+    .locator('main')
+    .getByRole('link', { name: /Which AI models are open source/ })
+    .click();
   const row = page.getByRole('row').filter({ hasText: 'gpt-oss' });
   const answers = async () => (await row.locator('td').first().innerText()).trim();
   await page.getByText('The maker’s word').click();

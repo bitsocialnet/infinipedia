@@ -1,4 +1,4 @@
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../assets/logo.svg';
@@ -9,13 +9,10 @@ import { isCommunityId } from '../data/groups';
 import { checkGroup } from '../lib/community/store';
 import { observeAccount } from '../lib/accounts/client';
 import { AccountButton } from './account-button';
-import { openBugReport } from './bug-report-button';
-import { AppearanceButton } from './appearance';
-import { LanguageSelect } from './language-select';
+import { Footer } from './footer';
+import { SettingsButton } from './appearance';
 import { SearchBox } from './search-box';
 import { Bookmark } from './watchlist';
-
-import { repository as repo } from '../site';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -82,27 +79,14 @@ export function Layout() {
           </NavLink>
         </nav>
         <div className='topbar-tools'>
-          <AppearanceButton />
+          <SettingsButton />
           <AccountButton />
         </div>
       </header>
       <main ref={content} id='content' className='content' tabIndex={-1}>
         <Outlet />
       </main>
-      <footer className='footer'>
-        <p className='footer-notice'>
-          <Trans i18nKey='footer_notice' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' /> }} />
-        </p>
-        <p>
-          <a href='about/'>{t('how_it_works')}</a>
-          <Link to='/groups'>{t('points_of_view')}</Link>
-          <a href={repo}>{t('source_code')}</a>
-          <button type='button' aria-haspopup='dialog' onClick={openBugReport}>
-            {t('report_a_bug')}
-          </button>
-          <LanguageSelect />
-        </p>
-      </footer>
+      <Footer />
     </div>
   );
 }
