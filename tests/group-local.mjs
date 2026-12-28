@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { cidOf } from '../src/lib/cid.ts';
+import { versionPost } from '../src/lib/community/post.ts';
+import { addEdit, readPassage } from '../src/lib/passage.ts';
 import { openSite } from './browser.mjs';
 import { startGroupNode } from './group-node.mjs';
 
@@ -139,6 +142,46 @@ test('a suggestion waits for an editor, then reaches a reader who never made an 
       )
         break;
     }
+  });
+
+  await t.test('changing a post after its approval does not change what readers get', async () => {
+    const signer = await node.pkc.createSigner();
+    const key = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+    const suggestion = async (reason) => {
+      const original = { title: 'Tea', revision: 7, version: await cidOf('article'), passage: 2, live: true, quote: 'People have drunk tea for a long time.' };
+      const edit = { wording: reason + '.', source: 'https://example.org/tea', author: 'Lee', reason, ai: 'unchecked' };
+      const token = await addEdit({ original, edits: [] }, edit, key);
+      return versionPost(await readPassage(token), token);
+    };
+    const send = async (publication) => {
+      const verdict = new Promise((resolve) => publication.once('challengeverification', resolve));
+      publication.once('challenge', () => void publication.publishChallengeAnswers({ challengeAnswers: { 0: 'source', 1: 'source' } }).catch(() => {}));
+      await publication.publish();
+      const { challengeSuccess, commentUpdate } = await verdict;
+      assert.equal(challengeSuccess, true);
+      return commentUpdate?.cid;
+    };
+    const commentCid = await send(await node.pkc.createComment({ communityAddress: address, signer, ...(await suggestion('What the editor approved')) }));
+    await send(await node.pkc.createCommentModeration({ communityAddress: address, signer: editorKey, commentCid, commentModeration: { approved: true } }));
+    const { content } = await suggestion('Swapped in afterwards');
+    await send(await node.pkc.createCommentEdit({ communityAddress: address, signer, commentCid, content }));
+    for (;;) {
+      const { posts } = await node.pkc.getCommunity({ address });
+      if (Object.values(posts.pages).some((page) => page?.comments.some((post) => post.approved && post.content === content))) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    const reader = await person();
+    await reader.goto(origin + '#/group/' + address);
+    const edits = reader.locator('.community-entries').first().getByRole('listitem');
+    await edits.first().waitFor();
+    while ((await edits.count()) < 2) {
+      await reader.getByRole('button', { name: 'Check for updates' }).click();
+      await reader.waitForTimeout(1500);
+    }
+    const shown = edits.first().getByText(/What the editor approved|Swapped in afterwards/);
+    await shown.first().waitFor();
+    assert.match(await shown.first().innerText(), /What the editor approved/);
+    assert.equal(await reader.getByText('Swapped in afterwards').count(), 0);
   });
   assert.deepEqual(violations, []);
   assert.deepEqual(node.errors, []);
