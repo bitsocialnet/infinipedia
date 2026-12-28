@@ -663,5 +663,6 @@
   "post": "Publicar",
   "suggested_edit": "Edição sugerida",
   "remove_post_confirm": "Remover esta publicação? Outras pessoas podem já ter cópias.",
-  "replies": "Respostas"
+  "replies": "Respostas",
+  "post_not_here": "Esta publicação foi removida ou é antiga demais para ser exibida"
 }

@@ -663,5 +663,6 @@
   "post": "发布",
   "suggested_edit": "编辑建议",
   "remove_post_confirm": "删除这条内容吗？其他人可能已经保存了副本。",
-  "replies": "回复"
+  "replies": "回复",
+  "post_not_here": "这条内容已被删除，或因时间太久而无法显示"
 }

@@ -663,5 +663,6 @@
   "post": "Post",
   "suggested_edit": "Suggested edit",
   "remove_post_confirm": "Remove this post? Other people may already have copies.",
-  "replies": "Replies"
+  "replies": "Replies",
+  "post_not_here": "This post was removed or is too old to show"
 }

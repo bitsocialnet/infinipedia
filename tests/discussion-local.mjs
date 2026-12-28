@@ -124,11 +124,16 @@ test('a discussion about an article reaches a reader without an account, and can
   await t.test('a writer can take back their own post, and it leaves everyone’s list', async () => {
     await writer.goto(origin + '#/wiki/Tea/discussion');
     await topicLink(writer, 'Is iced tea tea?').click();
+    await writer.getByRole('heading', { name: 'Is iced tea tea?', level: 1 }).waitFor();
+    const shared = writer.url();
     await writer.getByRole('button', { name: 'Remove', exact: true }).click();
     await writer.getByRole('button', { name: 'Start a discussion' }).waitFor();
     assert.equal(await topicLink(writer, 'Is iced tea tea?').count(), 0);
     await reader.goto(origin + '#/wiki/Tea/discussion');
     await until(reader, async () => await reader.getByText('No discussions yet.').count());
+    const visitor = await person();
+    await visitor.goto(shared);
+    await visitor.getByRole('heading', { name: 'This post was removed or is too old to show' }).waitFor();
   });
 
   await t.test('a post that names no article is refused', async () => {

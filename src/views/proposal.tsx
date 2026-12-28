@@ -166,14 +166,17 @@ export function ProposalPage() {
   const entry = group?.entries.find((item) => item.post === post);
   const topic = group?.topics.find((item) => item.post === post);
   const missing = !entry && !topic;
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    if (missing) void checkGroup(address, true);
+    if (missing) void checkGroup(address, true).then(() => setAsked(true));
   }, [address, missing]);
   if (group && topic) return <TopicPage group={group} topic={topic} />;
+  // The community answered, and the post is not in its list.
+  const gone = asked && !!group && !status;
   if (!group || !entry)
     return (
       <section className='status'>
-        <h1>{status === 'checking' || !status ? t('asking_the_group') : t('group_not_found')}</h1>
+        <h1>{gone ? t('post_not_here') : status === 'checking' || !status ? t('asking_the_group') : t('group_not_found')}</h1>
         <GroupStatus address={address} />
         <Link to={'/group/' + address}>{t('back_to_the_group')}</Link>
       </section>

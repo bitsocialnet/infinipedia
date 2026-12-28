@@ -663,5 +663,6 @@
   "post": "投稿",
   "suggested_edit": "提案された編集",
   "remove_post_confirm": "この投稿を削除しますか？すでに他の人がコピーを持っている可能性があります。",
-  "replies": "返信"
+  "replies": "返信",
+  "post_not_here": "この投稿は削除されたか、古すぎて表示できません"
 }

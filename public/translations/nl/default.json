@@ -663,5 +663,6 @@
   "post": "Plaatsen",
   "suggested_edit": "Voorgestelde bewerking",
   "remove_post_confirm": "Dit bericht verwijderen? Anderen hebben misschien al een kopie.",
-  "replies": "Reacties"
+  "replies": "Reacties",
+  "post_not_here": "Dit bericht is verwijderd of te oud om te tonen"
 }

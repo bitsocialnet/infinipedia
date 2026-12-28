@@ -663,5 +663,6 @@
   "post": "Pubblica",
   "suggested_edit": "Modifica suggerita",
   "remove_post_confirm": "Rimuovere questo messaggio? Altri potrebbero averne già una copia.",
-  "replies": "Risposte"
+  "replies": "Risposte",
+  "post_not_here": "Questo messaggio è stato rimosso o è troppo vecchio per essere mostrato"
 }

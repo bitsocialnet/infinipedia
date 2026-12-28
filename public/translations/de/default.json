@@ -663,5 +663,6 @@
   "post": "Veröffentlichen",
   "suggested_edit": "Vorgeschlagene Änderung",
   "remove_post_confirm": "Diesen Beitrag entfernen? Andere haben vielleicht schon Kopien.",
-  "replies": "Antworten"
+  "replies": "Antworten",
+  "post_not_here": "Dieser Beitrag wurde entfernt oder ist zu alt, um angezeigt zu werden"
 }
