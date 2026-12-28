@@ -63,6 +63,27 @@
   color: var(--lapis);
 }
 
+/* Loading. boneyard places each shape and sets its color. */
+.bone {
+  animation: bone 1.6s ease-in-out infinite;
+}
+@keyframes bone {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+.article-title > .view-button.bone {
+  margin-inline-start: 0;
+  width: 10rem;
+  height: 2.35rem;
+  background: var(--rule);
+}
+
 /* Points of view */
 .view-picker {
   position: relative;
@@ -160,6 +181,9 @@
   min-width: 0;
   max-height: calc(100dvh - 2rem);
   font-size: 0.9375rem;
+}
+.rail > [data-boneyard] {
+  flex: 1;
 }
 .article-outline {
   display: flex;

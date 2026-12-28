@@ -1,6 +1,6 @@
 import { localizeError } from '../lib/translations';
 import { useTranslation } from 'react-i18next';
-import { Suspense, use, useMemo, useState } from 'react';
+import { Suspense, use, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity } from '../components/activity';
 import { CompareView } from '../components/compare-view';
@@ -8,9 +8,11 @@ import { Contents } from '../components/contents';
 import { HistoryView } from '../components/history-view';
 import { PassageEditor } from '../components/passage-editor';
 import { ReadView } from '../components/read-view';
+import { Bones, Loading } from '../components/skeleton';
 import { ViewPicker } from '../components/view-picker';
 import { SaveButton } from '../components/watchlist';
 import { isCommunityId, isIssueId, isSavedId, type GroupId } from '../data/groups';
+import { guideForTitle } from '../data/guides';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, versionFor, type Article } from '../lib/article';
 import { useCommunities, useShelves } from '../lib/community/store';
@@ -26,25 +28,66 @@ import { articleSource, revisionId } from '../lib/wikipedia';
 export type Mode = 'read' | 'compare' | 'history';
 
 export function ArticlePage({ mode }: { mode: Mode }) {
-  const { t } = useTranslation();
   const title = titleFromPath(useParams().title ?? '');
   return (
-    <Suspense
-      fallback={
-        <div className='article-layout'>
-          <header className='article-header'>
-            <div className='article-title'>
-              <h1>{title}</h1>
-            </div>
-            <p className='article-loading' role='status'>
-              {t('loading_title', { title })}
-            </p>
-          </header>
-        </div>
-      }
-    >
+    <Suspense key={title} fallback={<ArticleLoading title={title} mode={mode} />}>
       <ArticleLoader title={title} mode={mode} />
     </Suspense>
+  );
+}
+
+type TabsProps = { title: string; mode: Mode; view?: string; compare?: boolean; children?: ReactNode };
+
+function Tabs({ title, mode, view = '', compare, children }: TabsProps) {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const linkTo = articleLinks(title, params);
+  const editing = mode === 'read' && params.get('edit') === '1';
+  const tab = (name: string, active: boolean, to: string, className?: string) => (
+    <Link className={className} to={to} aria-current={active ? 'page' : undefined}>
+      {name}
+    </Link>
+  );
+  return (
+    <nav className='tabs' aria-label={t('article_views')}>
+      {tab(t('article'), mode === 'read' && !editing, linkTo('', view))}
+      {compare && tab(t('compare'), mode === 'compare', linkTo('/compare', view))}
+      {tab(t('edit'), editing, linkTo('', [view, 'edit=1'].filter(Boolean).join('&')), 'tabs-end')}
+      {tab(t('history'), mode === 'history', linkTo('/history', view))}
+      {children}
+    </nav>
+  );
+}
+
+const articleLinks = (title: string, params: URLSearchParams) => {
+  const source = articleSource(params).toString();
+  return (page: string, query = '') => '/wiki/' + pathForTitle(title) + page + (source || query ? '?' + [source, query].filter(Boolean).join('&') : '');
+};
+
+// The title and tabs are real from the start. Only what Wikipedia still has to send is drawn as a skeleton.
+function ArticleLoading({ title, mode }: { title: string; mode: Mode }) {
+  const { t } = useTranslation();
+  return (
+    <div className='article-layout'>
+      <title>{`${title} – Infinipedia`}</title>
+      <header className='article-header'>
+        <div className='article-title'>
+          <h1>{title}</h1>
+          <span className='view-button bone' aria-hidden='true' />
+        </div>
+        <Tabs title={title} mode={mode} compare={mode === 'compare' || !!guideForTitle(title)}>
+          <span className='save-button' aria-hidden='true' />
+        </Tabs>
+      </header>
+      {mode === 'read' && (
+        <aside className='rail' aria-hidden='true'>
+          <Bones name='contents' />
+        </aside>
+      )}
+      <div className='article-main'>
+        <Loading name={mode === 'read' ? 'article' : 'list'} label={t('loading_title', { title })} />
+      </div>
+    </div>
   );
 }
 
@@ -111,26 +154,14 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
     (!communities.ready && asked.some(isCommunityId)) ||
     (!saved.ready && asked.some(isSavedId)) ||
     (status === 'loading' && !edition && asked.includes('planetary') && planetaryTitles.includes(article.title));
-  if (waiting)
-    return (
-      <p className='status' role='status'>
-        {t('opening_this_point_of_view')}
-      </p>
-    );
+  if (waiting) return <ArticleLoading title={article.title} mode={mode} />;
 
   const found = requested && versionFor(article, requested);
   const preferred = found ? requested : (first.find((id) => versionFor(article, id)) ?? 'baseline');
   const version = versionFor(article, preferred)!;
-  const path = '/wiki/' + pathForTitle(article.title);
-  const source = articleSource(params).toString();
-  const linkTo = (page: string, query = '') => path + page + (source || query ? '?' + [source, query].filter(Boolean).join('&') : '');
+  const linkTo = articleLinks(article.title, params);
   const view = requested ? 'v=' + preferred : '';
   const editing = mode === 'read' && params.get('edit') === '1';
-  const tab = (name: string, active: boolean, to: string, className?: string) => (
-    <Link className={className} to={to} aria-current={active ? 'page' : undefined}>
-      {name}
-    </Link>
-  );
 
   return (
     <div className='article-layout'>
@@ -140,13 +171,9 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
           <h1>{article.title}</h1>
           <ViewPicker article={article} current={version} shelves={shelves} linkTo={(query) => linkTo('', query)} />
         </div>
-        <nav className='tabs' aria-label={t('article_views')}>
-          {tab(t('article'), mode === 'read' && !editing, linkTo('', view))}
-          {(article.versions.length > 1 || mode === 'compare') && tab(t('compare'), mode === 'compare', linkTo('/compare', view))}
-          {tab(t('edit'), editing, linkTo('', [view, 'edit=1'].filter(Boolean).join('&')), 'tabs-end')}
-          {tab(t('history'), mode === 'history', linkTo('/history', view))}
+        <Tabs title={article.title} mode={mode} view={view} compare={article.versions.length > 1 || mode === 'compare'}>
           <SaveButton key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />
-        </nav>
+        </Tabs>
       </header>
       {mode === 'read' && (
         <aside className='rail' aria-label={t('article_navigation')}>

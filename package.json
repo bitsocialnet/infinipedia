@@ -16,7 +16,8 @@
     "format": "oxfmt src scripts",
     "snapshot:baseline": "node scripts/snapshot-baseline.ts",
     "check:sources": "node scripts/check-sources.ts",
-    "cards": "node scripts/draw-cards.ts"
+    "cards": "node scripts/draw-cards.ts",
+    "skeletons": "node scripts/draw-skeletons.ts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
@@ -25,6 +26,7 @@
     "@libp2p/peer-id": "6.0.18",
     "@pkcprotocol/pkc-js": "0.0.198",
     "assert": "2.1.0",
+    "boneyard-js": "1.10.0",
     "buffer": "6.0.3",
     "diff": "9.0.0",
     "events": "3.3.0",
