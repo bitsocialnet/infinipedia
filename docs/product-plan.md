@@ -2,7 +2,7 @@
 
 **Can someone send a better answer to a question by sharing their version of a Wikipedia passage?** Start there. Give that writer a reason to publish a second time and their readers a reason to follow them across articles. Eventually a community can maintain its own encyclopedia by editing only the passages it cares about.
 
-The [design sketch](../how-it-could-work.md) describes possible infrastructure. This plan describes what a reader or writer should be able to do and how we'll learn whether it matters. These are bets to test. The [README](../README.md) describes what actually ships. [Strategy](strategy.md) and the [roadmap](roadmap.md) are newer and win where they differ.
+The [design sketch](../how-it-could-work.md) describes possible infrastructure. This plan describes what a reader or writer should be able to do and how we'll learn whether it matters. These are bets to test. The [README](../README.md) describes what actually ships. [Strategy](strategy.md), the [roadmap](roadmap.md) and the [design](design.md) are newer and win where they differ. What this plan calls a version, an edition or a group is on screen a point of view, a collection or a community.
 
 ## First review checkpoint
 
@@ -12,9 +12,9 @@ The [design sketch](../how-it-could-work.md) describes possible infrastructure. 
 | Reading comfort | A section outline that tracks reading position, saved appearance choices and ten interface languages | Can people find a passage on a long article and read it comfortably? Review the translations with native speakers. |
 | Identity | Guest signatures, [Bitsocial keys](accounts.md), backup and restore, Forge login and author profile hosting tested with a local service | Verify public service discovery, email delivery, challenges and recovery on a second device before promoting public login. Can writers distinguish the identity from their local library? |
 | Discovery | Interactive Pluto example, 20 questions and ten AI models on pages with their own previews, quoted phrases checked in their sources | Editorial review, source quality and whether readers choose another question |
-| Groups | Bitsocial communities with a public queue, approval, replies and following, [tested against a local node](groups.md) | One public group with an editor who isn't us |
-| Editions | One publisher per saved key, signed issues, contributor credit, following, priority, optional public file updates | Independent publisher onboarding, real publishing cadence and reliability outside the test setup |
-| Return visits | Recent edits, Talk topics, comparison with a year ago, exact revision comparisons and a manual watchlist | Do writers return to review changes? Which updates justify a notification? |
+| Communities | Public queue, approval and replies, [tested on the public network](groups.md). One is live, and we run it. | An editor who isn't us |
+| Collections | One publisher per saved key, signed issues, contributor credit, following, priority, optional public file updates | Independent publisher onboarding, real publishing cadence and reliability outside the test setup |
+| Return visits | Recent edits, comparison with a year ago, exact revision comparisons and saved articles | Do writers return to review changes? Which updates justify a notification? |
 | Audience | [Pilot script and public examples](reader-pilot.md) | Recruitment, real sends and independent retention are still untested |
 
 **Next decision.** Review the five-minute path below and run the first five sessions before adding more guides or network infrastructure. Keep the results of observed sessions separate from browser tests.
@@ -41,7 +41,7 @@ Start with writers. An individual with a good source can make something useful f
 ### 2. Make reading and comparing worthwhile
 
 - Preserve Wikipedia navigation, sources, images with attribution, tables, article context and section links. Keep pinned excerpts clearly labeled and give readers a route to the full article.
-- Keep Infinipedia's ivory paper, ink, lapis and type. Put the disputed claim, explanation and evidence before detailed controls on a phone. Let readers inspect every word that changed.
+- Keep Infinipedia's lapis and type on a plain white page. Put the disputed claim, explanation and evidence before detailed controls on a phone. Let readers inspect every word that changed.
 - Show only actual editorial work (the fictional groups were removed in December 2026) and show who is responsible, including AI assistance.
 - Make shared comparisons legible on phones and easy to pass on. Question pages now have link previews. Signed links can't, because the server never sees them. Keep edits carried only in link fragments private from the hosting server.
 - Check delivery before relying on subscriptions. Public gateways refuse browsers often, so Planetary Desk now updates from a plain file first. Keep the last verified edition readable when updates fail.
@@ -99,6 +99,6 @@ Keep that first share possible as a guest. For a returning editor, try a second 
 
 Before a broad launch, aim for several independent editors maintaining editions and evidence of repeat use. Test direct links, graceful failure, mobile layout, licensing and attribution, and make the current limits explicit. Tom will decide when to post on Hacker News. The [post and the hard questions](questions-we-expect.md) are drafted.
 
-> Show HN: Infinipedia – Fork any Wikipedia article and follow the editors you trust
+> Show HN: Infinipedia – Wikipedia with more than one point of view
 
 Use that framing once both actions work for independent publishers. Keep sharded Wikipedia imports, token voting, payments, bounties and broad protocol work behind demonstrated needs. Keep versions portable, verifiable and independent of a single host throughout.

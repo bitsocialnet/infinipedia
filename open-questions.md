@@ -63,8 +63,9 @@ The hardest question is not technical. Earlier plural encyclopedias failed becau
 | Question | Decision, December 2026 |
 | --- | --- |
 | Which topic first? | [Which AI models are open source](docs/strategy.md#the-wedge). Pluto stays as the demo. |
-| Do we need BSIP-19 directories or mintpass now? | [No](docs/trust-and-discovery.md#do-we-need-bsip-19-directories-and-mintpass). Bring them back when two groups want the same topic. |
+| Do we need BSIP-19 directories or mintpass now? | [No](docs/trust-and-discovery.md#do-we-need-bsip-19-directories-and-mintpass). Bring them back when two communities want the same topic. |
 | Do long articles fit in one revision? | No. pkc-js refuses a publication over 40 KB, so a post carries the changed paragraph. |
-| What does a proposal look like? | [An ordinary post](docs/groups.md) that links to a signed version. No new publication type. |
-| Must a writer declare AI? | Yes, for every new version. It is [their signed statement](docs/ai-editions.md#labels-work-now), and we can't verify it. |
-| When does a version stop applying? | When the paragraph it replaced changes on Wikipedia. |
+| What does a suggestion look like? | [An ordinary post](docs/groups.md) that links to a signed edit. No new publication type. |
+| What do we call a version? | [A point of view](docs/design.md#words). People know what that means. |
+| Must a writer declare AI? | Yes, for every edit. It is [their signed statement](docs/ai-editions.md#labels-work-now), and we can't verify it. |
+| When does an edit stop applying? | When the paragraph it replaced changes on Wikipedia. |

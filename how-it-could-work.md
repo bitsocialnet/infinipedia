@@ -1,6 +1,6 @@
 # How It Could Work
 
-This is a sketch, not a spec. Parts of it now work in a simpler form: [groups](docs/groups.md) are communities whose approved posts carry signed paragraphs. The full index, the imported baseline and search are still ideas. The protocol pieces would become an Application-category BSIP in `bitsocialnet/BSIPs` once the open questions are settled.
+This is a sketch, not a spec. Parts of it now work in a simpler form: a group is a [community](docs/groups.md) whose approved posts carry signed paragraphs. The full index, the imported baseline and search are still ideas. The protocol pieces would become an Application-category BSIP in `bitsocialnet/BSIPs` once the open questions are settled.
 
 ## Layers
 
