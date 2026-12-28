@@ -1,12 +1,20 @@
 import { useSyncExternalStore } from 'react';
 import identity from '../data/planetary-identity.json';
 import { extendsEdition, maxEditionBytes, verifyEdition, type SignedEdition, type VerifiedEdition } from './edition';
+import { defaultProviders } from './community/providers';
 import { accessEditionCache } from './edition-cache';
 
 const savedKey = 'infinipedia:planetary-desk:' + identity.publicKey;
 const changedKey = savedKey + ':changed';
 const limitKey = savedKey + ':retry';
-const remoteUrl = import.meta.env.VITE_PLANETARY_EDITION_URL || `https://${identity.ipns}.ipns.dweb.link/`;
+// Any host may carry the edition. The signature decides whether the reader accepts it. The repository copy answers
+// fastest, and the gateways take over when it is down.
+const mirrors = import.meta.env.VITE_PLANETARY_EDITION_URL
+  ? [import.meta.env.VITE_PLANETARY_EDITION_URL]
+  : [
+      'https://raw.githubusercontent.com/bitsocialnet/infinipedia/master/public/editions/planetary-desk.json',
+      ...defaultProviders.gateways.map((gateway) => `${gateway}/ipns/${identity.ipns}`),
+    ];
 const seedUrl = new URL('./editions/planetary-desk.json', document.baseURI).href;
 
 type Status = 'loading' | 'included' | 'saved' | 'checking' | 'current' | 'unavailable';
@@ -51,20 +59,44 @@ export function useEdition() {
   return useSyncExternalStore(subscribe, () => snapshot);
 }
 
+class RateLimit extends Error {
+  readonly until: number;
+  constructor(until: number) {
+    super('Rate limited.');
+    this.until = until;
+  }
+}
+
+async function fetchLatest() {
+  const [first, ...rest] = mirrors;
+  try {
+    return await fetchEdition(first).catch((error: unknown) => {
+      if (!rest.length) throw error;
+      return Promise.any(rest.map(fetchEdition)).catch((others: AggregateError) => {
+        throw [error, ...others.errors].find((each) => each instanceof RateLimit) ?? error;
+      });
+    });
+  } catch (error) {
+    if (error instanceof RateLimit) {
+      cooldown(error.until);
+      try {
+        localStorage.setItem(limitKey, String(error.until));
+      } catch {
+        // The current tab still observes the cooldown without storage.
+      }
+    }
+    throw error;
+  }
+}
+
 // Bound the decoded response even when a gateway streams it without a Content-Length.
 async function fetchEdition(url: string) {
   const response = await fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-  if (response.status === 429 && url === remoteUrl) {
+  if (response.status === 429) {
     // A cross-origin gateway may not expose Retry-After to the browser.
     const header = response.headers.get('Retry-After') ?? '';
     const retry = /^\d+$/.test(header) ? Date.now() + Number(header) * 1000 : Date.parse(header);
-    const until = Date.now() + Math.min(86_400_000, Math.max(60_000, (retry || 0) - Date.now()));
-    cooldown(until);
-    try {
-      localStorage.setItem(limitKey, String(until));
-    } catch {
-      // The current tab still observes the cooldown without storage.
-    }
+    throw new RateLimit(Date.now() + Math.min(86_400_000, Math.max(60_000, (retry || 0) - Date.now())));
   }
   if (!response.ok || !response.body) throw new Error('Edition unavailable.');
   const reader = response.body.getReader();
@@ -138,7 +170,7 @@ async function update() {
   lastCheck = Date.now();
   set('checking');
   try {
-    const remote = await fetchEdition(remoteUrl);
+    const remote = await fetchLatest();
     const value = JSON.stringify(remote.document);
     let stored: string | undefined;
     try {

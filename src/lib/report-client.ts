@@ -1,3 +1,5 @@
+import { defaultProviders } from './community/providers.ts';
+
 // Article names and shared editions can contain private text. Report only the section.
 export function pageKind(hash = location.hash): string {
   const section = /^#\/([^/?#]+)/.exec(hash)?.[1];
@@ -27,8 +29,8 @@ export async function connectReporter(signal: AbortSignal) {
   const { default: PKC } = await import('@pkcprotocol/pkc-js');
   signal.throwIfAborted();
   const pkc = await PKC({
-    ipfsGatewayUrls: ['https://ipfsgateway.xyz', 'https://gateway.routing.lol', 'https://gateway.routerofbitsocial.xyz'],
-    pubsubKuboRpcClientsOptions: ['https://pubsubprovider.xyz/api/v0', 'https://pubsub.routing.lol/api/v0'],
+    ipfsGatewayUrls: defaultProviders.gateways,
+    pubsubKuboRpcClientsOptions: defaultProviders.pubsub,
     kuboRpcClientsOptions: [],
     httpRoutersOptions: [],
     nameResolvers: [],
