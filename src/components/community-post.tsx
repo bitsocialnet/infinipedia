@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccount } from '../lib/accounts/client';
 import { askGroup } from '../lib/community/client';
@@ -61,22 +61,30 @@ export function GroupQuestion({ question, answered }: { question: { ask: Questio
   );
 }
 
-// Group posts carry a public address, so they need a key the network can check. Reading never does.
-export function KeyNeeded({ children }: { children: string }) {
+// Group posts carry a public address, so they need a key the network can check. Reading never does. The dialog stays
+// open once the account exists, because that is when it shows the recovery key.
+export function AccountGate({ reason, children }: { reason: string; children: ReactNode }) {
   const { t } = useTranslation();
+  const { account } = useAccount();
   const [open, setOpen] = useState(false);
   return (
-    <div className='key-needed'>
-      <p>{children}</p>
-      <button type='button' className='fork-primary' aria-haspopup='dialog' onClick={() => setOpen(true)}>
-        {t('create_account')}
-      </button>
+    <>
+      {account ? (
+        children
+      ) : (
+        <div className='key-needed'>
+          <p>{reason}</p>
+          <button type='button' className='fork-primary' aria-haspopup='dialog' onClick={() => setOpen(true)}>
+            {t('create_account')}
+          </button>
+        </div>
+      )}
       {open && (
         <Suspense fallback={null}>
           <AccountDialog initial='signup' close={() => setOpen(false)} />
         </Suspense>
       )}
-    </div>
+    </>
   );
 }
 

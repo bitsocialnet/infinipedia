@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { modelsPath, repository } from '../site';
+import { generalDiscussion, modelsPath, repository } from '../site';
 import { openBugReport } from './bug-report-button';
 import { LanguageSelect } from './language-select';
 
@@ -39,6 +39,9 @@ export function Footer() {
         <section>
           <h2>{t('taking_part')}</h2>
           <ul>
+            <li>
+              <Link to={'/group/' + generalDiscussion.address}>{t('recent_discussions')}</Link>
+            </li>
             <li>
               <a href={docs + 'groups.md'}>{t('start_your_own_community')}</a>
             </li>

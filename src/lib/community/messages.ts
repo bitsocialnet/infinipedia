@@ -6,7 +6,11 @@ export type Role = 'owner' | 'admin' | 'moderator';
 // published: a group editor approved it or wrote it. waiting: in the group's queue. open: live in a group without
 // approval, so it appears on the group's page but never replaces what a follower reads.
 export type Standing = 'published' | 'waiting' | 'open';
-export type Entry = { post: string; token: string; writer: string; writerName?: string; at: number; standing: Standing; replies: number };
+type Post = { post: string; writer: string; writerName?: string; at: number; standing: Standing; replies: number };
+// A suggested edit. The article and reason are missing from copies saved before discussions existed.
+export type Entry = Post & { token: string; article?: string; reason?: string };
+// A discussion about an article, which its link names. It never changes what anyone reads there.
+export type Topic = Post & { article: string; title: string; text: string; lastReplyAt?: number };
 export type Reply = { cid: string; writer: string; writerName?: string; at: number; content: string; depth: number; role?: Role; removed: boolean };
 export type GroupRecord = {
   address: string;
@@ -18,6 +22,7 @@ export type GroupRecord = {
   // Whether a post by someone who is not an editor waits for approval.
   approval: boolean;
   entries: Entry[];
+  topics: Topic[];
 };
 
 export type Place = { lat: number; lon: number; name: string };
@@ -29,9 +34,10 @@ export type Ask =
   | { type: 'network' }
   | { type: 'group'; address: string }
   | { type: 'thread'; address: string; post: string }
-  | { type: 'propose'; address: string; title: string; content: string; account: string }
+  | { type: 'propose'; address: string; title: string; content: string; article?: string; account: string }
   | { type: 'reply'; address: string; post: string; parent: string; content: string; account: string }
-  | { type: 'decide'; address: string; post: string; approved: boolean; reason: string; account: string };
+  | { type: 'decide'; address: string; post: string; approved: boolean; reason: string; account: string }
+  | { type: 'remove'; address: string; post: string; own: boolean; account: string };
 
 export type Question = { kind: 'text' | 'image'; value: string };
 export type Problem = 'offline' | 'refused' | 'unsupported' | 'unconfirmed' | 'account' | 'missing';

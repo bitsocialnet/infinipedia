@@ -18,6 +18,7 @@ Wikipedia lets you switch the language of an article from a button beside its ti
 | Add to my points of view | Follow, subscribe, install |
 | Choose which opens first | Priority, default group |
 | Suggest an edit | Propose, submit a proposal |
+| Start a discussion | Create a thread, new topic |
 | Collection | Edition, issue |
 | Account, recovery key | Bitsocial key, signing identity, backup key |
 | Saved | Library, watchlist |
@@ -44,10 +45,22 @@ Checked on 28 December 2026 with the article on Pluto.
 | | Wikipedia | Grokipedia | Infinipedia |
 | --- | --- | --- | --- |
 | Beside the title | Languages | Listen, copy link, edit history | Points of view |
-| Under the title | Article, Talk, Read, Edit, View history, Save | “Fact-checked by Grok” | Article, Compare, Edit, History, Save |
+| Under the title | Article, Talk, Read, Edit, View history, Save | “Fact-checked by Grok” | Article, Discussion, Compare, Edit, History, Save |
 | Contents | Left | Left | Left |
 | Text size and color | A panel on the right | Light or dark | The settings button |
 | Who wrote this | In the history | One AI model, with suggestions from signed-in readers | One line above the text |
 | Seeing the other side | Read the talk page | No | One click |
 
-There is no Talk tab yet. Discussion belongs to a community and sits under each edit, and there is a [proposal](directory-and-discussion.md#discussion) to collect it on the article. The Wikipedia discussion is linked from **History**.
+**Discussion** is Wikipedia's Talk page. It shows a number only when there is something to read, and links to the discussion on Wikipedia. [Where the posts live](groups.md#discussion)
+
+On a narrow phone the tabs take two lines in most languages. **Edit**, **History** and **Save** move to the second one together.
+
+## While something loads
+
+An article that is still loading already has its real title and tabs. Gray shapes hold the place of the text, so nothing jumps when it arrives. A screen reader hears "Loading" and the title instead.
+
+The shapes come from [boneyard-js](https://github.com/0xGF/boneyard). They are measured from the article's own styles, so measure them again after changing the layout:
+
+```sh
+corepack yarn skeletons
+```

@@ -10,6 +10,8 @@ import type { Selection } from './issue';
 import { cidOf } from './cid';
 import { fetchBaseline } from './wikipedia';
 
+export { pathForTitle, titleFromPath } from './title';
+
 export type Revision = {
   cid: string;
   parentCid: string | null;
@@ -98,13 +100,6 @@ async function buildArticle(baseline: BaselineSnapshot, live: boolean): Promise<
 export function withOpening({ body, blocks }: Version, lead: string): { body: string; blocks: Block[] } {
   return { body: lead + body.slice(blocks[0].text.length), blocks: [{ kind: 'paragraph', text: lead }, ...blocks.slice(1)] };
 }
-
-// Wikipedia titles start with a capital letter and use spaces; URLs use underscores.
-export const titleFromPath = (path: string) => {
-  const title = path.replace(/_/g, ' ').trim();
-  return title.charAt(0).toUpperCase() + title.slice(1);
-};
-export const pathForTitle = (title: string) => encodeURIComponent(title.replace(/ /g, '_'));
 
 // React's use() must see the same promise on the render after suspension, including on failure.
 const cache = new Map<string | number, Promise<ArticleResult>>();

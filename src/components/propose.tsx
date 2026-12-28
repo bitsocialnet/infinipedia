@@ -5,8 +5,9 @@ import { versionPost } from '../lib/community/post';
 import { communityId, useCommunities } from '../lib/community/store';
 import { useFollows } from '../lib/follows';
 import type { Passage } from '../lib/passage';
+import { generalDiscussion } from '../site';
 import { OpenGroup } from './providers';
-import { GroupQuestion, KeyNeeded, PostStatus, useGroupPost } from './community-post';
+import { AccountGate, GroupQuestion, PostStatus, useGroupPost } from './community-post';
 
 export function Propose({ passage, token }: { passage: Passage; token: string }) {
   const { t } = useTranslation();
@@ -15,7 +16,10 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
   const { account, busy, question, result, send, answered } = useGroupPost();
   const [chosen, setChosen] = useState('');
   // Following comes first, then groups opened during this visit.
-  const groups = saved.map(({ group }) => group).sort((a, b) => Number(follows.includes(communityId(b.address))) - Number(follows.includes(communityId(a.address))));
+  const groups = saved
+    .map(({ group }) => group)
+    .filter(({ address }) => address !== generalDiscussion.address)
+    .sort((a, b) => Number(follows.includes(communityId(b.address))) - Number(follows.includes(communityId(a.address))));
   const group = groups.find(({ address }) => address === chosen) ?? groups[0];
   const sent = group?.entries.some((entry) => entry.token === token);
   return (
@@ -26,10 +30,8 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
           <p>{t('open_a_group_first')}</p>
           <OpenGroup />
         </>
-      ) : !account ? (
-        <KeyNeeded>{t('propose_needs_a_key')}</KeyNeeded>
       ) : (
-        <>
+        <AccountGate reason={t('propose_needs_a_key')}>
           <label>
             {t('community')}
             <select value={group.address} disabled={busy} onChange={(event) => setChosen(event.target.value)}>
@@ -48,7 +50,7 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
               type='button'
               className='fork-primary'
               disabled={busy}
-              onClick={() => void send({ type: 'propose', address: group.address, ...versionPost(passage, token), account: account.revision })}
+              onClick={() => void send({ type: 'propose', address: group.address, ...versionPost(passage, token), account: account!.revision })}
             >
               {t('send_proposal')}
             </button>
@@ -58,7 +60,7 @@ export function Propose({ passage, token }: { passage: Passage; token: string })
           <p>
             <Link to={'/group/' + group.address}>{t('open_group_page')}</Link>
           </p>
-        </>
+        </AccountGate>
       )}
     </details>
   );

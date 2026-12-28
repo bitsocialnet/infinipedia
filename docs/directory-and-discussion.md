@@ -1,6 +1,6 @@
 # A directory of points of view, and discussion
 
-A proposal from 28 December 2026. Nothing here is built. The [decisions](#decisions-to-make) at the end come first.
+A proposal from 28 December 2026. The [Discussion tab](#discussion) is built. The pass and the voted list are not, and the [decisions](#decisions-to-make) at the end come first.
 
 ## The idea
 
@@ -42,30 +42,22 @@ This keeps the rule in [Trust and discovery](trust-and-discovery.md#the-rule). A
 
 ## Discussion
 
-Every article should have a **Discussion** tab, like Wikipedia's Talk page. The question is where its posts live.
+Every article has a **Discussion** tab, like Wikipedia's Talk page. Its posts live in communities, and the tab collects the ones about this article. [How it works](groups.md#discussion)
+
+We looked at two other places for them.
 
 | Option | Problem |
 | --- | --- |
 | One community per article | Each needs a computer that stays online and someone to moderate it. There are millions of articles. |
 | One directory per article, like a forum section | Almost all of them would be empty, and each needs votes to work. |
-| **Posts live in communities, and the tab collects them** | A small community gets few posts at first. |
 
-We recommend the last one. The tab shows every post about this article from the communities you added and the ones at the top of the list. When you write, you choose which of them to post in, and that community's rules apply. No one moderates discussion for the whole site.
+This is close to a forum. The communities are the sections, and the article is a label on each thread.
 
-This is close to the forum idea. The communities are the sections, and the article is a label on each thread.
-
-### The smallest first version
-
-- One general community for discussion, run by us until others exist. Open-source AI takes posts about its own articles.
-- A post links to its article. That link is how the tab finds it.
-- The tab shows a number only when there is something to read.
-- Replies already work. They are the ones under each suggested edit today.
-
-It needs no pass, no votes and no service, so it can ship first.
+Today every new discussion goes to one general community that we run. The next step is to let a writer choose where to post, once a community run by someone else takes discussions too.
 
 ## Order
 
-1. Discussion tab with one general community.
+1. Discussion tab with one general community. **Done.**
 2. A second and third community run by people who aren't us. A list of one is not a list.
 3. The list and the pass, after 5chan Pass and Seedit Gold have shown that the votes hold up in public.
 4. *Open the most voted point of view first*, as a setting.
@@ -78,6 +70,4 @@ The direct connections in **Settings → Network** came first because votes trav
 | --- | --- |
 | Vote on communities, or on every article? | Communities, in one list |
 | Does the winner replace Wikipedia for newcomers? | No. Offer it as a setting. |
-| Where does discussion live? | In communities, collected on the article |
-| Do we run a general discussion community? | Yes, until someone else runs a better one |
 | How many communities can one pass back? | Three to start with |

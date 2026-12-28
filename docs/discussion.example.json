@@ -1,0 +1,40 @@
+{
+  "title": "Infinipedia Discussion",
+  "description": "Discussions about any article on Infinipedia.",
+  "rules": [
+    "Talk about the article, not about the other person.",
+    "Give a source when you state a fact.",
+    "Say so if AI wrote your post.",
+    "No spam, no threats, and nothing private about anyone."
+  ],
+  "roles": {
+    "12D3KooW...the public address of a moderator": { "role": "moderator" }
+  },
+  "features": { "noUpvotes": true, "noDownvotes": true, "noMarkdownImages": true, "noMarkdownVideos": true, "noReplyLinks": true },
+  "settings": {
+    "challenges": [
+      {
+        "name": "publication-match",
+        "options": {
+          "matches": "[{\"propertyName\":\"link\",\"regexp\":\"^https://infinipedia\\\\.net/#/wiki/[^/?#]+$\"}]",
+          "error": "Start the discussion from an article on Infinipedia."
+        },
+        "exclude": [{ "publicationType": { "reply": true, "commentEdit": true, "commentModeration": true } }]
+      },
+      {
+        "name": "fail",
+        "options": { "error": "That is a lot of posts in one hour. Try again later." },
+        "exclude": [
+          { "roles": ["moderator", "admin", "owner"] },
+          { "publicationType": { "post": true }, "rateLimit": 5 },
+          { "publicationType": { "reply": true, "commentEdit": true }, "rateLimit": 30 }
+        ]
+      },
+      {
+        "name": "text-math",
+        "options": { "difficulty": "1" },
+        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "postCount": 1 }, { "replyCount": 1 }, { "publicationType": { "commentEdit": true } }]
+      }
+    ]
+  }
+}

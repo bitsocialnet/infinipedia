@@ -71,9 +71,9 @@ export const aboutPage = (): Page => ({
         We use no analytics, advertising or tracking cookies. The company that hosts this website sees your IP address and which files you load, as with any website.
       </li>
       <li>Article text, pictures and search suggestions come from Wikipedia’s servers, so they can see what you look up.</li>
-      <li>When you open a community, your browser connects to other computers. They can see your IP address and which community you asked for.</li>
+      <li>When you open a community or a Discussion tab, your browser connects to other computers. They can see your IP address and which community you asked for.</li>
       <li>Your settings, saved articles and recovery key stay in your browser. Clearing the site’s data deletes them.</li>
-      <li>An edit or reply you send to a community is public. Other computers keep copies, so we cannot delete it.</li>
+      <li>An edit, post or reply you send is public. You can remove it from Infinipedia, but other computers may keep copies.</li>
     </ul>
 
     <h2>What does not work yet</h2>

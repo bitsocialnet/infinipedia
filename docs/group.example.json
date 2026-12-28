@@ -14,12 +14,12 @@
           "matches": "[{\"propertyName\":\"content\",\"regexp\":\"#/v/[A-Za-z0-9_-]{40,}\"}]",
           "error": "Post an edit made on Infinipedia."
         },
-        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "reply": true } }]
+        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "reply": true, "commentEdit": true } }]
       },
       {
         "name": "question",
         "options": { "question": "Type the word \"source\" to show you read the rules.", "answer": "source" },
-        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "post": true } }]
+        "exclude": [{ "roles": ["moderator", "admin", "owner"] }, { "publicationType": { "post": true, "commentEdit": true } }]
       }
     ]
   }

@@ -536,6 +536,33 @@ input[type='file'] {
   margin: 0;
 }
 
+/* Discussion */
+.discussions {
+  max-width: var(--measure);
+  margin-top: 1.25rem;
+}
+.discussions .community-entries {
+  margin-top: 0.75rem;
+}
+.new-discussion {
+  max-width: 34rem;
+}
+.new-discussion .reply-form {
+  margin-top: 0;
+}
+.community-post > h1 + .entry-meta {
+  margin-bottom: 1.25rem;
+}
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+.tabs small {
+  color: var(--ink-3);
+  font-size: 0.875em;
+}
+
 /* Pages that load without the reader's JavaScript */
 .question-page {
   max-width: 60rem;

@@ -7,10 +7,10 @@ import { build, preview } from 'vite';
 // Without Wikipedia, Pluto, Ceres, Eris and Llama open from the excerpts that ship with the app.
 export const withoutWikipedia = (target) => target.route('https://en.wikipedia.org/**', (route) => route.abort());
 
-export async function openSite(t) {
+export async function openSite(t, plugins = []) {
   const outDir = await mkdtemp(join(tmpdir(), 'infinipedia-reader-'));
   t.after(() => rm(outDir, { recursive: true, force: true }));
-  const config = { logLevel: 'error', build: { outDir } };
+  const config = { logLevel: 'error', build: { outDir }, plugins };
   await build(config);
   const deployment = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   const deployedHeaders = {
@@ -26,7 +26,7 @@ export async function openSite(t) {
       });
     },
   };
-  const server = await preview({ ...config, plugins: [deployedHeaders], preview: { host: '127.0.0.1', port: 0 } });
+  const server = await preview({ ...config, plugins: [...plugins, deployedHeaders], preview: { host: '127.0.0.1', port: 0 } });
   t.after(() => server.close());
   const origin = server.resolvedUrls.local[0];
   const browser = await chromium.launch();

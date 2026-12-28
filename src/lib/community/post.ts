@@ -1,5 +1,6 @@
 import type { Passage } from '../passage.ts';
 import { siteOrigin } from '../../site.ts';
+import { pathForTitle, titleFromPath } from '../title.ts';
 
 // A revision is an ordinary Bitsocial post. Any client can read the text. Infinipedia reads the signed version from its
 // link, so the post never needs a private format, and the writer's own signature travels with it to every group.
@@ -21,3 +22,15 @@ export function versionPost({ original, edits }: Passage, token: string) {
 
 // The last link wins, because a writer may quote an earlier version above their own.
 export const postToken = (content?: string) => (content ? [...content.matchAll(link)].at(-1)?.[1] : undefined);
+
+// A discussion is an ordinary link post. Its link is the article, so any client can open it and we can find it again.
+const articles = siteOrigin + '/#/wiki/';
+export const articleLink = (title: string) => articles + pathForTitle(title);
+export function linkedArticle(url?: string) {
+  if (!url?.startsWith(articles)) return;
+  try {
+    return titleFromPath(decodeURIComponent(url.slice(articles.length).split(/[/?#]/)[0])) || undefined;
+  } catch {
+    return;
+  }
+}

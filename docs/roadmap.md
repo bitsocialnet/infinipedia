@@ -1,6 +1,6 @@
 # Roadmap
 
-What works, what blocks a launch and what comes after. [Strategy](strategy.md) explains why. Updated 28 December 2026.
+What works, what blocks a launch and what comes after. [Strategy](strategy.md) explains why. Updated 29 December 2026.
 
 ## What works now
 
@@ -12,10 +12,11 @@ What works, what blocks a launch and what comes after. [Strategy](strategy.md) e
 | Question pages | 31 pages with their own address and preview image. They work without JavaScript. |
 | Source checks | A script finds all 93 quoted phrases in their sources. [How to maintain them](question-pages.md) |
 | Communities | Public queue, approval, discussion and offline reading. [Open-source AI](groups.md#the-first-one) is live on our node. |
+| Discussion | A tab on every article. New discussions go to [one general community](groups.md#discussion) on our node, which we moderate. |
 | Network | Communities load over direct connections, with web services as a backup. **Settings** shows the connections on a map, and every address can be replaced. Articles still come from Wikipedia. [Details](providers.md) |
 | Accounts | An account on the device works. Email sign-up is built and hidden until a public service exists. [Details](accounts.md) |
 
-Tested on the public network: suggesting, approving, and reading the result in the article, through web services. Over direct connections: opening a community and an edit's discussion, and sending a post that the community refused. Tested on a local node: the same, plus offline reading and replies. Not tested: a community with thousands of posts, Firefox and a physical phone.
+Tested on the public network: suggesting, approving, and reading the result in the article, through web services. Over direct connections: opening a community and an edit's discussion, sending a post that the community refused, and starting, reading, answering and removing a discussion. Tested on a local node: the same, plus offline reading and replies. Not tested: a community with thousands of posts, Firefox and a physical phone.
 
 ## What blocks Hacker News
 
@@ -32,13 +33,14 @@ Everything else can wait.
 3. Review the ten model pages with the checklist and sign them with a name. Then post their openings in Open-source AI.
 4. Ask one person who writes about AI licensing to be its second editor.
 5. Run the five sessions. Fix the first place two people get stuck.
-6. Announce. Use the [questions we expect](questions-we-expect.md) that morning.
+6. Decide whether one sum is enough to keep spam out of discussions on a busy day. [The options](groups.md#discussion)
+7. Announce. Use the [questions we expect](questions-we-expect.md) that morning.
 
 ## After the launch
 
 | What | Why it waits | What it needs |
 | --- | --- | --- |
-| Discussion tab on every article | Needs a decision on where posts live | [One general community](directory-and-discussion.md#the-smallest-first-version), no server |
+| Choosing which community a discussion goes to | We run the only one that takes them | A second community that does |
 | Infinipedia Pass and a voted list of points of view | Needs at least three communities, and 5chan Pass and Seedit Gold in use first | [The proposal](directory-and-discussion.md) |
 | Endorsements and a feed | Useful once a reader adds a few people | [A signed post format](trust-and-discovery.md), no server |
 | AI drafting into a community's queue | Needs a community that wants it | [A script the community runs](ai-editions.md) with its own model key |
