@@ -40,7 +40,7 @@ export function Peers() {
   const { t, i18n } = useTranslation();
   const { network, settled } = useNetwork();
   const peers = network?.peers ?? [];
-  if (network?.via === 'services') return <p>{t('connected_through_services')}</p>;
+  if (network?.via === 'services' && !peers.length) return <p>{t('connected_through_services')}</p>;
   if (!peers.length) return <p role='status'>{t(settled ? 'no_connections' : 'connecting')}</p>;
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' });
   return (

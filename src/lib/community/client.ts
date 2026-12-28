@@ -1,5 +1,5 @@
 import type { Answer, Ask, FromWorker, Question, ToWorker } from './messages';
-import { providers } from './providers';
+import { providers, subscribe } from './providers';
 
 type Pending = { done: (answer: Answer) => void; question?: (question: Question, reply: (value: string) => void) => void };
 const pending = new Map<number, Pending>();
@@ -33,6 +33,10 @@ function start() {
   return worker;
 }
 const post = (message: ToWorker) => worker?.postMessage(message);
+// Any question carries the new choice, and the worker then drops the connections it no longer allows.
+subscribe(() => {
+  if (worker) void askGroup({ type: 'network' });
+});
 
 export function askGroup(ask: Ask, options: { signal?: AbortSignal; onQuestion?: Pending['question'] } = {}): Promise<Answer> {
   return new Promise((resolve) => {

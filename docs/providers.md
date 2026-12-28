@@ -14,7 +14,7 @@ Some jobs are easier with a server that is always on. Nobody should have to use 
 
 ## Direct connections
 
-Communities load straight from other computers. The browser asks the peer finders who has a community, connects to those computers over WebTransport or secure WebSocket, and checks what they send against the community's key. If nobody answers within 12 seconds, it uses the gateways and pubsub services for five minutes and then tries again. **Settings → Network** can turn off either route.
+Communities load straight from other computers. The browser asks the peer finders who has a community, connects to those computers over WebTransport or secure WebSocket, and checks what they send against the community's key. If they can't deliver it, it uses the gateways and pubsub services for five minutes and then tries again. **Settings → Network** can turn off either route.
 
 Infinipedia as a whole is not peer-to-peer. Article text, pictures and search suggestions come from Wikipedia, and this website from its host.
 

@@ -66,7 +66,7 @@ export function saveProviders(next?: Providers) {
   for (const notify of listeners) notify();
 }
 
-const subscribe = (notify: () => void) => {
+export const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => {
     listeners.delete(notify);

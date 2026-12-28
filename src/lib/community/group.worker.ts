@@ -33,7 +33,7 @@ function connect(way: Way, { routers, gateways, pubsub }: Providers) {
   const key = JSON.stringify(way === 'peers' ? routers : [gateways, pubsub]);
   const open = connections.get(way);
   if (open?.key === key) return open.client;
-  void open?.client.then((old) => old.destroy()).catch(() => {});
+  close(way);
   const client = PKC({
     ...(way === 'peers'
       ? { libp2pJsClientsOptions: [{ key: 'libp2pjs' }], httpRoutersOptions: routers, ipfsGatewayUrls: [], pubsubKuboRpcClientsOptions: [] }
@@ -53,27 +53,34 @@ function connect(way: Way, { routers, gateways, pubsub }: Providers) {
   return client;
 }
 
-// Peers get this long before the services are tried, and the services then keep the job for a while.
+// Peers get this long to open a group before the services are tried, and the services then keep the job for a while.
 const patience = 12_000;
 const retryPeers = 5 * 60_000;
 let peersFailed = -Infinity;
 const wayOf = ({ route }: Providers): Way => (route === 'services' || (route === 'both' && performance.now() - peersFailed < retryPeers) ? 'services' : 'peers');
 
-// Returns the client that can load this group, so a post is only ever sent one way.
-async function reach(address: string, providers: Providers, signal: AbortSignal) {
-  const way = wayOf(providers);
-  const load = async (by: Way, ms: number) => {
-    const client = await limited(connect(by, providers), ms, signal);
-    return { client, community: await limited(client.getCommunity({ address }), ms, signal) };
+function close(way: Way) {
+  const open = connections.get(way);
+  connections.delete(way);
+  void open?.client.then((client) => client.destroy()).catch(() => {});
+}
+
+// Reads that peers can't finish start again with the services. A post must not be sent twice, so for one the work ends
+// once a client has opened the group.
+async function reach<T>(address: string, providers: Providers, signal: AbortSignal, work: (client: Client, community: Community) => Promise<T>) {
+  const attempt = async (way: Way, ms: number) => {
+    const client = await limited(connect(way, providers), ms, signal);
+    return work(client, await limited(client.getCommunity({ address }), ms, signal));
   };
-  if (way === 'services' || providers.route === 'peers') return load(way, 45_000);
+  const way = wayOf(providers);
+  if (way === 'services' || providers.route === 'peers') return attempt(way, 45_000);
   try {
-    return await load('peers', patience);
+    return await attempt('peers', patience);
   } catch (error) {
     if (signal.aborted) throw error;
-    const reached = await load('services', 45_000);
+    const done = await attempt('services', 45_000);
     peersFailed = performance.now();
-    return reached;
+    return done;
   }
 }
 
@@ -252,13 +259,16 @@ function publish(id: number, publication: Publication, signal: AbortSignal) {
 }
 
 async function perform(id: number, ask: Ask, providers: Providers, signal: AbortSignal): Promise<Answer> {
+  // A route the reader turned off must not keep its connections open.
+  if (providers.route !== 'both') close(providers.route === 'peers' ? 'services' : 'peers');
   if (ask.type === 'network') {
     const via = wayOf(providers);
-    return { network: { via, peers: via === 'peers' ? peersOf(await connect(via, providers)) : [] } };
+    const client = via === 'peers' ? connect(via, providers) : connections.get('peers')?.client;
+    return { network: { via, peers: client ? peersOf(await client) : [] } };
   }
-  const { client, community } = await reach(ask.address, providers, signal);
-  if (ask.type === 'group') return { group: await readGroup(community, signal) };
-  if (ask.type === 'thread') return { replies: await readThread(client, community, ask.post, signal) };
+  if (ask.type === 'group') return { group: await reach(ask.address, providers, signal, (_, community) => readGroup(community, signal)) };
+  if (ask.type === 'thread') return { replies: await reach(ask.address, providers, signal, (client, community) => readThread(client, community, ask.post, signal)) };
+  const client = await reach(ask.address, providers, signal, async (opened) => opened);
   const { account, seed } = await unlock(ask.account).catch(() => {
     throw new Failure('account');
   });
