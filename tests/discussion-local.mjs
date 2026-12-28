@@ -88,6 +88,11 @@ test('a discussion about an article reaches a reader without an account, and can
     await start(writer, 'A second question', 'No sum this time.');
     await topicLink(writer, 'A second question').waitFor();
     assert.equal(await writer.locator('.group-question').count(), 0);
+    // Both posts stay in the writer's list while the community has yet to publish either one.
+    for (const tab of ['History', 'Discussion', 'History', 'Discussion']) await writer.locator('.tabs').getByRole('link', { name: tab }).click();
+    await writer.getByRole('link', { name: 'Discussion 2' }).waitFor();
+    await writer.waitForTimeout(700);
+    assert.equal(await writer.locator('.discussions h3').count(), 2);
   });
 
   const reader = await person();

@@ -50,10 +50,16 @@ export async function selectionsOf(entries: Entry[]): Promise<Selection[]> {
 const publishing = 120;
 const sent = new Map<string, Topic[]>();
 const removed = new Set<string>();
+const without = (topics: Topic[], known: Topic[]) => topics.filter(({ post }) => !known.some((topic) => topic.post === post));
 function withOwnChanges(group: GroupRecord): GroupRecord {
-  const waiting = (sent.get(group.address) ?? []).filter(({ post, at }) => at + publishing > group.updatedAt && !group.topics.some((topic) => topic.post === post));
-  sent.set(group.address, waiting);
-  return { ...group, topics: [...waiting, ...group.topics].filter(({ post }) => !removed.has(post)) };
+  const topics = [...without(sent.get(group.address) ?? [], group.topics), ...group.topics];
+  return { ...group, topics: topics.filter(({ post }) => !removed.has(post)) };
+}
+// Only the community's own record ends the wait for a post, never the copy we just added it to.
+function confirmed(group: GroupRecord) {
+  const waiting = (sent.get(group.address) ?? []).filter(({ at }) => at + publishing > group.updatedAt);
+  sent.set(group.address, without(waiting, group.topics));
+  return withOwnChanges(group);
 }
 function changeTopics(address: string) {
   const saved = snapshot.saved.find(({ group }) => group.address === address);
@@ -130,7 +136,7 @@ export async function checkGroup(address: string, force = false) {
   states.set(address, group ? undefined : (problem ?? 'offline'));
   // A slow provider can answer with an older record than the one already saved.
   if (group && group.address === address && (!previous || group.updatedAt >= previous.group.updatedAt)) {
-    put({ group: withOwnChanges(group), selections: await selectionsOf(group.entries), checkedAt: Date.now() });
+    put({ group: confirmed(group), selections: await selectionsOf(group.entries), checkedAt: Date.now() });
     if (isKept(address)) keep(address);
   }
   notify();
