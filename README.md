@@ -7,7 +7,7 @@
   </a>
 </h1>
 
-<p align="center"><em>Wikipedia, with more than one point of view.</em></p>
+<p align="center"><em>The free encyclopedia with infinite points of view.</em></p>
 
 <p align="center">
   <strong><a href="https://infinipedia.net/">Open Infinipedia</a></strong> ·
