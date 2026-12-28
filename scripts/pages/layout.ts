@@ -1,0 +1,68 @@
+import { repository, siteOrigin } from '../../src/site.ts';
+import { cardAlt } from './cards.ts';
+import { html, type Html } from './html.ts';
+
+export type Page = {
+  // Folder of the page with a trailing slash, such as q/llama/
+  path: string;
+  title: string;
+  description: string;
+  // The preview image in public/cards. Run `corepack yarn cards` after changing one.
+  card: { file: string; heading: string; answers: { text: string; note?: string }[] };
+  body: Html;
+};
+
+export type Assets = { styles: string[]; logo: string };
+
+// These pages work without JavaScript. page.js only applies a reader's saved appearance and copies links.
+export function renderPage(page: Page, assets: Assets) {
+  const root = '../'.repeat(page.path.split('/').length - 1);
+  const address = `${siteOrigin}/${page.path}`;
+  const image = `${siteOrigin}/cards/${page.card.file}.png`;
+  return html`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#fbf6ea" />
+        <title>${page.title} – Infinipedia</title>
+        <meta name="description" content="${page.description}" />
+        <link rel="canonical" href="${address}" />
+        <meta property="og:site_name" content="Infinipedia" />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="${address}" />
+        <meta property="og:title" content="${page.title}" />
+        <meta property="og:description" content="${page.description}" />
+        <meta property="og:image" content="${image}" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="${cardAlt(page)}" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="icon" type="image/svg+xml" href="${root}favicon.svg" />
+        <script src="${root}page.js"></script>
+        ${assets.styles.map((href) => html`<link rel="stylesheet" href="${root}${href}" />`)}
+      </head>
+      <body>
+        <div class="shell">
+          <a class="skip-link" href="#content">Skip to content</a>
+          <header class="topbar">
+            <a class="topbar-logo" href="${root}" aria-label="Infinipedia home"><img src="${root}${assets.logo}" alt="" width="168" height="36" /></a>
+            <nav class="topbar-nav" aria-label="Main">
+              <a href="${root}q/">Questions</a>
+              <a href="${root}#/groups">Groups</a>
+              <a href="${root}about/">About</a>
+            </nav>
+          </header>
+          <main id="content" class="content" tabindex="-1">${page.body}</main>
+          <footer class="footer">
+            <p>
+              Text is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Infinipedia is an independent project and is not
+              affiliated with Wikipedia or the Wikimedia Foundation.
+            </p>
+            <p><a href="${root}about/">How it works</a> · <a href="${repository}">Source code</a></p>
+          </footer>
+        </div>
+      </body>
+    </html>`.text.replace(/\n\s+/g, '\n');
+}

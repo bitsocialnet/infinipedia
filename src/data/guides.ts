@@ -1,5 +1,8 @@
 // Infinipedia's own AI-assisted summaries. The linked sources do not publish or endorse these versions.
-type Reading = { heading: string; body: string; source: { label: string; url: string } };
+// `passage` is a short exact phrase in the source that supports the reading. Run `corepack yarn check:sources` after editing one.
+import type { Source } from '../lib/source-text.ts';
+
+type Reading = { heading: string; body: string; source: Source };
 export type Guide = {
   slug: string;
   title: string;
@@ -25,6 +28,7 @@ export const guides: Guide[] = [
         source: {
           label: 'IAU resolution, 2006',
           url: 'https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx',
+          passage: 'has cleared the neighbourhood around its orbit',
         },
       },
       {
@@ -33,6 +37,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Runyon et al., 2017 (PDF)',
           url: 'https://www.hou.usra.edu/meetings/lpsc2017/pdf/1448.pdf',
+          passage: 'sub-stellar mass body that has never undergone nuclear fusion',
         },
       },
     ],
@@ -51,6 +56,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Meta’s release announcement',
           url: 'https://about.fb.com/news/2024/07/open-source-ai-is-the-path-forward/',
+          passage: 'the first frontier-level open source AI model',
         },
       },
       {
@@ -59,6 +65,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Open Source Initiative',
           url: 'https://opensource.org/blog/metas-llama-license-is-still-not-open-source',
+          passage: 'the freedom to use the model for any purpose',
         },
       },
     ],
@@ -77,6 +84,7 @@ export const guides: Guide[] = [
         source: {
           label: 'GNU Project',
           url: 'https://gcc.gnu.org/onlinedocs/gcc/GNU-Project.html',
+          passage: 'they are more accurately called GNU/Linux systems',
         },
       },
       {
@@ -85,6 +93,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Red Hat',
           url: 'https://www.redhat.com/en/topics/linux/what-is-linux',
+          passage: 'Every Linux-based OS includes the Linux kernel',
         },
       },
     ],
@@ -103,6 +112,7 @@ export const guides: Guide[] = [
         source: {
           label: 'UCLA’s account of the first message',
           url: 'https://www.lk.cs.ucla.edu/internet_first_words.html',
+          passage: 'the first message ever sent over the ARPANET',
         },
       },
       {
@@ -111,6 +121,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Internet Society',
           url: 'https://www.internetsociety.org/internet/history-internet/brief-history-internet/',
+          passage: 'transition of the ARPANET host protocol from NCP to TCP/IP',
         },
       },
     ],
@@ -129,6 +140,7 @@ export const guides: Guide[] = [
         source: {
           label: 'NIST on binary prefixes',
           url: 'https://physics.nist.gov/cuu/Units/binary.html',
+          passage: 'started using the SI prefix "kilo" to mean 1024',
         },
       },
       {
@@ -137,6 +149,7 @@ export const guides: Guide[] = [
         source: {
           label: 'International Electrotechnical Commission',
           url: 'https://styleguide.iec.ch/?docs=iec%2Ftypographic%2Funits-and-symbols',
+          passage: 'kibibyte (1024)',
         },
       },
     ],
@@ -155,6 +168,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Space.com on the Kármán line',
           url: 'https://www.space.com/karman-line-where-does-space-begin',
+          passage: 'space starts a little higher, at 62 miles',
         },
       },
       {
@@ -163,6 +177,7 @@ export const guides: Guide[] = [
         source: {
           label: 'FAA recognition list',
           url: 'https://www.faa.gov/space/human_spaceflight/recognition',
+          passage: 'exceeding 50 statute miles above the surface of the Earth',
         },
       },
     ],
@@ -181,14 +196,16 @@ export const guides: Guide[] = [
         source: {
           label: 'ESA on Planck’s estimate',
           url: 'https://www.esa.int/articles/about-us/directorates/science/planck/from-an-almost-perfect-universe-to-the-best-of-both-worlds',
+          passage: 'this method gives a lower value of 67.4',
         },
       },
       {
         heading: 'Measure distances to nearby galaxies',
-        body: 'Astronomers use stars with known brightness patterns to calibrate supernova distances. Comparing those distances with recession speeds has yielded values around 73. The size and origin of the difference remain under study.',
+        body: 'Astronomers use stars with known brightness patterns to calibrate supernova distances. Comparing those distances with recession speeds has yielded values between about 70 and 76. The size and origin of the difference remain under study.',
         source: {
           label: 'NASA on the distance ladder',
           url: 'https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-constant-and-tension/',
+          passage: 'of around 70-76 kilometers per second per megaparsec',
         },
       },
     ],
@@ -207,14 +224,16 @@ export const guides: Guide[] = [
         source: {
           label: 'NOAA’s comparison',
           url: 'https://oceanservice.noaa.gov/facts/highestpoint.html',
+          passage: "The top of Mount Chimborazo is farther from the Earth's center",
         },
       },
       {
         heading: 'From base to peak',
         body: 'Most of Mauna Kea lies underwater. Include its submerged slopes and the volcano rises more than ten kilometres from the seafloor, making it taller by this measure.',
         source: {
-          label: 'US National Park Service',
-          url: 'https://www.nps.gov/subjects/mountains/geology.htm',
+          label: 'US Geological Survey',
+          url: 'https://www.usgs.gov/faqs/how-big-are-hawaiian-volcanoes',
+          passage: 'below sea level to meet the deep ocean floor',
         },
       },
     ],
@@ -233,6 +252,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Hull and colleagues, Yale',
           url: 'https://news.yale.edu/2020/01/16/death-dinosaurs-it-was-all-about-asteroid-not-volcanoes',
+          passage: 'most of the gas release happened well before the asteroid impact',
         },
       },
       {
@@ -241,6 +261,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Science Advances, 2023',
           url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10550224/',
+          passage: 'Recurring volcanic winters during the latest Cretaceous',
         },
       },
     ],
@@ -259,14 +280,16 @@ export const guides: Guide[] = [
         source: {
           label: 'Working group proposal',
           url: 'https://quaternary.stratigraphy.org/working-groups/anthropocene',
+          passage: 'marking a sharp upturn in plutonium levels',
         },
       },
       {
         heading: 'A useful term outside the time scale',
         body: 'The geological bodies responsible for the formal time scale upheld the rejection of the proposal. Their decision concerned a particular boundary and rank. Scientists can still use the word to discuss human impacts.',
         source: {
-          label: 'Nature on the geological vote',
-          url: 'https://www.nature.com/articles/d41586-024-00675-8',
+          label: 'International Commission on Stratigraphy',
+          url: 'https://stratigraphy.org/news/152',
+          passage: 'its rejection as a formal unit of the Geologic Time Scale',
         },
       },
     ],
@@ -285,6 +308,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Royal Society of Chemistry',
           url: 'https://periodic-table.rsc.org/element/8/Oxygen',
+          passage: 'had produced oxygen in June 1771',
         },
       },
       {
@@ -293,6 +317,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Science History Institute',
           url: 'https://www.sciencehistory.org/education/scientific-biographies/joseph-priestley/',
+          passage: 'isolated the gas we now call',
         },
       },
     ],
@@ -311,6 +336,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Library of Congress on Jikji',
           url: 'https://blogs.loc.gov/preservation/2023/05/jikji-gutenberg/',
+          passage: 'the oldest surviving book printed from moveable metal type',
         },
       },
       {
@@ -319,6 +345,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Library of Congress on Gutenberg',
           url: 'https://www.loc.gov/exhibits/bibles/the-gutenberg-bible.html',
+          passage: 'the first great book printed in Western Europe',
         },
       },
     ],
@@ -337,6 +364,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Guinness World Records',
           url: 'https://www.guinnessworldrecords.com/world-records/oldest-university',
+          passage: 'The oldest existing and continually operating educational institution',
         },
       },
       {
@@ -345,6 +373,7 @@ export const guides: Guide[] = [
         source: {
           label: 'University of Bologna',
           url: 'https://www.unibo.it/en/university/who-we-are/our-history/nine-centuries-of-history',
+          passage: 'conventionally referred to as the year in which the Studium',
         },
       },
     ],
@@ -363,6 +392,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Clark Nardinelli on the wage debate',
           url: 'https://www.econlib.org/library/Enc/IndustrialRevolutionandtheStandardofLiving.html',
+          passage: 'real wages grew slowly between 1781 and 1819',
         },
       },
       {
@@ -371,6 +401,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Robert Allen, Engels’ pause (PDF)',
           url: 'https://www.nuff.ox.ac.uk/Users/Allen/engelspause.pdf',
+          passage: 'the real wage stagnated while output per worker expanded',
         },
       },
     ],
@@ -389,14 +420,16 @@ export const guides: Guide[] = [
         source: {
           label: 'History on the western emperor',
           url: 'https://www.history.com/this-day-in-history/september-4/western-roman-empire-falls',
+          passage: 'the last emperor of the Western Roman Empire, is deposed by Odoacer',
         },
       },
       {
         heading: '1453 · Constantinople',
         body: 'The empire centred on Constantinople continued to claim Roman identity. Count that eastern state and the story extends nearly another thousand years, to the Ottoman conquest of its capital.',
         source: {
-          label: 'University of Chicago Library on Constantinople',
-          url: 'https://www.lib.uchicago.edu/collex/exhibits/tensions-renaissance-cities/converting-constantinople/',
+          label: 'Koç University Library on the Byzantine Empire',
+          url: 'https://libguides.ku.edu.tr/history/Byzantineempire',
+          passage: 'its demise at the hands of the Ottomans in 1453',
         },
       },
     ],
@@ -415,6 +448,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Timeanddate on the celebrations',
           url: 'https://www.timeanddate.com/counters/mil2000.html',
+          passage: 'humankind celebrated the beginning of the new millennium',
         },
       },
       {
@@ -423,6 +457,7 @@ export const guides: Guide[] = [
         source: {
           label: 'US Naval Observatory',
           url: 'https://aa.usno.navy.mil/faq/millennium',
+          passage: 'the 21st century began on 1 January 2001',
         },
       },
     ],
@@ -439,8 +474,9 @@ export const guides: Guide[] = [
         heading: 'The plant produces a fruit',
         body: 'Botanists classify the part that develops from a flower and contains seeds as a fruit. The tomato fits that description regardless of how it is served.',
         source: {
-          label: 'University of Illinois Extension',
-          url: 'https://extension.illinois.edu/blogs/simply-nutritious-quick-and-delicious/2021-07-30-how-use-your-heirloom-tomatoes',
+          label: 'Iowa State University Extension',
+          url: 'https://yardandgarden.extension.iastate.edu/faq/tomato-fruit-or-vegetable',
+          passage: 'it developed from a flower and has seeds inside it',
         },
       },
       {
@@ -449,6 +485,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Nix v. Hedden, 1893 (PDF)',
           url: 'https://tile.loc.gov/storage-services/service/ll/usrep/usrep149/usrep149304/usrep149304.pdf',
+          passage: 'all these are vegetables, which are grown in kitchen gardens',
         },
       },
     ],
@@ -467,6 +504,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Office for National Statistics',
           url: 'https://www.ons.gov.uk/economy/grossdomesticproductgdp/methodologies/communicatingtheukeconomiccycle',
+          passage: 'This simple rule-of-thumb of two consecutive quarters',
         },
       },
       {
@@ -475,6 +513,7 @@ export const guides: Guide[] = [
         source: {
           label: 'NBER business cycle committee',
           url: 'https://www.nber.org/research/business-cycle-dating/business-cycle-dating-procedure-frequently-asked-questions',
+          passage: 'a significant decline in economic activity that is spread across the economy',
         },
       },
     ],
@@ -493,6 +532,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Chicago Manual of Style',
           url: 'https://cmosshoptalk.com/2016/01/28/chicago-style-workout-1series-and-the-serial-comma/',
+          passage: 'a comma should appear before the conjunction',
         },
       },
       {
@@ -501,6 +541,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Associated Press Stylebook',
           url: 'https://www.apstylebook.com/blog_posts/24',
+          passage: 'if omitting it could make the meaning unclear',
         },
       },
     ],
@@ -519,6 +560,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Shakespeare Birthplace Trust',
           url: 'https://www.shakespeare.org.uk/explore-shakespeare/podcasts/60-minutes-shakespeare/historical-evidence-authorship-question/',
+          passage: 'The evidence for William Shakespeare of Stratford-upon-Avon is not circumstantial',
         },
       },
       {
@@ -527,6 +569,7 @@ export const guides: Guide[] = [
         source: {
           label: 'Shakespeare Oxford Fellowship, an advocacy group',
           url: 'https://shakespeareoxfordfellowship.org/discover-shakespeare/',
+          passage: 'The author Shakespeare was deeply familiar with law',
         },
       },
     ],

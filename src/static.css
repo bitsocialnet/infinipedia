@@ -1,0 +1,9 @@
+/* Development only: the same styles main.tsx loads, for pages served without the reader. */
+@import '/node_modules/@fontsource-variable/eb-garamond/index.css';
+@import '/node_modules/@fontsource-variable/eb-garamond/wght-italic.css';
+@import '/node_modules/@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import './index.css';
+@import './reader.css';
+@import './discover.css';
+@import './pages.css';
+@import './appearance.css';

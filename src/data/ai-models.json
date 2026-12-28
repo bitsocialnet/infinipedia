@@ -1,0 +1,594 @@
+{
+  "asOf": "2026-12-28",
+  "models": [
+    {
+      "slug": "llama-4",
+      "name": "Llama 4 Maverick (17B-128E)",
+      "maker": "Meta",
+      "released": "2025-04-05",
+      "wikipediaTitle": "Llama (language model)",
+      "makerCallsIt": {
+        "term": "open",
+        "summary": "Meta’s repository describes Llama as an open large language model and does not claim an OSI-approved license.",
+        "label": "Meta, llama-models README",
+        "url": "https://raw.githubusercontent.com/meta-llama/llama-models/main/README.md",
+        "passage": "an accessible, open large language model (LLM)",
+        "heading": "Meta calls it open"
+      },
+      "otherReading": {
+        "who": "OSI (talk by its Open Source AI Fellow, Gabriel Toscano)",
+        "summary": "The talk names the Llama license as a proprietary one that limits how or where the model may be used, and says such licenses fall outside the Open Source Definition.",
+        "label": "Open Source Initiative, The State of Open Source AI, 1 December 2026",
+        "url": "https://opensource.org/blog/ato-2026-the-state-of-open-source-ai",
+        "passage": "These clearly don’t fit within the Open Source Definition.",
+        "heading": "An OSI fellow calls the license proprietary"
+      },
+      "restrictions": {
+        "summary": "Companies whose products had more than 700 million monthly users when Llama 4 was released must ask Meta for a license. Anyone who passes it on must show “Built with Llama” and start the names of derived models with “Llama”. All users must follow a use policy, which withholds the multimodal rights from people and companies based in the EU.",
+        "url": "https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama4/LICENSE",
+        "passage": "greater than 700 million monthly active users in the preceding calendar month"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct"
+      },
+      "trainingData": {
+        "status": "described",
+        "summary": "Meta names broad kinds of sources, including public posts from its own products, but does not publish the data or list the datasets.",
+        "url": "https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama4/MODEL_CARD.md",
+        "passage": "a mix of publicly available, licensed data and information from Meta’s products"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "The public repository holds code for running the model, not for training it.",
+        "url": "https://osai-index.eu/model/llama-4",
+        "passage": "Repository only offers code for inference pipeline"
+      },
+      "uncertain": [
+        "Llama 4 is the newest Llama release, but Meta’s newer open-weight models carry the Muse name. Muse Spark Open 816B (September 2026) has its own license, and Muse Glimmer 1.5 30B (December 2026) is tagged Apache 2.0.",
+        "Meta’s Llama 4 launch post on ai.meta.com refuses plain requests (HTTP 400), so its wording was not checked.",
+        "Downloading the weights requires Meta’s manual approval on Hugging Face.",
+        "The talk was given by an OSI fellow and published by the OSI. It is not a formal ruling on the Llama 4 license. The OSI’s own 2025 post about Llama covers version 3."
+      ],
+      "short": "Llama 4",
+      "answer": "Not by the Open Source Initiative’s definition. Meta calls Llama 4 open, and most people can download, run and change it. But the license limits very large companies and sets rules for use, and neither the training data nor the training code is published.",
+      "license": {
+        "name": "Llama 4 Community License Agreement",
+        "url": "https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama4/LICENSE",
+        "osiApproved": false
+      }
+    },
+    {
+      "slug": "deepseek-v4",
+      "name": "DeepSeek-V4.1-Flash-1214",
+      "maker": "DeepSeek",
+      "released": "2026-12-14",
+      "wikipediaTitle": "DeepSeek (AI)",
+      "makerCallsIt": {
+        "term": "open source",
+        "summary": "DeepSeek’s release note calls the model open source.",
+        "label": "DeepSeek API docs, release note of 14 December 2026",
+        "url": "https://api-docs.deepseek.com/news/news261214/",
+        "passage": "Open source, as always.",
+        "heading": "DeepSeek calls it open source"
+      },
+      "otherReading": {
+        "who": "AI Potluck Gap Map (Current AI)",
+        "summary": "The map accepts the MIT license on the weights but classes the V4 line as open weights, because the training data and training pipeline are not published.",
+        "label": "AI Potluck Gap Map, DeepSeek entry",
+        "url": "https://www.aipotluck.org/product/deepseek",
+        "passage": "an open-weights release rather than a fully open model",
+        "heading": "An outside review calls it open weights"
+      },
+      "restrictions": {
+        "summary": "None beyond keeping the notice.",
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/main/LICENSE",
+        "passage": "The above copyright notice and this permission notice shall be included"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+      },
+      "trainingData": {
+        "status": "described",
+        "summary": "The technical report for V4.1-Flash describes kinds of material, such as web pages, PDFs, Common Crawl and code from public repositories, but the data is not published and the datasets are not listed.",
+        "url": "https://arxiv.org/html/2609.19969v1",
+        "passage": "image-text pairs, interleaved image-text data, and domain-specific data"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "DeepSeek publishes code to run and serve the model, not the pipeline that trained it.",
+        "url": "https://www.aipotluck.org/product/deepseek",
+        "passage": "only inference and serving code rather than a full training pipeline"
+      },
+      "uncertain": [
+        "The gap-map entry was last checked in November 2026 and covers V4.1-Flash. It predates the 1214 build.",
+        "The technical report is for the original V4.1-Flash. No separate data statement was found for the 1214 build.",
+        "A larger model, DeepSeek-V4-Pro-0813 (August 2026), also uses the MIT license. This page covers the newer release."
+      ],
+      "short": "DeepSeek V4.1 Flash",
+      "answer": "The weights are, under the MIT license. The recipe is not. DeepSeek has not published the training data or the training code, so one outside review files it under open weights.",
+      "license": {
+        "name": "MIT License",
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/main/LICENSE",
+        "osiApproved": true
+      }
+    },
+    {
+      "slug": "qwen-3-8-max",
+      "name": "Qwen3.8-2.4T-A95B (Qwen3.8-Max)",
+      "maker": "Alibaba",
+      "released": "2026-08-12",
+      "wikipediaTitle": "Qwen",
+      "makerCallsIt": {
+        "term": "open",
+        "summary": "Alibaba’s model card places the release in its open-model family.",
+        "label": "Alibaba, Qwen3.8-2.4T-A95B model card",
+        "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/main/README.md",
+        "passage": "the most capable generation in the Qwen open-model family to date",
+        "heading": "Alibaba calls it open"
+      },
+      "otherReading": {
+        "who": "AI Potluck Gap Map (Current AI)",
+        "summary": "The map lists the three Qwen 3.8 models as open weights. It notes that only the 27B model has an OSI-approved license and that the post-training data is not published.",
+        "label": "AI Potluck Gap Map, Qwen 3.8 entry",
+        "url": "https://www.aipotluck.org/product/qwen-instruct",
+        "passage": "ships three open-weight models that think by default",
+        "heading": "An outside review calls it open weights"
+      },
+      "restrictions": {
+        "summary": "Companies that sell model access or AI work assistants and earn more than US$50 million in twelve months need a separate license. Commercial products above 100 million monthly users or US$20 million a month must show the model’s name. Internal use is exempt.",
+        "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/main/LICENSE",
+        "passage": "the licensee shall obtain a separate license from Qwen before Using"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B"
+      },
+      "trainingData": {
+        "status": "not released",
+        "summary": "The model card names no datasets, and an outside review found no published post-training data.",
+        "url": "https://www.aipotluck.org/product/qwen-instruct",
+        "passage": "no post-training data published; the cards name no datasets"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "The public repository covers using and deploying the model and points to third-party tools for fine-tuning; no training pipeline is published.",
+        "url": "https://www.aipotluck.org/product/qwen-instruct",
+        "passage": "usage and deployment instructions in QwenLM/Qwen3.8 and the model cards"
+      },
+      "uncertain": [
+        "The license depends on the model size. Qwen3.8-27B and the newer, smaller Qwen4-35B-A3B (December 2026) use Apache 2.0, while the Qwen4-Max flagship is available only through an API.",
+        "Alibaba’s repository dates the release 12 August 2026. Some press reports say 13 August 2026.",
+        "The downloadable flagship handles text only, so it differs from the hosted Qwen3.8-Max."
+      ],
+      "short": "Qwen3.8-Max",
+      "answer": "Not this one. Alibaba places it in its open-model family, but larger companies that sell access to it need separate permission. A smaller Qwen 3.8 model does come under an open-source license.",
+      "license": {
+        "name": "Qwen3.8-Max License",
+        "url": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/main/LICENSE",
+        "osiApproved": false
+      }
+    },
+    {
+      "slug": "gemma-4",
+      "name": "Gemma 4 31B",
+      "maker": "Google",
+      "released": "2026-04-02",
+      "wikipediaTitle": "Gemma (language model)",
+      "makerCallsIt": {
+        "term": "open",
+        "summary": "Google calls Gemma a family of open models and separately points out that the license is OSI-approved.",
+        "label": "Google, Gemma 4 31B model card",
+        "url": "https://huggingface.co/google/gemma-4-31B-it/raw/main/README.md",
+        "passage": "Gemma is a family of open models built by Google DeepMind",
+        "heading": "Google calls it open"
+      },
+      "otherReading": {
+        "who": "AI Potluck Gap Map (Current AI)",
+        "summary": "The map accepts the Apache 2.0 license but classes Gemma as open weights, because the training mixture and pipeline are not published.",
+        "label": "AI Potluck Gap Map, Gemma entry",
+        "url": "https://www.aipotluck.org/product/gemma",
+        "passage": "an open-weights release rather than a fully open model",
+        "heading": "An outside review calls it open weights"
+      },
+      "restrictions": {
+        "summary": "None beyond keeping the notice and marking changed files, as Apache 2.0 asks.",
+        "url": "https://opensource.googleblog.com/2026/03/gemma-4-expanding-the-gemmaverse-with-apache-20.html",
+        "passage": "released under the OSI-approved Apache 2.0 license"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/google/gemma-4-31B-it"
+      },
+      "trainingData": {
+        "status": "described",
+        "summary": "The model card names broad kinds of material and a cutoff date, but the data is not published and the datasets are not listed.",
+        "url": "https://huggingface.co/google/gemma-4-31B-it/raw/main/README.md",
+        "passage": "web documents, code, images, audio, with a cutoff date of January 2025"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "No training pipeline is published for the model.",
+        "url": "https://www.aipotluck.org/product/gemma",
+        "passage": "describes the pretraining mixture without releasing it and links no training pipeline"
+      },
+      "uncertain": [
+        "Gemma 1 to 3 used Google’s own Gemma Terms of Use, which restricted some uses. The OSI talk of December 2026 still names a Gemma license as proprietary; it does not say which version, and Gemma 4 is under Apache 2.0.",
+        "Google’s blog post is dated 2 April 2026, but its release log says 31 March 2026."
+      ],
+      "short": "Gemma 4",
+      "answer": "The weights are, under Apache 2.0. Google calls the model open and has published neither the training data nor the training code. Earlier Gemma models came with Google’s own terms.",
+      "license": {
+        "name": "Apache License 2.0",
+        "url": "https://ai.google.dev/gemma/docs/gemma_4_license",
+        "osiApproved": true
+      }
+    },
+    {
+      "slug": "gpt-oss",
+      "name": "gpt-oss-120b",
+      "maker": "OpenAI",
+      "released": "2025-08-05",
+      "wikipediaTitle": "Products and applications of OpenAI",
+      "makerCallsIt": {
+        "term": "open weight",
+        "summary": "OpenAI’s announcement calls the two gpt-oss models open-weight.",
+        "label": "OpenAI, Introducing gpt-oss",
+        "url": "https://openai.com/index/introducing-gpt-oss/",
+        "passage": "our first open-weight language models since",
+        "heading": "OpenAI calls it open weight"
+      },
+      "otherReading": {
+        "who": "European Open Source AI Index",
+        "summary": "The index also lists the model as open-weight. It records the Apache 2.0 license for the weights and no published training data or training code.",
+        "label": "European Open Source AI Index, GPT OSS entry",
+        "url": "https://osai-index.eu/model/gpt-oss",
+        "passage": "Open-weight, text-only language model by OpenAI.",
+        "heading": "An outside index agrees"
+      },
+      "restrictions": {
+        "summary": "Apache 2.0 asks only that notices are kept and changed files are marked. A short usage policy in the repository adds that users must follow the law.",
+        "url": "https://huggingface.co/openai/gpt-oss-120b/raw/main/USAGE_POLICY",
+        "passage": "you agree to comply with all applicable law"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/openai/gpt-oss-120b"
+      },
+      "trainingData": {
+        "status": "not released",
+        "summary": "OpenAI gives the language and main topics of the training text but names no sources and publishes no data.",
+        "url": "https://openai.com/index/introducing-gpt-oss/",
+        "passage": "a mostly English, text-only dataset, with a focus on STEM"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "The repository holds reference code for running the model, not for training it.",
+        "url": "https://www.aipotluck.org/product/gpt-oss",
+        "passage": "the repository holds only inference reference code rather than a training pipeline"
+      },
+      "uncertain": [
+        "No newer open-weight OpenAI language model was found as of December 2026.",
+        "The maker and the outside index agree on the label, so there is no dispute to show here."
+      ],
+      "short": "gpt-oss",
+      "answer": "The weights are, under Apache 2.0. OpenAI itself says open weight rather than open source, and has published neither the training data nor the training code.",
+      "license": {
+        "name": "Apache License 2.0",
+        "url": "https://huggingface.co/openai/gpt-oss-120b/raw/main/LICENSE",
+        "osiApproved": true
+      }
+    },
+    {
+      "slug": "mistral-large-4",
+      "name": "Mistral Large 4 (1T-A52B)",
+      "maker": "Mistral AI",
+      "released": "2026-10-29",
+      "wikipediaTitle": "Mistral AI",
+      "makerCallsIt": {
+        "term": "open weight",
+        "summary": "Mistral’s announcement calls the model open-weight and also counts it among open models.",
+        "label": "Mistral AI, Mistral Large 4 announcement",
+        "url": "https://mistral.ai/news/mistral-large-4-oss/",
+        "passage": "Mistral Large 4 ranks as the best open-weight model for coding",
+        "heading": "Mistral calls it open weight"
+      },
+      "otherReading": {
+        "who": "Open Source AI Definition, applied by us",
+        "summary": "The definition asks for parameters under OSI-approved terms, plus training code and detailed data information. This license is not OSI-approved and limits one kind of business, so the release does not meet it.",
+        "label": "Open Source Initiative, Open Source AI Definition 1.0",
+        "url": "https://opensource.org/ai/open-source-ai-definition",
+        "passage": "Parameters shall be made available under OSI-approved terms.",
+        "heading": "The OSI definition asks for more"
+      },
+      "restrictions": {
+        "summary": "Any company that runs a model-as-a-service business needs a separate commercial license before commercial use, whatever its size. Internal use is exempt.",
+        "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/raw/main/LICENSE",
+        "passage": "the Licensee must enter into a separate commercial license with Mistral"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B"
+      },
+      "trainingData": {
+        "status": "described",
+        "summary": "The technical report gives the share of web pages, code and documents in the mixture, but names no datasets and publishes no data.",
+        "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/resolve/main/assets/technical_report.pdf"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "No training code for this model was found in the model repository, the announcement or Mistral’s public GitHub repositories.",
+        "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/raw/main/README.md"
+      },
+      "uncertain": [
+        "Section 2.2 of the report says the model was trained on datasets “that span web pages, source code, and scientific and technical documents”.",
+        "The missing training code is an absence of evidence, not a statement by Mistral.",
+        "The previous flagship, Mistral Large 3 (December 2025), used Apache 2.0, so the license became more restrictive.",
+        "No published position by the OSI, the FSF or another named critic on this license was found.",
+        "An earlier version was offered as a hosted preview earlier in October 2026. The date given is when the weights were published."
+      ],
+      "short": "Mistral Large 4",
+      "answer": "Not by the Open Source Initiative’s definition, and Mistral does not say it is. It says open weight. Any company that sells the model as a service needs a separate license.",
+      "license": {
+        "name": "Mistral Ecosystem Open-Weight License",
+        "url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/raw/main/LICENSE",
+        "osiApproved": false
+      }
+    },
+    {
+      "slug": "kimi-k3",
+      "name": "Kimi K3.1 Pro",
+      "maker": "Moonshot AI",
+      "released": "2026-11",
+      "wikipediaTitle": "Kimi (AI)",
+      "makerCallsIt": {
+        "term": "open weight",
+        "summary": "Moonshot AI’s announcement calls the model open-weight.",
+        "label": "Moonshot AI, Kimi K3.1 Pro announcement",
+        "url": "https://www.kimi.com/blog/kimi-k3-1-pro",
+        "passage": "our most capable 3T-class open-weight model to date",
+        "heading": "Moonshot calls it open weight"
+      },
+      "otherReading": {
+        "who": "OSI (talk by its Open Source AI Fellow, Gabriel Toscano)",
+        "summary": "The talk gives the Kimi license as an example of custom licenses that use the wording of the four software freedoms and then add exceptions.",
+        "label": "Open Source Initiative, The State of Open Source AI, 1 December 2026",
+        "url": "https://opensource.org/blog/ato-2026-the-state-of-open-source-ai",
+        "passage": "The Kimi license, for example, the Gemma license, and the Llama license",
+        "heading": "An OSI fellow says the license adds exceptions"
+      },
+      "restrictions": {
+        "summary": "Companies that sell model access and earn more than US$20 million in twelve months need a separate agreement. Commercial products above 100 million monthly users or US$20 million a month must show the model’s name. Internal use is exempt.",
+        "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/main/LICENSE",
+        "passage": "the Licensee must enter into a separate agreement with Moonshot AI"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro"
+      },
+      "trainingData": {
+        "status": "described",
+        "summary": "The technical report for Kimi K3, the base of this model, names four text domains and the kinds of image and video data used, but the data is not published.",
+        "url": "https://arxiv.org/html/2607.24653v2",
+        "passage": "Web Text, Code, Mathematics, and Knowledge"
+      },
+      "trainingCode": {
+        "status": "not released",
+        "summary": "An outside review of Kimi K3 found code for running and deploying the model only.",
+        "url": "https://www.aipotluck.org/product/kimi",
+        "passage": "Only inference and deployment code is published"
+      },
+      "uncertain": [
+        "The data and code evidence is about Kimi K3. K3.1 Pro was post-trained from it, and no separate report was found.",
+        "The OSI talk does not say which Kimi license version it means.",
+        "The license tightened over time: Kimi K2 used a modified MIT license that only required showing the name.",
+        "The announcement promised the weights by 4 November 2026. The Hugging Face repository starts on 2 November 2026."
+      ],
+      "short": "Kimi K3.1 Pro",
+      "answer": "Not by the Open Source Initiative’s definition. Moonshot AI says open weight. Companies that sell access to the model and earn more than $20 million in a year need a separate agreement.",
+      "license": {
+        "name": "Kimi K3.1-Pro License",
+        "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/main/LICENSE",
+        "osiApproved": false
+      }
+    },
+    {
+      "slug": "nemotron-3-ultra",
+      "name": "NVIDIA Nemotron 3 Ultra 550B-A55B",
+      "maker": "NVIDIA",
+      "released": "2026-06-04",
+      "wikipediaTitle": "Nemotron",
+      "makerCallsIt": {
+        "term": "open",
+        "summary": "NVIDIA calls Nemotron a family of open models with open weights, training data and recipes.",
+        "label": "NVIDIA, Nemotron 3 Ultra model card",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16/raw/main/README.md",
+        "passage": "family of open models with open weights, training data, and recipes",
+        "heading": "NVIDIA calls it open"
+      },
+      "otherReading": {
+        "who": "OSI",
+        "summary": "The OSI said in November 2026 that the license used here was still waiting for approval. That is a statement about the license, not a verdict on the model.",
+        "label": "Open Source Initiative, Open Source AI Salons, 10 November 2026",
+        "url": "https://opensource.org/blog/open-source-ai-salons-shaping-the-osaid-together",
+        "passage": "Two licenses, ModelGo and OpenMDW, are awaiting OSI approval.",
+        "heading": "The OSI has not approved the license yet"
+      },
+      "restrictions": {
+        "summary": "Copies must keep the license and notices. The rights end for anyone who sues claiming that the model materials infringe a patent or copyright, unless they were sued first.",
+        "url": "https://raw.githubusercontent.com/OpenMDW/OpenMDW/refs/heads/main/1.1/LICENSE.OpenMDW-1.1",
+        "passage": "If you file, maintain, or voluntarily participate in a lawsuit against any"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16"
+      },
+      "trainingData": {
+        "status": "partly released",
+        "summary": "Many of the datasets can be downloaded, some only after approval, but NVIDIA says the reported results also used proprietary data that is not public.",
+        "url": "https://raw.githubusercontent.com/NVIDIA-NeMo/Nemotron/main/README.md",
+        "passage": "These recipes train exclusively on the open-sourced subset of training data"
+      },
+      "trainingCode": {
+        "status": "partly released",
+        "summary": "NVIDIA publishes a recipe for pretraining and supervised fine-tuning; the full reinforcement-learning stage cannot be rebuilt from the public files.",
+        "url": "https://raw.githubusercontent.com/NVIDIA-NeMo/Nemotron/main/README.md",
+        "passage": "A training recipe for NVIDIA's largest Nemotron 3 model"
+      },
+      "uncertain": [
+        "NVIDIA’s sources conflict: the model card says it releases the final training data, while the recipe page says additional proprietary data was used.",
+        "OSI approval of OpenMDW may change soon. No decision was found as of 28 December 2026.",
+        "Nemotron 3 Nano and Super use a different NVIDIA license, according to the AI Potluck Gap Map.",
+        "A newer but smaller model, Nemotron 3.5 Super VL 120B (October 2026), uses the same OpenMDW 1.1 license."
+      ],
+      "short": "Nemotron 3 Ultra",
+      "answer": "Close, but not yet by the Open Source Initiative’s definition. NVIDIA publishes the weights, much of the training data and a training recipe. The license still awaits approval, and some of the data is private.",
+      "license": {
+        "name": "OpenMDW License Agreement 1.1",
+        "url": "https://raw.githubusercontent.com/OpenMDW/OpenMDW/refs/heads/main/1.1/LICENSE.OpenMDW-1.1",
+        "osiApproved": false
+      }
+    },
+    {
+      "slug": "olmo-3",
+      "name": "Olmo 3.1 32B Think",
+      "maker": "Ai2 (Allen Institute for AI)",
+      "released": "2025-12-12",
+      "wikipediaTitle": "OLMo (language model)",
+      "makerCallsIt": {
+        "term": "fully open",
+        "summary": "Ai2 calls Olmo fully open and publishes the steps from data to finished model.",
+        "label": "Ai2, Olmo page",
+        "url": "https://allenai.org/olmo",
+        "passage": "Our fully open language model and complete model flow.",
+        "heading": "Ai2 calls it fully open"
+      },
+      "otherReading": {
+        "who": "OSI",
+        "summary": "The OSI lists OLMo among the models that passed when volunteers tested the Open Source AI Definition. No published objection to calling it open source was found.",
+        "label": "Open Source Initiative, Open Source AI FAQ",
+        "url": "https://opensource.org/ai/faq",
+        "passage": "Pythia (Eleuther AI), OLMo (AI2), Amber and CrystalCoder (LLM360)",
+        "heading": "An earlier OLMo passed the OSI’s test"
+      },
+      "restrictions": {
+        "summary": "None beyond keeping the notice and marking changed files in the license itself. The model card adds that the model is intended for research and education under Ai2’s guidelines.",
+        "url": "https://huggingface.co/allenai/Olmo-3.1-32B-Think/raw/main/README.md",
+        "passage": "It is intended for research and educational use in accordance with"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/allenai/Olmo-3.1-32B-Think"
+      },
+      "trainingData": {
+        "status": "released",
+        "summary": "The Dolma 3 pretraining data is available to download and its use is documented.",
+        "url": "https://osai-index.eu/model/olmo",
+        "passage": "Training data for base model released and use documented."
+      },
+      "trainingCode": {
+        "status": "released",
+        "summary": "Ai2 publishes the scripts used to train the Olmo 3 base models.",
+        "url": "https://raw.githubusercontent.com/allenai/OLMo-core/main/README.md",
+        "passage": "Training scripts and model cards for OLMo-3 7B and 32B models"
+      },
+      "uncertain": [
+        "The OSI’s test covered an earlier OLMo version, not Olmo 3.1.",
+        "It is unclear whether Ai2’s Responsible Use Guidelines bind users beyond the Apache 2.0 license.",
+        "A newer Ai2 preview, Olmo-Research-Preview-72B-A4B-Base (December 2026), is gated and non-commercial, so it was not used."
+      ],
+      "short": "Olmo 3.1",
+      "answer": "Yes, by each of the three tests we use. Ai2 publishes the weights, the training data and the training code. We found no published objection.",
+      "license": {
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "osiApproved": true
+      }
+    },
+    {
+      "slug": "apertus",
+      "name": "Apertus v1.5 70B",
+      "maker": "Swiss AI Initiative (EPFL, ETH Zurich, CSCS)",
+      "released": "2026-07-24",
+      "wikipediaTitle": "Apertus (LLM)",
+      "makerCallsIt": {
+        "term": "fully open",
+        "summary": "The Swiss National Supercomputing Centre calls Apertus fully open and names Apache 2.0 as its open-source license.",
+        "label": "CSCS, Apertus 1.5 announcement",
+        "url": "https://www.cscs.ch/science/computer-science-hpc/2026/apertus-15-building-the-next-generation-of-open-ai-infrastructure",
+        "passage": "the latest version of the fully open large language model",
+        "heading": "Its makers call it fully open"
+      },
+      "otherReading": {
+        "who": "AI Potluck Gap Map (Current AI)",
+        "summary": "The map classes Apertus as open source and scores its openness at 5.0, citing the data scripts, training recipe and checkpoints. No published objection to the label was found.",
+        "label": "AI Potluck Gap Map, Apertus entry",
+        "url": "https://www.aipotluck.org/product/apertus",
+        "passage": "Apertus 1.0 publishes its pretraining-data reconstruction scripts, Megatron-LM training recipe, intermediate checkpoints",
+        "heading": "An outside review calls it open source"
+      },
+      "restrictions": {
+        "summary": "Apache 2.0 asks only that notices are kept and changed files are marked. The official download also requires sharing contact details and accepting a use policy, under which users indemnify the two universities and pass the same terms on when they redistribute the model.",
+        "url": "https://huggingface.co/api/models/swiss-ai/Apertus-v1.5-70B",
+        "passage": "you accept to share your contact information (email and username) with the"
+      },
+      "weights": {
+        "available": true,
+        "url": "https://huggingface.co/swiss-ai/Apertus-v1.5-70B"
+      },
+      "trainingData": {
+        "status": "released",
+        "summary": "The project publishes scripts that rebuild the pretraining data from public datasets, leaving out sites that opted out of AI crawling.",
+        "url": "https://raw.githubusercontent.com/swiss-ai/pretrain-data/main/README.md",
+        "passage": "pipelines generating the pretraining data used to train Apertus v1 and v1.5"
+      },
+      "trainingCode": {
+        "status": "released",
+        "summary": "The pretraining code and the job scripts for the 8B and 70B models are public.",
+        "url": "https://raw.githubusercontent.com/swiss-ai/pretrain-code/main/README.md",
+        "passage": "Slurm submission scripts for the Apertus 1.5 8B and 70B models"
+      },
+      "uncertain": [
+        "The use policy is a PDF in the swiss-ai/apertus-legal repository on GitHub. Whether its extra terms are compatible with plain Apache 2.0 was not addressed by any source found.",
+        "The quoted download terms come from Hugging Face’s public record for the model, because the model card needs a login.",
+        "Data counts as released because scripts rebuild it; it is not one ready-made download.",
+        "The detailed openness evidence in the gap map is mostly about version 1.0."
+      ],
+      "short": "Apertus 1.5",
+      "answer": "Yes, by each of the three tests we use, with one catch. The official download also asks you to accept a use policy whose terms go beyond the Apache 2.0 license.",
+      "license": {
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "osiApproved": true
+      }
+    }
+  ],
+  "definitions": {
+    "osaid": {
+      "summary": "The Open Source Initiative’s definition (version 1.0, October 2024) asks for three things: model parameters under OSI-approved terms, the complete code used to train and run the system under OSI-approved licenses, and enough detail about the training data for a skilled person to build a substantially equivalent system. It does not require the dataset itself to be published.",
+      "url": "https://opensource.org/ai/open-source-ai-definition",
+      "passage": "Sufficiently detailed information about the data used to train the system"
+    },
+    "osd": {
+      "summary": "Clause 6 of the Open Source Definition says a license may not bar anyone from using the program in a particular field, such as business or genetic research.",
+      "url": "https://opensource.org/osd",
+      "passage": "The license must not restrict anyone from making use of the program"
+    },
+    "fsf": {
+      "summary": "The Free Software Foundation said in October 2024 that it was writing criteria for free machine learning applications. They would require the software, the raw training data and the related scripts to give users the four freedoms, which goes further than the OSI definition on data. No final version was found as of December 2026.",
+      "url": "https://www.fsf.org/news/fsf-is-working-on-freedom-in-machine-learning-applications",
+      "passage": "which will require the software, as well as the raw training data"
+    },
+    "openmdw": {
+      "summary": "OpenMDW is a permissive license written for machine learning models that covers the model together with its data, documentation and software. Version 1.1 was submitted to the OSI in 2026, and in November 2026 the OSI said it was still awaiting approval.",
+      "url": "https://opensource.org/blog/open-source-ai-salons-shaping-the-osaid-together",
+      "passage": "Two licenses, ModelGo and OpenMDW, are awaiting OSI approval."
+    },
+    "dispute": {
+      "summary": "An article in The Register dated 15 September 2026 reports that the meaning of open source for AI is still disputed and that critics see unresolved gaps in the OSI definition.",
+      "url": "https://www.theregister.com/columnists/2026/09/15/open-weights-are-not-open-source-why-ais-favorite-label-is-under-dispute/5295436",
+      "passage": "Critics contend that its central shortcomings have yet to be resolved."
+    }
+  }
+}

@@ -1,11 +1,11 @@
-// Snapshots the Wikipedia baseline for the demo's curated articles: the lead and the first few body
-// paragraphs of each, as plain text, pinned to the revision the API returned. The real baseline would be
-// an import of the full dump that anyone can rerun and check; this keeps the demo small and offline.
+// Snapshots the Wikipedia excerpts Planetary Desk edits: the lead and the first few body paragraphs of each,
+// as plain text, pinned to the revision the API returned. Every signed desk revision names its excerpt's CID as
+// its parent, so a new snapshot needs a new signed desk index before it can ship.
 //
 // Usage: corepack yarn snapshot:baseline
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const titles = ['Pluto', 'Shakespeare authorship question'];
+const titles = ['Pluto', 'Ceres (dwarf planet)', 'Eris (dwarf planet)'];
 const bodyParagraphs = 4;
 const outDir = new URL('../src/data/baseline/', import.meta.url);
 
