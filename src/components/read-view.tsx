@@ -84,31 +84,6 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
 
   return (
     <article className='reading' aria-labelledby='reading-byline'>
-      <div className='read-actions'>
-        <button
-          className='fork-primary'
-          type='button'
-          aria-pressed={choosing}
-          onClick={() => {
-            setChoosing(!choosing);
-            setOpen(null);
-          }}
-        >
-          {choosing ? t('cancel_selection') : t('write_a_version')}
-        </button>
-        {!article.live && <Link to={path + '?full=1&v=baseline'}>{t('read_full_wikipedia_article')}</Link>}
-        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>{t('view_example_editions')}</Link>}
-      </div>
-      {choosing && (
-        <p className='choose-note' role='status'>
-          {t('choose_a_paragraph_to_rewrite_youll_be')}
-        </p>
-      )}
-      {guide && !choosing && (
-        <Link to={'/discover/' + guide.slug} className='article-question'>
-          {questionLabel(guide)}
-        </Link>
-      )}
       {article.live && writer === 'import' ? (
         <p className='live-credit' id='reading-byline'>
           <Trans i18nKey='from_wikipedia' components={{ wikiLink: <a href={wikipediaRevisionUrl(article.baseline.wikipediaRevision)} /> }} />
@@ -134,7 +109,31 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
           </div>
         </div>
       )}
-
+      <div className='read-actions'>
+        <button
+          className='write-button'
+          type='button'
+          aria-pressed={choosing}
+          onClick={() => {
+            setChoosing(!choosing);
+            setOpen(null);
+          }}
+        >
+          {choosing ? t('cancel_selection') : t('write_a_version')}
+        </button>
+        {!article.live && <Link to={path + '?full=1&v=baseline'}>{t('read_full_wikipedia_article')}</Link>}
+        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>{t('view_example_editions')}</Link>}
+      </div>
+      {choosing && (
+        <p className='choose-note' role='status'>
+          {t('choose_a_paragraph_to_rewrite_youll_be')}
+        </p>
+      )}
+      {guide && !choosing && (
+        <Link to={'/discover/' + guide.slug} className='article-question'>
+          {questionLabel(guide)}
+        </Link>
+      )}
       {reading && reading.facts.length > 0 && (
         <div className='reading-index'>
           <details>
@@ -165,6 +164,32 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
               tabIndex={block.kind === 'heading' || notes || change ? -1 : undefined}
               className={notes ? 'passage passage-glossed' : 'passage'}
             >
+              {reading?.figures.get(index)?.map((figure, i) => (
+                <Illustration key={i} figure={figure} photo={photos[figure.file]} />
+              ))}
+              {notes && !choosing && (
+                <div className='passage-margin'>
+                  <button
+                    type='button'
+                    className='margin-mark'
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? panelId : undefined}
+                    onClick={() => setOpen(expanded ? null : index)}
+                  >
+                    <span className='margin-bars' aria-hidden='true'>
+                      {notes
+                        .flatMap(({ versions }) => versions)
+                        .map((other) => (
+                          <span key={other.cid} style={{ '--pigment': groups[other.groups[0]].pigment } as CSSProperties} />
+                        ))}
+                    </span>
+                    <span className='margin-label'>
+                      {differingHere(notes, groupName)}
+                      <span className='margin-action'>{expanded ? t('hide') : t('show')}</span>
+                    </span>
+                  </button>
+                </div>
+              )}
               <div className='passage-text'>
                 {reading?.referenceLists.get(index)?.map((ids, i) => (
                   <ReferenceList key={i} ids={ids} reading={reading} />
@@ -256,32 +281,6 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
                   </div>
                 )}
               </div>
-              {reading?.figures.get(index)?.map((figure, i) => (
-                <Illustration key={i} figure={figure} photo={photos[figure.file]} />
-              ))}
-              {notes && !choosing && (
-                <div className='passage-margin'>
-                  <button
-                    type='button'
-                    className='margin-mark'
-                    aria-expanded={expanded}
-                    aria-controls={expanded ? panelId : undefined}
-                    onClick={() => setOpen(expanded ? null : index)}
-                  >
-                    <span className='margin-bars' aria-hidden='true'>
-                      {notes
-                        .flatMap(({ versions }) => versions)
-                        .map((other) => (
-                          <span key={other.cid} style={{ '--pigment': groups[other.groups[0]].pigment } as CSSProperties} />
-                        ))}
-                    </span>
-                    <span className='margin-label'>
-                      {differingHere(notes, groupName)}
-                      <span className='margin-action'>{expanded ? t('hide') : t('show')}</span>
-                    </span>
-                  </button>
-                </div>
-              )}
             </div>
           );
         })}

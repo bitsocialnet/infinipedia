@@ -227,7 +227,6 @@
   "color": "Color",
   "appearance": "Appearance",
   "done": "Done",
-  "show_appearance": "Show appearance",
   "hide_appearance": "Hide appearance",
   "hide": "Hide",
   "write_a_version": "Write a version",
@@ -751,5 +750,7 @@
   "bug_images_example": "https://forgeimg.net/…",
   "bug_spamblocker": "Bitsocial SpamBlocker",
   "bug_receipt_service": "Seedit",
-  "bug_connection": "Couldn’t connect to Bitsocial. Please try again."
+  "bug_connection": "Couldn’t connect to Bitsocial. Please try again.",
+  "fictional_examples": "Fictional examples",
+  "fictional_examples_note": "We wrote these groups and their versions to show how competing editions work. Nobody runs them."
 }

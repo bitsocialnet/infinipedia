@@ -227,7 +227,6 @@
   "color": "配色",
   "appearance": "表示設定",
   "done": "完了",
-  "show_appearance": "表示設定を開く",
   "hide_appearance": "表示設定を閉じる",
   "hide": "隠す",
   "write_a_version": "自分の版を書く",
@@ -751,5 +750,7 @@
   "bug_images_example": "https://forgeimg.net/…",
   "bug_spamblocker": "Bitsocial SpamBlocker",
   "bug_receipt_service": "Seedit",
-  "bug_connection": "Bitsocial に接続できませんでした。もう一度お試しください。"
+  "bug_connection": "Bitsocial に接続できませんでした。もう一度お試しください。",
+  "fictional_examples": "架空の例",
+  "fictional_examples_note": "これらのグループとその版は、競合する版の仕組みを示すために私たちが書いたものです。実際に運営している人はいません。"
 }

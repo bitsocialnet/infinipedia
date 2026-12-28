@@ -41,10 +41,8 @@
 }
 .publishing,
 .issue {
-  margin: 0 auto;
   max-width: 58rem;
 }
-.publishing h1,
 .issue h1 {
   font: 500 clamp(2.7rem, 6vw, 4.7rem)/1 var(--serif);
   letter-spacing: -0.025em;

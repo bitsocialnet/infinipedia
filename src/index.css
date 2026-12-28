@@ -17,6 +17,10 @@
   --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --measure: 37rem;
   --gutter: clamp(1rem, 4vw, 3rem);
+  /* Contents, the text and its margin notes. The header, every page and the footer share these edges. */
+  --frame: 68rem;
+  --rail: 14rem;
+  --page-title: 500 clamp(2.25rem, 5vw, 3.25rem) / 1.05 var(--serif);
 
   color: var(--ink);
   background: var(--paper);
@@ -43,7 +47,7 @@ a {
   text-underline-offset: 0.18em;
 }
 
-a:hover {
+a:hover:not(.fork-primary) {
   color: var(--lapis-deep);
 }
 
@@ -122,6 +126,7 @@ ins {
   color: var(--lapis);
   font-size: 0.875rem;
   font-weight: 600;
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
@@ -138,7 +143,12 @@ ins {
   align-items: center;
   gap: 1rem 2rem;
   padding: 1rem var(--gutter);
-  border-bottom: 1px solid var(--rule);
+}
+
+/* Rules stop where the text does. */
+.topbar,
+.footer {
+  background: linear-gradient(var(--rule), var(--rule)) no-repeat center bottom / calc(100% - 2 * var(--gutter)) 1px;
 }
 
 .topbar-logo {
@@ -149,6 +159,8 @@ ins {
 .topbar-logo img {
   width: auto;
   height: 34px;
+  /* The mark has space inside its file. Start its ink on the page's text edge. */
+  margin-left: -3.5px;
 }
 
 .topbar-nav {
@@ -169,17 +181,24 @@ ins {
   text-decoration: underline;
 }
 
+.topbar,
+.content,
+.footer {
+  max-width: calc(var(--frame) + 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.shell:has(.article-layout) {
+  --frame: calc(var(--measure) + 31rem);
+}
+
 .content {
-  max-width: 80rem;
-  margin: 0 auto;
   padding: 2.5rem var(--gutter) 5rem;
 }
 
 .footer {
-  max-width: 80rem;
-  margin: 0 auto;
   padding: 2rem var(--gutter) 3rem;
-  border-top: 1px solid var(--rule);
+  background-position: center top;
   color: var(--ink-3);
   font-size: 0.8125rem;
 }
@@ -401,10 +420,10 @@ textarea::placeholder {
   grid-template-areas:
     'rail header'
     'rail main';
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: var(--rail) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   align-items: start;
-  column-gap: 3.5rem;
+  column-gap: clamp(1.5rem, 2.8vw, 3rem);
 }
 
 .article-header {
@@ -417,12 +436,13 @@ textarea::placeholder {
   min-width: 0;
 }
 
-.article-header h1 {
+.article-header h1,
+.discover h1,
+.library h1,
+.groups-page h1,
+.publishing h1 {
   margin: 0 0 1rem;
-  font-family: var(--serif);
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
-  font-weight: 500;
-  line-height: 1.05;
+  font: var(--page-title);
   letter-spacing: -0.01em;
 }
 
@@ -551,10 +571,25 @@ textarea::placeholder {
   font-size: 0.9375rem;
 }
 
+/* The note and the picture precede their paragraph in the markup so they can float beside it. Stacked, they follow it. */
 .passage {
-  display: grid;
-  grid-template-columns: minmax(0, var(--measure));
+  display: flex;
+  flex-direction: column;
   align-items: start;
+  max-width: var(--measure);
+  reading-flow: flex-visual;
+}
+
+.passage-text {
+  align-self: stretch;
+}
+
+.passage > .illustration {
+  order: 1;
+}
+
+.passage > .passage-margin {
+  order: 2;
 }
 
 .passage-text,
@@ -933,13 +968,6 @@ textarea::placeholder {
   max-width: 50rem;
 }
 
-.groups-page h1 {
-  margin: 0 0 0.75rem;
-  font-family: var(--serif);
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 500;
-}
-
 .groups-page h2 {
   margin: 2.25rem 0 0.75rem;
   font-size: 1rem;
@@ -958,25 +986,28 @@ textarea::placeholder {
 }
 
 .group-list {
-  display: grid;
-  gap: 0.75rem;
   margin: 0 0 1.5rem;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--rule);
 }
 
 .group-list-fallback {
-  margin-top: -0.75rem;
+  margin-top: -1.5rem;
+  border-top: 0;
+}
+
+.groups-empty + .group-list-fallback {
+  margin-top: 0;
+  border-top: 1px solid var(--rule);
 }
 
 .group-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 1rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
 }
 
 .group-card .stripes {
@@ -1032,14 +1063,14 @@ textarea::placeholder {
   cursor: default;
 }
 
-.group-actions .button-primary {
-  border-color: var(--lapis);
-  background: var(--lapis);
-  color: var(--paper);
+.group-actions .button-follow {
+  border-color: currentColor;
+  color: var(--lapis);
 }
 
-.group-actions .button-primary:hover {
-  background: var(--lapis-deep);
+.group-actions .button-follow:hover {
+  background: var(--paper-sunk);
+  color: var(--lapis-deep);
 }
 
 .group-fixed {
@@ -1050,9 +1081,8 @@ textarea::placeholder {
 
 /* Narrower screens: margin notes move under their paragraph, then the version rail goes above the article. */
 @media (max-width: 1180px) {
-  .article-layout {
-    grid-template-columns: 13rem minmax(0, 1fr);
-    column-gap: 2.5rem;
+  :root {
+    --rail: 13rem;
   }
 }
 
@@ -1064,12 +1094,30 @@ textarea::placeholder {
   container-name: wide;
 }
 @container passages (width >= 45rem) {
+  /* Pictures and notes float in the margin. A picture taller than its paragraph no longer pushes the next one down. */
+  .passages {
+    display: flow-root;
+  }
+  .passages > * {
+    --gap: clamp(1rem, 3cqi, 2.5rem);
+    --side: max(8rem, 100cqi - var(--measure) - var(--gap));
+  }
   .passage {
-    grid-template-columns: minmax(0, var(--measure)) minmax(8rem, 1fr);
-    column-gap: clamp(1rem, 3cqw, 2.5rem);
+    display: block;
+    max-width: none;
+  }
+  .passage-text,
+  .passages > :is(.reference-list, .article-table) {
+    max-width: calc(100cqi - var(--side) - var(--gap));
+  }
+  .passage-margin,
+  .passages .illustration {
+    float: inline-end;
+    clear: inline-end;
+    width: var(--side);
   }
   .passage-margin {
-    margin: 0;
+    margin: 0 0 1rem;
     padding-top: 0.3rem;
   }
   .passage:has(h2) .passage-margin {
@@ -1160,13 +1208,12 @@ textarea::placeholder {
 
 .fork-page {
   max-width: var(--measure);
-  margin: 0 auto;
   overflow-wrap: anywhere;
 }
 
 .fork-page h1 {
   margin: 0.7rem 0 0;
-  font: 500 clamp(2rem, 5vw, 3.25rem)/1.08 var(--serif);
+  font: var(--page-title);
 }
 
 .fork-page h2 {

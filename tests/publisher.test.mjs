@@ -49,7 +49,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     await page.getByLabel('Source URL').fill('https://example.org/reading');
     await page.getByLabel('Display name').fill(author);
     await button(page, 'Sign and create link').click();
-    await page.locator('.version-page > .fork-wording').filter({ hasText: phrase }).waitFor();
+    await page.locator('.version-page > div > .fork-wording').filter({ hasText: phrase }).waitFor();
     return page.url();
   }
   const writer = await open(1150);
@@ -295,7 +295,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     assert.equal(await reader.getByText(wording, { exact: true }).count(), 0);
     await link(reader, 'Read the saved passage').click();
     await reader.getByText(/Original passage confirmed/).waitFor();
-    await reader.locator('.version-page > .fork-wording').filter({ hasText: wording }).waitFor();
+    await reader.locator('.version-page > div > .fork-wording').filter({ hasText: wording }).waitFor();
   });
 
   await link(reader, 'Groups you follow').click();

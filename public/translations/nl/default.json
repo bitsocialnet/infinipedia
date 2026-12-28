@@ -227,7 +227,6 @@
   "color": "Kleur",
   "appearance": "Weergave",
   "done": "Klaar",
-  "show_appearance": "Weergaveopties tonen",
   "hide_appearance": "Weergaveopties verbergen",
   "hide": "Verbergen",
   "write_a_version": "Een versie schrijven",
@@ -751,5 +750,7 @@
   "bug_images_example": "https://forgeimg.net/…",
   "bug_spamblocker": "Bitsocial SpamBlocker",
   "bug_receipt_service": "Seedit",
-  "bug_connection": "Kan geen verbinding maken met Bitsocial. Probeer het opnieuw."
+  "bug_connection": "Kan geen verbinding maken met Bitsocial. Probeer het opnieuw.",
+  "fictional_examples": "Verzonnen voorbeelden",
+  "fictional_examples_note": "We hebben deze groepen en hun versies zelf geschreven om te laten zien hoe concurrerende edities werken. Niemand beheert ze."
 }

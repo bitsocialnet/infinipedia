@@ -132,60 +132,66 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
   return (
     <article className='fork-page version-page'>
       <title>{t('version_title', { title, author: edit.author })}</title>
-      <Link className='fork-back' to={'/wiki/' + pathForTitle(title)}>
-        {t('open_article')}
-      </Link>
-      <h1>{title}</h1>
-      <p className='fork-byline'>
-        <Trans i18nKey='version_by' components={{ author: <strong>{edit.author}</strong> }} />
-      </p>
-      {state?.temporary && <p className='choose-note'>{t('signed_with_a_temporary_key_this_link')}</p>}
-      <p className='fork-wording'>{edit.wording}</p>
-      <p className='edit-reason'>{edit.reason}</p>
-      <Attribution edit={edit} />
-      <div className='version-actions'>
-        {edits.length < limits.edits && (
-          <button type='button' className='fork-primary' onClick={() => setEditing(true)}>
-            {t('build_on_this_version')}
-          </button>
-        )}
-        {saved ? (
-          <Link to='/library'>{t('saved_in_your_library')}</Link>
-        ) : (
-          <button type='button' className='text-button' onClick={() => void saveVersion(passage, token).catch(() => setError(true))}>
-            {t('save_to_library')}
-          </button>
+      <div>
+        <Link className='fork-back' to={'/wiki/' + pathForTitle(title)}>
+          {t('open_article')}
+        </Link>
+        <h1>{title}</h1>
+        <p className='fork-byline'>
+          <Trans i18nKey='version_by' components={{ author: <strong>{edit.author}</strong> }} />
+        </p>
+        {state?.temporary && <p className='choose-note'>{t('signed_with_a_temporary_key_this_link')}</p>}
+        <p className='fork-wording'>{edit.wording}</p>
+        <p className='edit-reason'>{edit.reason}</p>
+        <Attribution edit={edit} />
+        <section className='fork-changes'>
+          <h2>{previous ? t('previous_version', { author: previous.author }) : t('what_changed')}</h2>
+          <div className='history-changes'>
+            <DiffBlock before={{ kind: 'paragraph', text: previous?.wording ?? original.quote }} after={{ kind: 'paragraph', text: edit.wording }} />
+          </div>
+        </section>
+      </div>
+      <div className='version-tools'>
+        <div className='version-actions'>
+          {edits.length < limits.edits && (
+            <button type='button' className='fork-primary' onClick={() => setEditing(true)}>
+              {t('build_on_this_version')}
+            </button>
+          )}
+          {saved ? (
+            <Link to='/library'>{t('saved_in_your_library')}</Link>
+          ) : (
+            <button type='button' className='text-button' onClick={() => void saveVersion(passage, token).catch(() => setError(true))}>
+              {t('save_to_library')}
+            </button>
+          )}
+        </div>
+        {!saved && error && <p role='alert'>{t('could_not_save_in_this_browser_copy')}</p>}
+        <ShareLink file={{ version: token }} />
+        {saved && (
+          <p className='own-issue'>
+            <Link to={'/publish?include=' + saved.id}>{own ? t('add_to_your_next_issue') : t('start_an_edition_with_this_version')}</Link>
+          </p>
         )}
       </div>
-      {!saved && error && <p role='alert'>{t('could_not_save_in_this_browser_copy')}</p>}
-      <ShareLink file={{ version: token }} />
-      {saved && (
-        <p className='own-issue'>
-          <Link to={'/publish?include=' + saved.id}>{own ? t('add_to_your_next_issue') : t('start_an_edition_with_this_version')}</Link>
-        </p>
-      )}
-      <section className='fork-changes'>
-        <h2>{previous ? t('previous_version', { author: previous.author }) : t('what_changed')}</h2>
-        <div className='history-changes'>
-          <DiffBlock before={{ kind: 'paragraph', text: previous?.wording ?? original.quote }} after={{ kind: 'paragraph', text: edit.wording }} />
-        </div>
-      </section>
-      {previous && (
-        <details className='fork-detail lineage'>
-          <summary>{t('earlier_count', { number: edits.length - 1 })}</summary>
-          {edits
-            .slice(0, -1)
-            .reverse()
-            .map((earlier) => (
-              <section key={earlier.signature}>
-                <p className='fork-wording'>{earlier.wording}</p>
-                <p>{earlier.reason}</p>
-                <Attribution edit={earlier} />
-              </section>
-            ))}
-        </details>
-      )}
-      <OriginalPassage original={original} wording={edit.wording} />
+      <div>
+        {previous && (
+          <details className='fork-detail lineage'>
+            <summary>{t('earlier_count', { number: edits.length - 1 })}</summary>
+            {edits
+              .slice(0, -1)
+              .reverse()
+              .map((earlier) => (
+                <section key={earlier.signature}>
+                  <p className='fork-wording'>{earlier.wording}</p>
+                  <p>{earlier.reason}</p>
+                  <Attribution edit={earlier} />
+                </section>
+              ))}
+          </details>
+        )}
+        <OriginalPassage original={original} wording={edit.wording} />
+      </div>
       {editing && <PassageEditor passage={passage} onClose={() => setEditing(false)} />}
     </article>
   );

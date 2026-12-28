@@ -1,13 +1,14 @@
 .version-switch {
   display: none;
 }
-/* Reading and annotating an edition */
+/* Reading and annotating an edition. A coloured bar always names a group, so notes from the app have none. */
 .search-hint,
 .choose-note,
 .empty-note {
+  max-width: var(--measure);
   margin: 0.75rem 0;
   padding: 0.65rem 1rem;
-  border-left: 3px solid var(--lapis);
+  border-radius: 4px;
   background: var(--paper-sunk);
   color: var(--ink-2);
 }
@@ -21,23 +22,25 @@
   font-size: 0.9375rem;
 }
 
-.read-actions {
-  margin-bottom: 1.3rem;
+.write-button {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: none;
+  color: var(--lapis);
+  font-weight: 700;
+  cursor: pointer;
+}
+.write-button:hover {
+  background: var(--paper-sunk);
+  color: var(--lapis-deep);
 }
 .read-actions button,
 .version-actions button {
   margin: 0;
 }
-.read-actions button[aria-pressed='true'] {
-  background: var(--ink-2);
-}
-
-.reading .byline {
-  margin-bottom: 1.5rem;
-}
-
-.reading .byline-detail {
-  max-width: var(--measure);
+.write-button[aria-pressed='true'] {
+  color: var(--ink-2);
 }
 
 .reading-index {
@@ -149,6 +152,10 @@
   font: 600 0.72rem/1.2 var(--sans);
   margin-inline: 0.06rem;
 }
+/* Keep an even line rhythm through heavily cited paragraphs. */
+.passage-text sup {
+  line-height: 0;
+}
 .citation:hover {
   text-decoration: underline;
 }
@@ -156,9 +163,9 @@
 .reference-note {
   margin: 0.6rem 0 1.25rem;
   padding: 0.9rem 1rem;
+  border-radius: 4px;
   background: var(--paper-sunk);
   font: 0.9375rem/1.5 var(--sans);
-  border-left: 2px solid var(--rule-strong);
 }
 .illustration {
   margin: 0 0 1.25rem;
@@ -190,13 +197,12 @@
   max-width: 40%;
 }
 @container passages (width >= 45rem) {
-  .passage .illustration {
-    grid-column: 2;
+  .passages .illustration {
     display: block;
-    padding-block: 0;
+    padding-block: 0.4rem 0;
     border: 0;
   }
-  .passage .illustration img {
+  .passages .illustration img {
     max-width: 100%;
   }
 }
@@ -207,8 +213,8 @@
   padding: 0.65rem 0.9rem;
   text-align: start;
   font: var(--reading-size, 1.1875rem)/1.55 var(--serif);
-  border: 1px solid var(--rule);
-  border-inline-start: 3px solid var(--lapis);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
   background: var(--card);
   cursor: pointer;
 }
@@ -336,6 +342,26 @@ body:has(dialog[open]) {
   }
 }
 
+/* The change leads. Tools sit beside it when there is room, and after it on a phone. */
+@media (min-width: 1000px) {
+  .version-page {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) minmax(0, 20rem);
+    column-gap: 4rem;
+    max-width: none;
+  }
+  .version-page > :not(.version-tools) {
+    grid-column: 1;
+  }
+  .version-tools {
+    grid-area: 1 / 2;
+    padding-top: 2.1rem;
+  }
+}
+
+.version-tools {
+  margin-bottom: 1.5rem;
+}
 .version-page .fork-wording {
   margin-top: 1.5rem;
   padding-inline-start: 1.15rem;
@@ -372,12 +398,7 @@ body:has(dialog[open]) {
 }
 
 .library {
-  margin: 0 auto;
   max-width: 48rem;
-}
-.library h1 {
-  margin: 0;
-  font: 500 clamp(2.5rem, 5vw, 3rem)/1 var(--serif);
 }
 
 .library > p {
@@ -411,26 +432,32 @@ body:has(dialog[open]) {
   text-decoration: underline;
 }
 
-.reading .live-credit {
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-  margin: 0 0 1.25rem;
-}
-
-.reading:has(.live-credit) {
+/* Who wrote this on the left, writing your own on the right, then the text. */
+.reading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: start;
+  gap: 0 1.25rem;
 }
-.reading:has(.live-credit) .read-actions {
-  grid-area: 1 / 2;
-  margin-bottom: 1rem;
+.reading > * {
+  grid-column: 1 / -1;
+}
+.reading .live-credit,
+.reading .byline {
+  grid-area: 1 / 1;
+  margin: 0 0 1.25rem;
 }
 .reading .live-credit {
-  grid-area: 1 / 1;
+  padding-block: 0.45rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
 }
-.reading :is(.reading-index, .choose-note, .passages, .attribution) {
-  grid-column: 1 / -1;
+.reading .read-actions {
+  grid-area: 1 / 2;
+  flex-direction: column;
+  align-items: end;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
 }
 .reading-index {
   display: flex;
@@ -446,8 +473,8 @@ body:has(dialog[open]) {
   flex-basis: 100%;
 }
 @media (min-width: 821px) {
-  .reading:has(.live-credit) {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, calc(100% - var(--measure)));
+  .reading {
+    grid-template-columns: minmax(0, 1fr) auto max(0rem, 100% - var(--measure) - 1.25rem);
   }
 }
 
@@ -474,12 +501,27 @@ body:has(dialog[open]) {
     font-size: 0.875rem;
     padding-right: 0.5rem;
   }
+  /* The version menu above already names what is being read. */
+  .reading .byline {
+    grid-column: 1 / -1;
+    margin-bottom: 0.75rem;
+  }
+  .article-layout:has(.version-switch) .byline-who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .reading:has(.byline) .read-actions {
+    grid-area: 2 / 1 / auto / -1;
+    flex-direction: row;
+    align-items: baseline;
+    margin-bottom: 1rem;
+  }
   .read-actions {
     font-size: 0.875rem;
     column-gap: 0.9rem;
-  }
-  .read-actions button {
-    padding: 0.55rem 0.8rem;
   }
   .compare-change {
     margin-left: -0.55rem;

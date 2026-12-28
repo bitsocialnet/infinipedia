@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openSite } from './browser.mjs';
 
-test('appearance follows the OS, remembers overrides, and allocates wide space to prose on desktop and mobile', async (t) => {
+test('appearance follows the OS, remembers overrides, and keeps the page still while its panel opens', async (t) => {
   const { origin, browser } = await openSite(t);
   const page = await browser.newPage({ viewport: { width: 1440, height: 780 }, colorScheme: 'light' });
   page.setDefaultTimeout(5000);
@@ -19,7 +19,14 @@ test('appearance follows the OS, remembers overrides, and allocates wide space t
     await page.setViewportSize({ width: w, height: 780 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), w);
   };
+  const button = page.getByRole('button', { name: 'Appearance', exact: true });
+  await prose.waitFor();
+  assert.equal(await panel.count(), 0, 'The margin belongs to the versions until a reader opens the controls');
+  const place = () => page.evaluate(() => ['#appearance-button', '.passage-text > p'].map((selector) => document.querySelector(selector).getBoundingClientRect().x));
+  const before = await place();
+  await button.click();
   await panel.waitFor();
+  assert.deepEqual(await place(), before, 'Opening the controls must not move the text or the button');
   const initial = { color: await bg(), size: await size() };
   assert(await radio('Automatic').isChecked());
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -45,12 +52,16 @@ test('appearance follows the OS, remembers overrides, and allocates wide space t
   await page.evaluate(() => window.scrollTo(0, 850));
   assert((await panel.boundingBox()).y > 0);
   await panel.getByRole('button', { name: 'Hide appearance' }).click();
+  assert(await button.evaluate((el) => document.activeElement === el));
   await page.reload();
-  await page.getByRole('button', { name: 'Show appearance' }).click();
+  await prose.waitFor();
+  assert.equal(await panel.count(), 0);
+  await button.click();
+  await radio('Wide').press('Escape');
+  assert.equal(await panel.count(), 0);
+  await button.click();
   for (const name of ['Wide', 'Large', 'Dark']) assert(await radio(name).isChecked());
   for (const w of [1120, 1119, 821, 820, 390, 320]) await checkWidth(w);
-  const button = page.getByRole('button', { name: 'Appearance', exact: true });
-  await button.click();
   const dialog = page.getByRole('dialog', { name: 'Appearance' });
   await dialog.waitFor();
   await radio('Automatic').check();

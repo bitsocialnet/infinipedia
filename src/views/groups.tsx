@@ -131,6 +131,11 @@ export function GroupsPage() {
   const { ready, error, entries } = useIssues();
   const follows = useFollows().filter((id) => groups[id]);
   const others = [...entries.map((e) => e.issue.id), ...editorialGroupIds].filter((id) => !follows.includes(id));
+  const fictional = (id: GroupId) => groups[id].writer === 'people' || groups[id].writer === 'ai';
+  const sections = [
+    { heading: t('other_groups'), ids: others.filter((id) => !fictional(id)) },
+    { heading: t('fictional_examples'), note: t('fictional_examples_note'), ids: others.filter(fictional) },
+  ];
 
   return (
     <div className='groups-page'>
@@ -169,19 +174,23 @@ export function GroupsPage() {
         </GroupCard>
       </ul>
 
-      {others.length > 0 && (
-        <>
-          <h2>{t('other_groups')}</h2>
-          <ul className='group-list'>
-            {others.map((id) => (
-              <GroupCard key={id} group={groups[id]}>
-                <button type='button' className='button-primary' onClick={() => toggleFollow(id)} aria-label={t('follow_name', { name: groups[id].name })}>
-                  {t('follow')}
-                </button>
-              </GroupCard>
-            ))}
-          </ul>
-        </>
+      {sections.map(
+        ({ heading, note, ids }) =>
+          ids.length > 0 && (
+            <section key={heading}>
+              <h2>{heading}</h2>
+              {note && <p className='groups-empty'>{note}</p>}
+              <ul className='group-list'>
+                {ids.map((id) => (
+                  <GroupCard key={id} group={groups[id]}>
+                    <button type='button' className='button-follow' onClick={() => toggleFollow(id)} aria-label={t('follow_name', { name: groups[id].name })}>
+                      {t('follow')}
+                    </button>
+                  </GroupCard>
+                ))}
+              </ul>
+            </section>
+          ),
       )}
 
       <button type='button' className='text-button' onClick={resetFollows}>

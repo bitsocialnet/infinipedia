@@ -227,7 +227,6 @@
   "color": "색상",
   "appearance": "화면 설정",
   "done": "완료",
-  "show_appearance": "화면 설정 표시",
   "hide_appearance": "화면 설정 숨기기",
   "hide": "숨기기",
   "write_a_version": "내 버전 쓰기",
@@ -751,5 +750,7 @@
   "bug_images_example": "https://forgeimg.net/…",
   "bug_spamblocker": "Bitsocial SpamBlocker",
   "bug_receipt_service": "Seedit",
-  "bug_connection": "Bitsocial에 연결할 수 없습니다. 다시 시도해 주세요."
+  "bug_connection": "Bitsocial에 연결할 수 없습니다. 다시 시도해 주세요.",
+  "fictional_examples": "가상의 예시",
+  "fictional_examples_note": "이 그룹과 버전은 경쟁하는 판이 어떻게 작동하는지 보여 주기 위해 저희가 작성했습니다. 실제로 운영하는 사람은 없습니다."
 }

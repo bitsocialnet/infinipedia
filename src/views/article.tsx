@@ -30,9 +30,14 @@ export function ArticlePage({ mode }: { mode: Mode }) {
   return (
     <Suspense
       fallback={
-        <p className='status' role='status'>
-          {t('loading_title', { title })}
-        </p>
+        <div className='article-layout'>
+          <header className='article-header'>
+            <h1>{title}</h1>
+            <p className='article-loading' role='status'>
+              {t('loading_title', { title })}
+            </p>
+          </header>
+        </div>
       }
     >
       <ArticleLoader title={title} mode={mode} />

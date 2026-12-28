@@ -114,7 +114,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await page.getByLabel('Source URL').fill('https://example.org/tea');
     await page.getByLabel('Display name').fill(author);
     await page.getByRole('button', { name: 'Sign and create link' }).click();
-    await page.locator('.version-page > .fork-wording').filter({ hasText: wording }).waitFor();
+    await page.locator('.version-page > div > .fork-wording').filter({ hasText: wording }).waitFor();
     await page.getByRole('button', { name: 'Copy link', exact: true }).waitFor();
     assert.match(page.url(), /#\/v\//);
     return page.url();

@@ -59,8 +59,8 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
       <p className='history-meta'>
         {revision.wikipediaRevision ? (
           <>
-            <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>{t('wiki_revision', { revision: revision.wikipediaRevision })}</a>{' '}
-            {revision.createdAt && t('revision_date', { date: formatDate(revision.createdAt) })}.
+            <a href={wikipediaRevisionUrl(revision.wikipediaRevision)}>{t('wiki_revision', { revision: revision.wikipediaRevision })}</a>
+            {revision.createdAt && ' ' + t('revision_date', { date: formatDate(revision.createdAt) })}.
           </>
         ) : group === 'guides' ? (
           <>{t('history_guide', { author: revision.author })}</>

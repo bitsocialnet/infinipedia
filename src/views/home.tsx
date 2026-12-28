@@ -92,7 +92,8 @@ export function HomePage() {
                       <Stripes
                         ids={[
                           'baseline',
-                          ...article.index.map((entry) => entry.group),
+                          // One bar per version. Groups that share a revision share its first bar.
+                          ...new Map(article.index.toReversed().map((entry) => [entry.revision, entry.group])).values(),
                           ...(guideForTitle(title) ? ['guides' as const] : []),
                           ...(planetary ? ['planetary' as const] : []),
                         ]}

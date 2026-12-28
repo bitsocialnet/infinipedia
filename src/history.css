@@ -13,6 +13,9 @@
   max-width: var(--measure);
   flex-wrap: nowrap;
 }
+.article-loading {
+  color: var(--ink-2);
+}
 .article-title h1 {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -108,12 +111,11 @@
   margin-top: 0.5rem;
 }
 .wiki-changes {
-  margin: 0 auto;
   max-width: 44rem;
   overflow-wrap: anywhere;
 }
 .wiki-changes h1 {
-  font: 500 clamp(2.3rem, 6vw, 3.7rem)/1.05 var(--serif);
+  font: var(--page-title);
   margin: 0.8rem 0 1.4rem;
 }
 .wiki-changes .compare-body {

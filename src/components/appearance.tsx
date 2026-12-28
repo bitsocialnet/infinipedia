@@ -1,7 +1,8 @@
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ToolDialog } from './tool-dialog';
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 
 const options = {
   text: { small: () => i18next.t('small'), standard: () => i18next.t('standard'), large: () => i18next.t('large') },
@@ -10,8 +11,8 @@ const options = {
 };
 const labels = { text: () => i18next.t('text'), width: () => i18next.t('width'), color: () => i18next.t('color') };
 type Setting = keyof typeof options;
-type Preferences = { [K in Setting]: keyof (typeof options)[K] } & { hidden: boolean };
-const defaults: Preferences = { text: 'standard', width: 'standard', color: 'auto', hidden: false };
+type Preferences = { [K in Setting]: keyof (typeof options)[K] };
+const defaults: Preferences = { text: 'standard', width: 'standard', color: 'auto' };
 const storageKey = 'infinipedia.appearance';
 
 function load(): Preferences {
@@ -21,17 +22,28 @@ function load(): Preferences {
       text: typeof saved.text === 'string' && Object.hasOwn(options.text, saved.text) ? saved.text : defaults.text,
       width: saved.width === 'wide' ? 'wide' : defaults.width,
       color: typeof saved.color === 'string' && Object.hasOwn(options.color, saved.color) ? saved.color : defaults.color,
-      hidden: saved.hidden === true,
     };
   } catch {
     return defaults;
   }
 }
 
-const Appearance = createContext<{ preferences: Preferences; update: (change: Partial<Preferences>) => void; open: () => void } | null>(null);
+const Appearance = createContext<{ preferences: Preferences; update: (change: Partial<Preferences>) => void; open: boolean; setOpen: (open: boolean) => void } | null>(
+  null,
+);
+
+// A wide article has room for the controls beside its text, so changes show while they are open. Elsewhere they open as a dialog.
+const wide = matchMedia('(min-width: 1120px)');
+const watchWidth = (notify: () => void) => {
+  wide.addEventListener('change', notify);
+  return () => wide.removeEventListener('change', notify);
+};
+function useBeside() {
+  const { pathname } = useLocation();
+  return useSyncExternalStore(watchWidth, () => wide.matches) && /^\/wiki\/[^/]+(\/(compare|history))?$/.test(pathname);
+}
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
   const [preferences, setPreferences] = useState(load);
   const [open, setOpen] = useState(false);
   const update = (change: Partial<Preferences>) => setPreferences((current) => ({ ...current, ...change }));
@@ -50,16 +62,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     scheme.addEventListener('change', sync);
     return () => scheme.removeEventListener('change', sync);
   }, [preferences]);
-  return (
-    <Appearance.Provider value={{ preferences, update, open: () => setOpen(true) }}>
-      {children}
-      {open && (
-        <ToolDialog title={t('appearance')} done={t('done')} close={() => setOpen(false)}>
-          <Controls name='dialog' />
-        </ToolDialog>
-      )}
-    </Appearance.Provider>
-  );
+  return <Appearance.Provider value={{ preferences, update, open, setOpen }}>{children}</Appearance.Provider>;
 }
 
 function Controls({ name }: { name: string }) {
@@ -84,33 +87,48 @@ function Controls({ name }: { name: string }) {
 
 export function AppearanceButton() {
   const { t } = useTranslation();
-  const { open } = useContext(Appearance)!;
+  const { open, setOpen } = useContext(Appearance)!;
+  const beside = useBeside();
   return (
-    <button className='appearance-button' aria-haspopup='dialog' type='button' aria-label={t('appearance')} title={t('appearance')} onClick={open}>
-      Aa
-    </button>
+    <>
+      <button
+        id='appearance-button'
+        className='appearance-button'
+        type='button'
+        aria-haspopup={beside ? undefined : 'dialog'}
+        aria-expanded={beside ? open : undefined}
+        aria-label={t('appearance')}
+        title={t('appearance')}
+        onClick={() => setOpen(!open)}
+      >
+        Aa
+      </button>
+      {open && !beside && (
+        <ToolDialog title={t('appearance')} done={t('done')} close={() => setOpen(false)}>
+          <Controls name='dialog' />
+        </ToolDialog>
+      )}
+    </>
   );
 }
 
 export function AppearanceRail() {
   const { t } = useTranslation();
-  const { preferences, update } = useContext(Appearance)!;
-  const { hidden } = preferences;
+  const { open, setOpen } = useContext(Appearance)!;
+  if (!useBeside() || !open) return null;
+  const close = () => {
+    setOpen(false);
+    document.getElementById('appearance-button')?.focus();
+  };
   return (
-    <aside className={'appearance-rail' + (hidden ? ' collapsed' : '')} aria-label={t('appearance')}>
+    <aside className='appearance-rail' aria-label={t('appearance')} onKeyDown={(event) => event.key === 'Escape' && close()}>
       <div className='rail-title'>
-        {!hidden && <h2>{t('appearance')}</h2>}
-        <button
-          type='button'
-          aria-expanded={!hidden}
-          aria-label={hidden ? t('show_appearance') : t('hide_appearance')}
-          title={hidden ? t('show_appearance') : undefined}
-          onClick={() => update({ hidden: !hidden })}
-        >
-          {hidden ? 'Aa' : t('hide')}
+        <h2>{t('appearance')}</h2>
+        <button type='button' aria-label={t('hide_appearance')} onClick={close}>
+          {t('hide')}
         </button>
       </div>
-      {!hidden && <Controls name='rail' />}
+      <Controls name='rail' />
     </aside>
   );
 }

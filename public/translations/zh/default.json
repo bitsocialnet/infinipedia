@@ -227,7 +227,6 @@
   "color": "配色",
   "appearance": "外观",
   "done": "完成",
-  "show_appearance": "显示外观设置",
   "hide_appearance": "隐藏外观设置",
   "hide": "隐藏",
   "write_a_version": "撰写自己的版本",
@@ -751,5 +750,7 @@
   "bug_images_example": "https://forgeimg.net/…",
   "bug_spamblocker": "Bitsocial SpamBlocker",
   "bug_receipt_service": "Seedit",
-  "bug_connection": "无法连接到 Bitsocial。请重试。"
+  "bug_connection": "无法连接到 Bitsocial。请重试。",
+  "fictional_examples": "虚构示例",
+  "fictional_examples_note": "这些小组及其版本由我们编写，用来展示相互竞争的版本如何运作。它们并没有人运营。"
 }
