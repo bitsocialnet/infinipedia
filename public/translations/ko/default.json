@@ -531,7 +531,6 @@
   "highlight_explanation": "강조 표시된 부분만 위키백과와 다릅니다.",
   "wikipedia_unreachable": "지금은 위키백과에 연결할 수 없습니다. {{date}}에 저장한 발췌문을 표시하고 있습니다.",
   "old_wikipedia_text": "위키백과의 <wikiLink>이전 글</wikiLink>입니다.",
-  "opening_this_point_of_view": "관점 여는 중…",
   "point_of_view_unavailable": "여기서는 이 관점을 볼 수 없어 다른 관점을 표시하고 있습니다.",
   "choose_a_paragraph_to_edit": "바꾸고 싶은 문단을 선택하세요. 편집한 글은 새로운 관점이 되며, 위키백과는 그대로 유지됩니다.",
   "this_paragraph_is_too_long_to_edit": "이 문단은 너무 길어서 여기서 편집할 수 없습니다.",
@@ -650,5 +649,19 @@
   "what_comes_next": "앞으로의 계획",
   "privacy": "개인정보 보호",
   "powered_by_bitsocial": "Bitsocial 기반",
-  "free_software": "Infinipedia는 <license>GPL-3.0-or-later</license>에 따라 배포되는 자유 소프트웨어입니다."
+  "free_software": "Infinipedia는 <license>GPL-3.0-or-later</license>에 따라 배포되는 자유 소프트웨어입니다.",
+  "start_a_discussion": "토론 시작",
+  "no_discussions_yet": "아직 토론이 없습니다.",
+  "loading_discussions": "토론 불러오는 중…",
+  "recent_discussions": "최근 토론",
+  "topic_title": "제목",
+  "topic_text": "내용",
+  "topic_is_public": "누구나 읽고 사본을 보관할 수 있습니다. 이름과 공개 주소가 함께 표시됩니다.",
+  "topic_needs_an_account": "토론을 시작하려면 계정이 필요합니다. 이메일 없이 몇 초 만에 만들 수 있습니다.",
+  "topic_sent": "게시했습니다. 1분쯤 뒤에 다른 사람도 볼 수 있습니다.",
+  "topic_waiting": "보냈습니다. 승인을 기다리고 있습니다.",
+  "post": "게시",
+  "suggested_edit": "제안된 편집",
+  "remove_post_confirm": "이 글을 삭제할까요? 다른 사람이 이미 사본을 갖고 있을 수 있습니다.",
+  "replies": "답글"
 }

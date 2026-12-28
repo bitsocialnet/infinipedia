@@ -9,5 +9,7 @@ export const questionPath = (slug: string) => `q/${slug}/`;
 export const modelsPath = questionPath('open-source-ai');
 export const modelCount = 10;
 
-// The first community, which we run. Everyone else's address comes from its owner.
+// The communities we run. Everyone else's address comes from its owner. Open-source AI publishes a point of view, and
+// generalDiscussion takes a discussion about any article.
 export const openSourceAi = { name: 'Open-source AI', address: '12D3KooWJzVnrZWMcRN9zKF38no7g25V4J9jKtMWBEUYqaxKq5eZ' };
+export const generalDiscussion = { name: 'Infinipedia Discussion', address: '12D3KooWEeVB45mSbAXpkQVRwBT6AQz6XEq8TgFzfd1ttm5U2pUd' };

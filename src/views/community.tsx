@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { CommunityEntry, useWhen, Writer } from '../components/community-entry';
+import { DiscussionList } from '../components/discussions';
 import { PostStatus, useGroupPost, useProblem } from '../components/community-post';
 import { addressPattern, type Entry, type GroupRecord } from '../lib/community/messages';
 import { checkGroup, communityId, followCommunity, useCommunities, useCommunityStatus } from '../lib/community/store';
 import { useFollows } from '../lib/follows';
+import { generalDiscussion } from '../site';
 
 export function GroupStatus({ address }: { address: string }) {
   const { t } = useTranslation();
@@ -93,6 +95,9 @@ function Group({ group }: { group: GroupRecord }) {
   const [waiting, published, open] = [of('waiting'), of('published'), of('open')];
   const editors = Object.entries(group.editors);
   const editor = !!account && account.address in group.editors;
+  // The general discussion takes no edits, so it has no point of view to add.
+  const edits = group.address !== generalDiscussion.address;
+  const topics = group.topics.filter(({ standing }) => standing !== 'waiting').map((topic) => ({ group, topic }));
   return (
     <div className='page community'>
       <title>{`${group.title} – Infinipedia`}</title>
@@ -102,21 +107,33 @@ function Group({ group }: { group: GroupRecord }) {
       <h1>{group.title}</h1>
       {group.description && <p className='lede'>{group.description}</p>}
       <div className='community-actions'>
-        <button type='button' className={following ? 'text-button' : 'fork-primary'} onClick={() => followCommunity(group.address)}>
-          {following ? t('remove_from_my_points_of_view') : t('add_to_my_points_of_view')}
-        </button>
+        {edits && (
+          <button type='button' className={following ? 'text-button' : 'fork-primary'} onClick={() => followCommunity(group.address)}>
+            {following ? t('remove_from_my_points_of_view') : t('add_to_my_points_of_view')}
+          </button>
+        )}
         <GroupStatus address={group.address} />
       </div>
-      {editor && <p className='choose-note'>{t('you_edit_this_group')}</p>}
-      <h2>{t('published')}</h2>
-      {published.length ? <Entries entries={published} group={group} /> : <p>{t('nothing_published_yet')}</p>}
-      {(waiting.length > 0 || editor) && (
+      {edits && editor && <p className='choose-note'>{t('you_edit_this_group')}</p>}
+      {edits && (
+        <>
+          <h2>{t('published')}</h2>
+          {published.length ? <Entries entries={published} group={group} /> : <p>{t('nothing_published_yet')}</p>}
+        </>
+      )}
+      {(topics.length > 0 || !edits) && (
+        <>
+          <h2>{t('recent_discussions')}</h2>
+          {topics.length ? <DiscussionList items={topics} everywhere /> : <p>{t('no_discussions_yet')}</p>}
+        </>
+      )}
+      {edits && (waiting.length > 0 || editor) && (
         <>
           <h2>{t('waiting_for_approval', { number: waiting.length })}</h2>
           {waiting.length ? <Entries entries={waiting} group={group} decide={editor} /> : <p>{t('no_proposals_waiting')}</p>}
         </>
       )}
-      {!group.approval && <p>{t('group_without_approval')}</p>}
+      {edits && !group.approval && <p>{t('group_without_approval')}</p>}
       {open.length > 0 && (
         <>
           <h2>{t('not_reviewed')}</h2>
@@ -124,8 +141,12 @@ function Group({ group }: { group: GroupRecord }) {
           <Entries entries={open} group={group} />
         </>
       )}
-      <h2>{t('suggest_your_own')}</h2>
-      <p>{t('suggest_explanation')}</p>
+      {edits && (
+        <>
+          <h2>{t('suggest_your_own')}</h2>
+          <p>{t('suggest_explanation')}</p>
+        </>
+      )}
       <details>
         <summary>{t('editors_and_rules', { number: editors.length })}</summary>
         <ul>

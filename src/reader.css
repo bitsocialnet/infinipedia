@@ -29,10 +29,13 @@
   font: var(--title);
   overflow-wrap: anywhere;
 }
-.tabs {
+.tabs,
+.tabs-end {
   display: flex;
   align-items: stretch;
   gap: 0 1.4rem;
+}
+.tabs {
   margin-top: 0.6rem;
   border-block: 1px solid var(--rule);
   font-size: 0.9375rem;
@@ -687,9 +690,12 @@ sup {
   .view-menu li a::before {
     top: 0.92rem;
   }
+  .tabs,
+  .tabs-end {
+    gap: 0 clamp(0.5rem, 2.6vw, 1.1rem);
+  }
   .tabs {
     flex-wrap: wrap;
-    gap: 0 clamp(0.6rem, 3.2vw, 1.1rem);
   }
   .tabs a {
     padding-block: 0.65rem;

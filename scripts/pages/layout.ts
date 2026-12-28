@@ -1,4 +1,4 @@
-import { modelsPath, repository, siteOrigin } from '../../src/site.ts';
+import { generalDiscussion, modelsPath, repository, siteOrigin } from '../../src/site.ts';
 import { cardAlt } from './cards.ts';
 import { html, type Html } from './html.ts';
 
@@ -82,6 +82,7 @@ export function renderPage(page: Page, assets: Assets) {
               <section>
                 <h2>Taking part</h2>
                 <ul>
+                  <li><a href="${root}#/group/${generalDiscussion.address}">Recent discussions</a></li>
                   <li><a href="${docs}groups.md">Start your own community</a></li>
                   <li><a href="${root}about/#rules">Editorial rules</a></li>
                   <li><a href="${repository}/issues">Report a bug</a></li>

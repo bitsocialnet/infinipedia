@@ -531,7 +531,6 @@
   "highlight_explanation": "Só o texto destacado é diferente da Wikipédia.",
   "wikipedia_unreachable": "Não é possível acessar a Wikipédia agora. Este é um trecho salvo de {{date}}.",
   "old_wikipedia_text": "Um <wikiLink>texto mais antigo</wikiLink> da Wikipédia.",
-  "opening_this_point_of_view": "Abrindo este ponto de vista…",
   "point_of_view_unavailable": "Este ponto de vista não está disponível aqui, então você está lendo outro.",
   "choose_a_paragraph_to_edit": "Escolha o parágrafo que você quer mudar. Sua alteração vira um novo ponto de vista, e a Wikipédia continua como está.",
   "this_paragraph_is_too_long_to_edit": "Este parágrafo é longo demais para editar aqui.",
@@ -650,5 +649,19 @@
   "what_comes_next": "Próximos passos",
   "privacy": "Privacidade",
   "powered_by_bitsocial": "Feito com Bitsocial",
-  "free_software": "A Infinipedia é software livre sob a licença <license>GPL-3.0-or-later</license>."
+  "free_software": "A Infinipedia é software livre sob a licença <license>GPL-3.0-or-later</license>.",
+  "start_a_discussion": "Iniciar uma discussão",
+  "no_discussions_yet": "Ainda não há discussões.",
+  "loading_discussions": "Carregando discussões…",
+  "recent_discussions": "Discussões recentes",
+  "topic_title": "Título",
+  "topic_text": "Mensagem",
+  "topic_is_public": "Qualquer pessoa pode ler e guardar uma cópia. Seu nome e seu endereço público aparecem junto.",
+  "topic_needs_an_account": "Você precisa de uma conta para iniciar uma discussão. Leva poucos segundos e não exige e-mail.",
+  "topic_sent": "Publicado. Outras pessoas poderão ver em cerca de um minuto.",
+  "topic_waiting": "Enviado. Está aguardando aprovação.",
+  "post": "Publicar",
+  "suggested_edit": "Edição sugerida",
+  "remove_post_confirm": "Remover esta publicação? Outras pessoas podem já ter cópias.",
+  "replies": "Respostas"
 }

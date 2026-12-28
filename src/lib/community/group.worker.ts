@@ -3,9 +3,9 @@ import './worker-globals.ts';
 import PKC from '@pkcprotocol/pkc-js';
 import { unlock } from '../accounts/vault.ts';
 import { readPassage } from '../passage.ts';
-import { postToken } from './post.ts';
+import { articleLink, linkedArticle, postToken } from './post.ts';
 import { peersOf } from './peers.ts';
-import type { Answer, Ask, Entry, FromWorker, GroupRecord, Problem, Reply, Role, ToWorker } from './messages.ts';
+import type { Answer, Ask, Entry, FromWorker, GroupRecord, Problem, Reply, Role, Topic, ToWorker } from './messages.ts';
 import type { Providers } from './providers.ts';
 
 type Client = Awaited<ReturnType<typeof PKC>>;
@@ -15,6 +15,8 @@ type Listed = NonNullable<Community['posts']['pages'][string]>['comments'][numbe
 
 const maxPages = 6;
 const maxEntries = 300;
+// Our own form allows 8,000 characters. A post from another app can be longer.
+const maxText = 10_000;
 const send = (message: FromWorker) => self.postMessage(message);
 const answers = new Map<number, (reply: string) => void>();
 const running = new Map<number, AbortController>();
@@ -121,30 +123,57 @@ async function queued(community: Community, signal: AbortSignal) {
   );
 }
 
-async function entry(
-  comment: { cid: string; content?: string; timestamp: number; author: { address: string; displayName?: string } },
-  standing: Entry['standing'],
-  replies = 0,
-) {
-  const token = postToken(comment.content);
+type Read = {
+  cid: string;
+  title?: string;
+  content?: string;
+  link?: string;
+  timestamp: number;
+  author: { address: string; displayName?: string };
+  replyCount?: number;
+  lastReplyTimestamp?: number;
+};
+const shared = ({ cid, author, timestamp, replyCount = 0 }: Read, standing: Entry['standing']) => ({
+  post: cid,
+  writer: author.address,
+  writerName: author.displayName,
+  at: timestamp,
+  standing,
+  replies: replyCount,
+});
+
+function topic(comment: Read, standing: Entry['standing']): Topic | undefined {
+  const article = linkedArticle(comment.link);
+  const title = comment.title?.trim();
+  if (article && title) return { ...shared(comment, standing), article, title, text: (comment.content ?? '').slice(0, maxText), lastReplyAt: comment.lastReplyTimestamp };
+}
+
+async function entry(comment: Read, standing: Entry['standing']): Promise<Entry | undefined> {
+  // A discussion can quote a link to an edit without suggesting it.
+  const token = linkedArticle(comment.link) ? undefined : postToken(comment.content);
   if (!token) return;
   try {
-    await readPassage(token);
+    const { original, edits } = await readPassage(token);
+    return { ...shared(comment, standing), token, article: original.title, reason: edits.at(-1)!.reason };
   } catch {
     return;
   }
-  return { post: comment.cid, token, writer: comment.author.address, writerName: comment.author.displayName, at: comment.timestamp, standing, replies };
 }
 
 async function readGroup(community: Community, signal: AbortSignal): Promise<GroupRecord> {
   const editors = Object.fromEntries(Object.entries(community.roles ?? {}).flatMap(([who, value]) => (value ? [[who, value.role as Role]] : [])));
   const [posts, waiting] = await Promise.all([listed(community, signal), queued(community, signal)]);
-  const entries = await Promise.all([
-    ...waiting.map((comment) => entry(comment, 'waiting')),
+  const read: [Read, Entry['standing']][] = [
+    ...waiting.map((comment): [Read, Entry['standing']] => [comment, 'waiting']),
     ...posts
       .filter((comment) => !comment.removed && !comment.deleted && comment.approved !== false)
-      .map((comment) => entry(comment, comment.approved || comment.author.address in editors ? 'published' : 'open', comment.replyCount)),
-  ]);
+      .map((comment): [Read, Entry['standing']] => [comment, comment.approved || comment.author.address in editors ? 'published' : 'open']),
+  ];
+  const newest = <T extends { at: number }>(items: (T | undefined)[]) =>
+    items
+      .filter((item) => item !== undefined)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, maxEntries);
   return {
     address: community.address,
     title: community.title?.trim().slice(0, 80) || community.address.slice(0, 12) + '…',
@@ -153,10 +182,8 @@ async function readGroup(community: Community, signal: AbortSignal): Promise<Gro
     editors,
     updatedAt: community.updatedAt ?? 0,
     approval: (community.challenges ?? []).some((challenge) => challenge.pendingApproval),
-    entries: entries
-      .filter((item) => item !== undefined)
-      .sort((a, b) => b.at - a.at)
-      .slice(0, maxEntries),
+    entries: newest(await Promise.all(read.map((item) => entry(...item)))),
+    topics: newest(read.map((item) => topic(...item))),
   };
 }
 
@@ -273,17 +300,24 @@ async function perform(id: number, ask: Ask, providers: Providers, signal: Abort
     throw new Failure('account');
   });
   const signer = await client.createSigner({ type: 'ed25519', privateKey: seed });
-  const shared = { communityAddress: ask.address, signer };
+  const to = { communityAddress: ask.address, signer };
   if (ask.type === 'decide') {
     const commentModeration = { approved: ask.approved, ...(ask.reason ? { reason: ask.reason } : {}) };
-    await publish(id, (await client.createCommentModeration({ ...shared, commentCid: ask.post, commentModeration })) as unknown as Publication, signal);
+    await publish(id, (await client.createCommentModeration({ ...to, commentCid: ask.post, commentModeration })) as unknown as Publication, signal);
+    return { receipt: { status: 'live' } };
+  }
+  if (ask.type === 'remove') {
+    const removal = ask.own
+      ? await client.createCommentEdit({ ...to, commentCid: ask.post, deleted: true })
+      : await client.createCommentModeration({ ...to, commentCid: ask.post, commentModeration: { removed: true } });
+    await publish(id, removal as unknown as Publication, signal);
     return { receipt: { status: 'live' } };
   }
   const author = account.name ? { displayName: account.name } : {};
   const comment = await client.createComment(
     ask.type === 'reply'
-      ? { ...shared, author, content: ask.content, postCid: ask.post, parentCid: ask.parent }
-      : { ...shared, author, title: ask.title, content: ask.content },
+      ? { ...to, author, content: ask.content, postCid: ask.post, parentCid: ask.parent }
+      : { ...to, author, title: ask.title, content: ask.content, ...(ask.article ? { link: articleLink(ask.article) } : {}) },
   );
   await publish(id, comment as unknown as Publication, signal);
   return { receipt: { status: comment.pendingApproval ? 'waiting' : 'live', cid: comment.cid } };

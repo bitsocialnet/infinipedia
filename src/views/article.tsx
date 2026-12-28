@@ -5,6 +5,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity } from '../components/activity';
 import { CompareView } from '../components/compare-view';
 import { Contents } from '../components/contents';
+import { DiscussionView } from '../components/discussions';
 import { HistoryView } from '../components/history-view';
 import { PassageEditor } from '../components/passage-editor';
 import { ReadView } from '../components/read-view';
@@ -15,7 +16,7 @@ import { isCommunityId, isIssueId, isSavedId, type GroupId } from '../data/group
 import { guideForTitle } from '../data/guides';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, versionFor, type Article } from '../lib/article';
-import { useCommunities, useShelves } from '../lib/community/store';
+import { useCommunities, useDiscussions, useShelves } from '../lib/community/store';
 import { useEdition } from '../lib/edition-store';
 import { withEdition } from '../lib/edition-version';
 import { useFollows } from '../lib/follows';
@@ -25,7 +26,7 @@ import type { Passage } from '../lib/passage';
 import { useSavedShelves } from '../lib/saved-views';
 import { articleSource, revisionId } from '../lib/wikipedia';
 
-export type Mode = 'read' | 'compare' | 'history';
+export type Mode = 'read' | 'discussion' | 'compare' | 'history';
 
 export function ArticlePage({ mode }: { mode: Mode }) {
   const title = titleFromPath(useParams().title ?? '');
@@ -43,18 +44,29 @@ function Tabs({ title, mode, view = '', compare, children }: TabsProps) {
   const [params] = useSearchParams();
   const linkTo = articleLinks(title, params);
   const editing = mode === 'read' && params.get('edit') === '1';
-  const tab = (name: string, active: boolean, to: string, className?: string) => (
-    <Link className={className} to={to} aria-current={active ? 'page' : undefined}>
+  const discussions = useDiscussions(title).length;
+  const tab = (name: ReactNode, active: boolean, to: string) => (
+    <Link to={to} aria-current={active ? 'page' : undefined}>
       {name}
     </Link>
   );
   return (
     <nav className='tabs' aria-label={t('article_views')}>
       {tab(t('article'), mode === 'read' && !editing, linkTo('', view))}
+      {tab(
+        <>
+          {t('discussion')}
+          {discussions > 0 && <small> {discussions}</small>}
+        </>,
+        mode === 'discussion',
+        linkTo('/discussion', view),
+      )}
       {compare && tab(t('compare'), mode === 'compare', linkTo('/compare', view))}
-      {tab(t('edit'), editing, linkTo('', [view, 'edit=1'].filter(Boolean).join('&')), 'tabs-end')}
-      {tab(t('history'), mode === 'history', linkTo('/history', view))}
-      {children}
+      <span className='tabs-end'>
+        {tab(t('edit'), editing, linkTo('', [view, 'edit=1'].filter(Boolean).join('&')))}
+        {tab(t('history'), mode === 'history', linkTo('/history', view))}
+        {children}
+      </span>
     </nav>
   );
 }
@@ -184,6 +196,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
         {requested && !found && <p className='choose-note'>{t('point_of_view_unavailable')}</p>}
         {mode === 'read' && <ReadView key={version.cid} article={article} version={version} editing={editing} linkTo={linkTo} onEdit={setDraft} />}
         {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
+        {mode === 'discussion' && <DiscussionView title={article.title} />}
         {mode === 'compare' && <CompareView article={article} current={version} />}
         {mode === 'history' && (
           <>

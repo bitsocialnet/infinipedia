@@ -531,7 +531,6 @@
   "highlight_explanation": "只有高亮的文字与维基百科不同。",
   "wikipedia_unreachable": "目前无法连接维基百科。这是 {{date}} 保存的摘录。",
   "old_wikipedia_text": "这是维基百科的<wikiLink>旧内容</wikiLink>。",
-  "opening_this_point_of_view": "正在打开此观点…",
   "point_of_view_unavailable": "此观点在这里不可用，因此你看到的是另一种观点。",
   "choose_a_paragraph_to_edit": "选择你想修改的段落。你的修改会成为一种新观点，维基百科保持不变。",
   "this_paragraph_is_too_long_to_edit": "这个段落太长，无法在这里编辑。",
@@ -650,5 +649,19 @@
   "what_comes_next": "后续计划",
   "privacy": "隐私",
   "powered_by_bitsocial": "由 Bitsocial 驱动",
-  "free_software": "Infinipedia 是自由软件，采用 <license>GPL-3.0-or-later</license> 许可证。"
+  "free_software": "Infinipedia 是自由软件，采用 <license>GPL-3.0-or-later</license> 许可证。",
+  "start_a_discussion": "发起讨论",
+  "no_discussions_yet": "还没有讨论。",
+  "loading_discussions": "正在加载讨论…",
+  "recent_discussions": "最近的讨论",
+  "topic_title": "标题",
+  "topic_text": "内容",
+  "topic_is_public": "任何人都可以阅读并保存副本。你的名字和公开地址会一同显示。",
+  "topic_needs_an_account": "发起讨论需要账号。几秒钟即可创建，无需邮箱。",
+  "topic_sent": "已发布。大约一分钟后其他人就能看到。",
+  "topic_waiting": "已发送，正在等待批准。",
+  "post": "发布",
+  "suggested_edit": "编辑建议",
+  "remove_post_confirm": "删除这条内容吗？其他人可能已经保存了副本。",
+  "replies": "回复"
 }
