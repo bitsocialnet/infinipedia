@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { groups, type Group, type GroupId } from '../data/groups';
+import { groups, isCommunityId, type Group, type GroupId } from '../data/groups';
+import { communityId, useCommunities } from './community/store';
 import { useIssues } from './issue-store';
 import type { Version } from './article';
 
 export function useCatalog() {
   const { entries } = useIssues();
+  const { saved } = useCommunities();
   const { t } = useTranslation();
   return useMemo(() => {
     const all: Record<GroupId, Group> = { ...groups };
@@ -25,13 +27,18 @@ export function useCatalog() {
         pigment: publisherPigment,
       };
     }
+    for (const { group } of saved) {
+      const id = communityId(group.address);
+      all[id] = { id, name: group.title, description: group.description, writer: 'community', pigment: communityPigment };
+    }
     return all;
-  }, [entries, t]);
+  }, [entries, saved, t]);
 }
 
 const publisherPigment = '#88462e';
+const communityPigment = '#6b4a86';
 export function pigment(id: GroupId) {
-  return groups[id]?.pigment ?? publisherPigment;
+  return groups[id]?.pigment ?? (isCommunityId(id) ? communityPigment : publisherPigment);
 }
 
 export function namesOf(names: string[]) {

@@ -10,7 +10,6 @@ import { compareBlocks, countWords, wordDiff, type Row } from '../lib/align';
 import { pathForTitle, versionFor, type Article, type Version } from '../lib/article';
 import type { Block } from '../lib/blocks';
 import { EditionSources } from './edition-sources';
-import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, pigmentVars, Stripes } from './text';
 import { SelectionCredit } from './selection';
 import { Activity } from './activity';
@@ -52,13 +51,14 @@ export function CompareView({ article, group }: { article: Article; group: Group
   };
   const left = pick('a', 'baseline');
   const right = pick('b', group === 'baseline' ? article.versions[0].groups[0] : group);
-  const personal = right.selection ?? left.selection;
+  const signed = right.selections ?? left.selections;
+  // One signed passage has a link of its own. A group with several shares the comparison.
+  const personal = signed?.length === 1 ? signed[0] : undefined;
   const leftGroup = left.groups[0];
   const rightGroup = right.groups[0];
   const guide = guideForTitle(article.title);
   const path = '/wiki/' + pathForTitle(article.title);
   const canonical = path + '/compare?a=' + leftGroup + '&b=' + rightGroup + full;
-  const pluto = article.title === 'Pluto' && [leftGroup, rightGroup].includes('geoscience') && [leftGroup, rightGroup].includes('baseline');
 
   const choose = (key: 'a' | 'b', value: string) => {
     const next = new URLSearchParams(params);
@@ -95,23 +95,12 @@ export function CompareView({ article, group }: { article: Article; group: Group
 
   return (
     <div className='compare' style={pigmentVars(leftGroup, rightGroup)}>
-      {pluto ? (
-        <section className='pluto-explainer'>
-          <p className='comparison-quote'>
-            <Trans i18nKey='pluto_definition' components={{ term: <span />, change: leftGroup === 'baseline' ? <del /> : <ins /> }} />
-          </p>
-          <PlutoSources />
+      {guide && left.cid !== right.cid && (
+        <section className='guide-explainer'>
+          <h2>{questionLabel(guide)}</h2>
+          <p lang='en'>{guide.lead}</p>
+          <Link to={'/discover/' + guide.slug}>{t('read_the_arguments_and_sources_in_infinipedia')}</Link>
         </section>
-      ) : (
-        guide &&
-        [leftGroup, rightGroup].includes('guides') &&
-        left.cid !== right.cid && (
-          <section className='guide-explainer'>
-            <h2>{questionLabel(guide)}</h2>
-            <p lang='en'>{guide.lead}</p>
-            <Link to={'/discover/' + guide.slug}>{t('read_the_arguments_and_sources_in_infinipedia')}</Link>
-          </section>
-        )
       )}
       <div className='compare-controls'>
         {picker('a', left, t('from'))}
@@ -140,7 +129,9 @@ export function CompareView({ article, group }: { article: Article; group: Group
             )}
           </p>
           {[left, right].map((side) => side.history[0].sources && <EditionSources key={side.cid} sources={side.history[0].sources} />)}
-          {[left, right].map((side) => side.selection && <SelectionCredit key={side.cid} selection={side.selection} />)}
+          {[left, right].flatMap(
+            (side) => side.selections?.map((selection) => <SelectionCredit key={side.cid + selection.cid} selection={selection} article={article} />) ?? [],
+          )}
           <CompareRows rows={rows} key={left.cid + right.cid} />
         </>
       )}

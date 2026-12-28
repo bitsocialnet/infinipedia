@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { guides } from '../src/data/guides.ts';
+import { sourceLink } from '../src/lib/source-text.ts';
 import { openSite } from './browser.mjs';
 
 test('each guide is distinct, sourced, and has a related question', () => {
@@ -70,13 +71,8 @@ test('discover a question and follow the editors across articles', async (t) => 
   await page.locator('h1 del').waitFor();
   for (const width of [320, 360, 768, 820, 821, 980, 1280, 390]) await checkWidth(width);
   await page.getByRole('link', { name: 'Why do they disagree?' }).click();
-  await page.locator('.comparison-quote del').waitFor();
-  assert.ok(
-    await page
-      .locator('.source-note a')
-      .first()
-      .evaluate((a) => a.getBoundingClientRect().bottom < innerHeight),
-  );
+  await page.locator('.compare-change del').first().waitFor();
+  await page.getByText('Sources for this lead').waitFor();
   await page.getByRole('link', { name: 'Discover', exact: true }).click();
   await t.test('skip to content focuses the main area without changing the hash route', async () => {
     await page.getByRole('heading', { name: 'Discover', exact: true }).waitFor();
@@ -92,7 +88,7 @@ test('discover a question and follow the editors across articles', async (t) => 
   await page.getByRole('heading', { name: guide.question, exact: true }).waitFor();
   assert.deepEqual(
     await page.locator('.two-readings a').evaluateAll((links) => links.map((a) => a.href)),
-    guide.sides.map((s) => s.source.url),
+    guide.sides.map((s) => sourceLink(s.source)),
   );
   await checkWidth(320);
   await page.getByRole('button', { name: 'Follow Infinipedia Guides' }).click();

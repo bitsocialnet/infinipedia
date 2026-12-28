@@ -5,6 +5,8 @@ import logoUrl from '../assets/logo.svg';
 import { initializeEdition, refreshEdition, watchEditionUpdates } from '../lib/edition-store';
 import { checkIssue, useIssues, useIssueChanges } from '../lib/issue-store';
 import { useFollows } from '../lib/follows';
+import { isCommunityId } from '../data/groups';
+import { checkGroup } from '../lib/community/store';
 import { observeAccount } from '../lib/accounts/client';
 import { AccountButton } from './account-button';
 import { openBugReport } from './bug-report-button';
@@ -12,7 +14,7 @@ import { AppearanceButton } from './appearance';
 import { LanguageButton } from './language-button';
 import { SearchBox } from './search-box';
 
-const repo = 'https://github.com/bitsocialnet/infinipedia';
+import { repository as repo } from '../site';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -27,6 +29,7 @@ export function Layout() {
     const refresh = () => {
       if (document.hidden) return;
       for (const { issue, mine } of entries) if (!mine && follows.includes(issue.id)) void checkIssue(issue);
+      for (const id of follows) if (isCommunityId(id)) void checkGroup(id.slice('community-'.length));
     };
     refresh();
     window.addEventListener('focus', refresh);
@@ -91,7 +94,7 @@ export function Layout() {
           <Trans i18nKey='footer_notice' components={{ license: <a href='https://creativecommons.org/licenses/by-sa/4.0/' /> }} />
         </p>
         <p>
-          <a href={`${repo}/blob/master/how-it-could-work.md`}>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
+          <a href='about/'>{t('how_it_works')}</a> · <a href={repo}>{t('source_and_design_notes')}</a>
           {' · '}
           <button type='button' aria-haspopup='dialog' onClick={openBugReport}>
             {t('report_a_bug')}

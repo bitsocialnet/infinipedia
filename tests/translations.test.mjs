@@ -16,9 +16,15 @@ test('every literal translation used in the reader has a catalog entry', async (
   for (const file of await readdir(src, { recursive: true })) {
     if (!/\.tsx?$/.test(file)) continue;
     const code = await readFile(new URL(file, src), 'utf8');
-    for (const [, key] of code.matchAll(literal)) assert.ok(Object.hasOwn(english, key), file + ' uses an unknown key ' + key);
+    for (const [, key] of code.matchAll(literal)) {
+      // A key built from a fixed list ends with an underscore here.
+      if (key.endsWith('_')) assert.ok(built[key]?.every((value) => Object.hasOwn(english, key + value)), file + ' builds an unknown key from ' + key);
+      else assert.ok(Object.hasOwn(english, key) || Object.hasOwn(english, key + '_other'), file + ' uses an unknown key ' + key);
+    }
   }
 });
+
+const built = { ai_choice_: ['none', 'checked', 'unchecked'], role_: ['owner', 'admin', 'moderator'] };
 
 function tokens(message) {
   return message.match(/\{\{[^{}]+\}\}|<[^>]+>/g)?.sort() ?? [];

@@ -1,20 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { curatedArticles } from '../data/articles';
 import { guideForTitle, guides } from '../data/guides';
 import { planetaryTitles } from '../data/planetary-baselines';
 import { useEdition } from '../lib/edition-store';
 import { pathForTitle } from '../lib/article';
 import { searchTitles, wikipediaSearch } from '../lib/wikipedia';
 
-const curatedTitles = [...new Set([...Object.keys(curatedArticles), ...guides.map((guide) => guide.title)])];
+const curatedTitles = [...new Set([...planetaryTitles, ...guides.map((guide) => guide.title)])];
 
-export const versionCount = (title: string, hasEdition: boolean) => {
-  const curated = Object.hasOwn(curatedArticles, title) ? curatedArticles[title] : undefined;
-  const examples = curated ? new Set(curated.index.map((entry) => entry.revision)).size : 0;
-  return 1 + examples + Number(hasEdition && planetaryTitles.includes(title)) + Number(!!guideForTitle(title));
-};
+export const versionCount = (title: string, hasEdition: boolean) => 1 + Number(hasEdition && planetaryTitles.includes(title)) + Number(!!guideForTitle(title));
 
 export function SearchBox({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();

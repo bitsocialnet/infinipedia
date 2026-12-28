@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keyUnavailable, signInBrowser } from '../lib/signing';
 import { saveVersion } from '../lib/library';
-import { limits, readPassage, type Passage } from '../lib/passage';
+import { limits, readPassage, type AiUse, type Passage } from '../lib/passage';
 import { DiffBlock } from './text';
 
 export function PassageEditor({ passage, onClose }: { passage: Passage; onClose: () => void }) {
@@ -34,7 +34,7 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
     if (busy || signer.blocked) return;
     const form = new FormData(event.currentTarget);
     const field = (name: string) => String(form.get(name) ?? '').trim();
-    const draft = { wording: wording.trim(), reason: field('reason'), author: field('author'), source: field('source') };
+    const draft = { wording: wording.trim(), reason: field('reason'), author: field('author'), source: field('source'), ai: field('ai') as AiUse };
     const temporary = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'temporary';
     setError('');
     setBusy(true);
@@ -96,6 +96,17 @@ export function PassageEditor({ passage, onClose }: { passage: Passage; onClose:
           />
           <label htmlFor='new-source'>{t('source_url_label')}</label>
           <input readOnly={busy} required type='url' id='new-source' name='source' maxLength={limits.source} placeholder='https://' />
+          <label htmlFor='new-ai'>{t('ai_question')}</label>
+          <select id='new-ai' name='ai' required defaultValue='' disabled={busy}>
+            <option value='' disabled>
+              {t('ai_choose')}
+            </option>
+            {(['none', 'checked', 'unchecked'] as const).map((value) => (
+              <option key={value} value={value}>
+                {t('ai_choice_' + value)}
+              </option>
+            ))}
+          </select>
           <label htmlFor='new-author'>{t('display_name')}</label>
           <input
             readOnly={busy}

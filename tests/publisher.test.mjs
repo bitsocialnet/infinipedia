@@ -13,6 +13,8 @@ const fits = async (page) => {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width);
 };
+// Wikipedia changes the edited paragraph in this revision.
+const rewritten = 50;
 const tokenFrom = (url) => url.split('/').at(-1);
 
 test('a publisher and a separate reader exchange issues, follow, compare and keep the newest verified issue', async (t) => {
@@ -29,7 +31,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
       const query = new URL(route.request().url()).searchParams;
       const title = query.get('page') ?? 'Tea';
       const revid = Number(query.get('oldid')) || revision;
-      const text = '<p>' + title + ' overview.</p><p>Original second sentence.</p><h2 id="History">History</h2><p>More <a href="/wiki/Water">information</a>.</p>';
+      const text = '<p>' + title + ' overview.</p><p>' + (revid === rewritten ? 'Rewritten' : 'Original') + ' second sentence.</p><h2 id="History">History</h2><p>More <a href="/wiki/Water">information</a>.</p>';
       return route.fulfill({ json: { parse: { title, revid, text: render(text) } } });
     });
     await page.route('https://raw.githubusercontent.com/**', (route) => {
@@ -47,6 +49,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     await page.getByLabel('Your wording').fill(phrase);
     await page.getByLabel('Why change it?').fill('Add information about ' + title + '.');
     await page.getByLabel('Source URL').fill('https://example.org/reading');
+    await page.getByLabel('Did AI write any of this?').selectOption('none');
     await page.getByLabel('Display name').fill(author);
     await button(page, 'Sign and create link').click();
     await page.locator('.version-page > div > .fork-wording').filter({ hasText: phrase }).waitFor();
@@ -219,6 +222,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
   await reader.getByLabel('Your wording').fill('Tea is a beverage prepared from Camellia sinensis leaves.');
   await reader.getByLabel('Why change it?').fill('Simplify.');
   await reader.getByLabel('Source URL').fill('https://example.org/tea');
+  await reader.getByLabel('Did AI write any of this?').selectOption('checked');
   await reader.getByLabel('Display name').fill('Lee');
   await button(reader, 'Sign and create link').click();
   await reader.getByText(/Earlier versions/).waitFor();
@@ -264,7 +268,7 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     await link(follower, 'Following · Manage in Groups').waitFor();
     await follower.goto(origin + '#/wiki/Pluto');
     await follower.getByText(lead, { exact: true }).waitFor();
-    await link(follower, 'View example editions').click();
+    await link(follower, 'Compare edited versions').click();
     await follower.getByText('The Wikipedia baseline', { exact: true }).waitFor();
     await follower.close();
     await publisher.close();
@@ -285,13 +289,19 @@ test('a publisher and a separate reader exchange issues, follow, compare and kee
     await reader.getByRole('heading', { name: 'This edition could not be verified' }).waitFor();
   });
 
-  await t.test('a new Wikipedia revision cannot silently inherit an earlier selection', async () => {
+  await t.test('a new Wikipedia revision keeps a version only while its paragraph is unchanged, and says so', async () => {
     revision++;
     await reader.goto(origin + '#/wiki/Tea');
     await reader.reload();
-    await reader.getByText(/uses a different starting revision/).waitFor();
+    await reader.getByText(wording, { exact: true }).waitFor();
+    await reader.getByText(/Written for an earlier Wikipedia revision/).waitFor();
     assert.equal(await link(reader, 'Compare Wikipedia revisions').getAttribute('href'), '#/wiki/Tea/changes?from=48&to=49');
-    await reader.getByText('Original second sentence.', { exact: true }).waitFor();
+
+    revision = rewritten;
+    await reader.reload();
+    await reader.getByText(/uses a different starting revision/).waitFor();
+    assert.equal(await link(reader, 'Compare Wikipedia revisions').getAttribute('href'), '#/wiki/Tea/changes?from=48&to=50');
+    await reader.getByText('Rewritten second sentence.', { exact: true }).waitFor();
     assert.equal(await reader.getByText(wording, { exact: true }).count(), 0);
     await link(reader, 'Read the saved passage').click();
     await reader.getByText(/Original passage confirmed/).waitFor();

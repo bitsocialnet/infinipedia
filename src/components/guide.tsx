@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { guides, type Guide } from '../data/guides';
+import { sourceLink } from '../lib/source-text';
 
 export function QuestionList({ entries }: { entries: Guide[] }) {
   const { questionLabel, topicLabel } = useGuideLabels();
@@ -37,11 +38,12 @@ export function RandomQuestion({ except }: { except?: string }) {
   );
 }
 
-export function CopyPage({ label, path }: { label: string; path?: string }) {
+export function CopyPage({ label, path, page }: { label: string; path?: string; page?: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState('');
   const [fallback, setFallback] = useState('');
-  const link = path ? new URL('#' + path, document.baseURI).href : window.location.href;
+  // `page` has a real address, so a pasted link shows its own preview. Everything after # stays with the reader.
+  const link = page || path ? new URL(page ?? '#' + path, document.baseURI).href : window.location.href;
   return (
     <span className='copy-page'>
       <button
@@ -73,7 +75,7 @@ export function TwoReadings({ guide }: { guide: Guide }) {
         <section key={heading}>
           <h2>{sideLabel(guide, index)}</h2>
           <p lang='en'>{body}</p>
-          <a href={source.url} target='_blank' rel='noreferrer'>
+          <a href={sourceLink(source)} target='_blank' rel='noreferrer'>
             {source.label}
           </a>
         </section>

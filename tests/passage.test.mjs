@@ -65,3 +65,15 @@ test('a link cannot claim an unchanged edit or contain an unsupported citation o
     await assert.rejects(readPassage(token));
   }
 });
+
+test('the writer’s statement about AI is signed, optional in older links and limited to known answers', async () => {
+  assert.equal((await readPassage(await addEdit(doc, change, await key()))).edits[0].ai, undefined);
+  const token = await addEdit(doc, { ...change, ai: 'unchecked' }, await key());
+  assert.equal((await readPassage(token)).edits[0].ai, 'unchecked');
+  for (const ai of ['none', undefined]) {
+    const entry = unpack(token);
+    entry.edits[0].ai = ai;
+    await assert.rejects(readPassage(pack(entry)), 'changed to ' + ai);
+  }
+  await assert.rejects(addEdit(doc, { ...change, ai: 'maybe' }, await key()));
+});

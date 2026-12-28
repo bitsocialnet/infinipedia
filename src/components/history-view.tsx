@@ -5,7 +5,8 @@ import { useState, type CSSProperties } from 'react';
 import { useCatalog } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { compareBlocks } from '../lib/align';
-import { pathForTitle, type Article, type Proposal, type Revision, type Version } from '../lib/article';
+import { type Revision, type Version } from '../lib/article';
+import type { Selection } from '../lib/issue';
 import { parseBlocks } from '../lib/blocks';
 import { shortCid } from '../lib/cid';
 import { wikipediaRevisionUrl } from '../lib/wikipedia';
@@ -66,9 +67,7 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
           <>{t('history_guide', { author: revision.author })}</>
         ) : revision.sources ? (
           <>{t('history_signed', { author: revision.author, date: formatDate(revision.createdAt) })}</>
-        ) : (
-          <>{t('history_demo', { author: revision.author, date: formatDate(revision.createdAt) })}</>
-        )}
+        ) : null}
       </p>
       {revision.sources && <EditionSources sources={revision.sources} />}
       <Cid cid={revision.cid} />
@@ -84,75 +83,60 @@ function RevisionEntry({ revision, parent, group, current }: { revision: Revisio
   );
 }
 
-function ProposalEntry({ proposal, parentBody, title }: { proposal: Proposal; parentBody: string; title: string }) {
+function PassageHistory({ selection: { passage, token }, name }: { selection: Selection; name: string }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   return (
-    <li className='history-entry'>
-      <p className='history-summary'>
-        {proposal.summary}
-        <span className={`proposal-status proposal-${proposal.status}`}>{proposal.status === 'pending' ? t('waiting_for_a_moderator') : t('rejected')}</span>
+    <section>
+      <p>
+        {t('selected_version', { group: name })} <Link to={'/v/' + token}>{t('inspect_signatures_and_the_starting_passage')}</Link>
       </p>
-      <p className='history-meta'>{t('proposed_by', { author: proposal.author, date: formatDate(proposal.createdAt) })}</p>
-      <Cid cid={proposal.cid} />
-      <button type='button' className='text-button' aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? t('hide_changes') : t('show_proposed_changes')}
-      </button>
-      {open && <Changes before={parentBody} after={proposal.body} group={proposal.group} />}
-      <Link className='fork-action' to={`/wiki/${pathForTitle(title)}/fork/${proposal.cid}`}>
-        {t('start_my_version_from_this_edit')}
-      </Link>
-    </li>
+      <ol className='history-list'>
+        {passage.edits
+          .map((edit, i) => (
+            <li key={edit.signature} className='history-entry'>
+              <p className='history-summary'>
+                {edit.author} · {edit.reason}
+                {i === passage.edits.length - 1 && <span className='history-current'>{t('current')}</span>}
+              </p>
+              <p className='history-meta'>
+                <a href={edit.source} rel='ugc noreferrer'>
+                  {t('source_at', { host: new URL(edit.source).hostname })}
+                </a>
+              </p>
+              <div className='history-changes'>
+                <DiffBlock
+                  before={{ kind: 'paragraph', text: passage.edits[i - 1]?.wording ?? passage.original.quote }}
+                  after={{ kind: 'paragraph', text: edit.wording }}
+                />
+              </div>
+            </li>
+          ))
+          .reverse()}
+      </ol>
+      <p>
+        <Trans
+          i18nKey='based_on_revision'
+          components={{ wikiLink: <a href={wikipediaRevisionUrl(passage.original.revision)} /> }}
+          values={{ revision: passage.original.revision }}
+        />
+      </p>
+    </section>
   );
 }
 
-export function HistoryView({ article, version, group }: { article: Article; version: Version; group: GroupId }) {
+export function HistoryView({ version, group }: { version: Version; group: GroupId }) {
   const { t } = useTranslation();
   const groups = useCatalog();
-  if (version.selection) {
-    const { passage, token } = version.selection;
+  if (version.selections) {
     return (
       <div className='history'>
         <h2 className='history-heading'>{t('signed_passage_history')}</h2>
-        <p>
-          {t('selected_version', { group: groups[group].name })} <Link to={'/v/' + token}>{t('inspect_signatures_and_the_starting_passage')}</Link>
-        </p>
-        <ol className='history-list'>
-          {passage.edits
-            .map((edit, i) => (
-              <li key={edit.signature} className='history-entry'>
-                <p className='history-summary'>
-                  {edit.author} · {edit.reason}
-                  {i === passage.edits.length - 1 && <span className='history-current'>{t('current')}</span>}
-                </p>
-                <p className='history-meta'>
-                  <a href={edit.source} rel='ugc noreferrer'>
-                    {t('source_at', { host: new URL(edit.source).hostname })}
-                  </a>
-                </p>
-                <div className='history-changes'>
-                  <DiffBlock
-                    before={{ kind: 'paragraph', text: passage.edits[i - 1]?.wording ?? passage.original.quote }}
-                    after={{ kind: 'paragraph', text: edit.wording }}
-                  />
-                </div>
-              </li>
-            ))
-            .reverse()}
-        </ol>
-        <p>
-          <Trans
-            i18nKey='based_on_revision'
-            components={{ wikiLink: <a href={wikipediaRevisionUrl(passage.original.revision)} /> }}
-            values={{ revision: passage.original.revision }}
-          />
-        </p>
+        {version.selections.map((selection) => (
+          <PassageHistory key={selection.cid} selection={selection} name={groups[group].name} />
+        ))}
       </div>
     );
   }
-  const acceptance = version.acceptances.find((entry) => entry.group === group) ?? version.acceptances[0];
-  const proposals = article.proposals.filter((proposal) => proposal.group === group);
-  const bodies = new Map(article.versions.flatMap((entry) => entry.history.map((revision) => [revision.cid, revision.body] as const)));
 
   return (
     <div className='history'>
@@ -163,13 +147,8 @@ export function HistoryView({ article, version, group }: { article: Article; ver
             <>{t('the_baseline_has_one_revision_per_import')}</>
           ) : group === 'guides' ? (
             <>{t('infinipedia_guides_supplies_the_first_paragraph_and')}</>
-          ) : group === 'planetary' ? (
-            <>{t('planetary_desks_signed_index_selects_this_revision')}</>
           ) : (
-            <>
-              {t('history_approval', { group: groups[group].name, date: formatDate(acceptance.acceptedAt), moderator: acceptance.acceptedBy })}{' '}
-              {acceptance.adoptedFrom && t('history_adoption', { source: groups[acceptance.adoptedFrom].name })} {t('each_revision_names_its_parent_so_the')}
-            </>
+            <>{t('planetary_desks_signed_index_selects_this_revision')}</>
           )}
         </p>
       </div>
@@ -180,21 +159,6 @@ export function HistoryView({ article, version, group }: { article: Article; ver
           <RevisionEntry key={revision.cid} revision={revision} parent={version.history[index + 1]} group={group} current={index === 0} />
         ))}
       </ol>
-
-      {group !== 'baseline' && group !== 'planetary' && group !== 'guides' && (
-        <>
-          <h2 className='history-heading'>{t('edit_proposals')}</h2>
-          {proposals.length === 0 ? (
-            <p className='history-meta'>{t('no_proposals', { title: article.title })}</p>
-          ) : (
-            <ol className='history-list'>
-              {proposals.map((proposal) => (
-                <ProposalEntry key={proposal.cid} proposal={proposal} title={article.title} parentBody={bodies.get(proposal.parentCid) ?? ''} />
-              ))}
-            </ol>
-          )}
-        </>
-      )}
     </div>
   );
 }

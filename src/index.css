@@ -348,70 +348,6 @@ textarea::placeholder {
 }
 
 /* Home */
-.home-section {
-  max-width: 54rem;
-  margin-top: 3.5rem;
-}
-
-.home-section h2 {
-  margin: 0 0 1rem;
-  font-family: var(--serif);
-  font-size: 1.75rem;
-  font-weight: 500;
-}
-
-.contested {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
-}
-
-.contested li {
-  border-bottom: 1px solid var(--rule);
-}
-
-.contested a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  padding: 1rem 0.25rem;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.contested-title {
-  font-family: var(--serif);
-  font-size: 1.5rem;
-}
-
-.contested a:hover .contested-title {
-  color: var(--lapis);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
-}
-
-.contested-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.home-note {
-  max-width: 40rem;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
-
-.home-note {
-  margin: 1rem 0 0;
-  font-size: 0.9375rem;
-}
 
 /* Article */
 /* The title comes first in the markup so narrow screens show it above the version list. */
@@ -892,8 +828,7 @@ textarea::placeholder {
   font-weight: 700;
 }
 
-.history-current,
-.proposal-status {
+.history-current {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -903,16 +838,6 @@ textarea::placeholder {
 .history-current {
   background: color-mix(in srgb, var(--lapis) 12%, transparent);
   color: var(--lapis);
-}
-
-.proposal-pending {
-  background: #f2e2b6;
-  color: #5f4100;
-}
-
-.proposal-rejected {
-  background: #efdde0;
-  color: #7a2133;
 }
 
 .history-meta {
@@ -1170,42 +1095,6 @@ textarea::placeholder {
   }
 }
 
-.fork-action {
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.fork-action {
-  display: inline-block;
-  margin-top: 0.8rem;
-}
-
-.source-note {
-  margin: 1rem 0 1.5rem;
-  padding: 0.85rem 1rem 1rem;
-  border-block: 1px solid var(--rule-strong);
-  background: var(--paper-sunk);
-  color: var(--ink-2);
-  font: 0.9375rem/1.5 var(--sans);
-}
-
-.source-note h3,
-.compare-body .source-note h3 {
-  margin: 0 0 0.6rem;
-  color: var(--ink);
-  font: 500 1.5rem/1.2 var(--serif);
-}
-
-.source-note dl {
-  margin: 0;
-}
-.source-note dt {
-  font-weight: 700;
-}
-.source-note dd {
-  margin: 0 0 0.75rem;
-}
-
 .fork-page {
   max-width: var(--measure);
   overflow-wrap: anywhere;
@@ -1224,17 +1113,13 @@ textarea::placeholder {
 .fork-back,
 .fork-source,
 .fork-detail,
-.fork-origin,
 .fork-byline {
   font-size: 0.9375rem;
 }
 .fork-byline {
   margin: 0.5rem 0;
 }
-.fork-origin {
-  margin: 0.7rem 0 1.5rem;
-  color: var(--ink-2);
-}
+
 .fork-form,
 .fork-share {
   display: grid;

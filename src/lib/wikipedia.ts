@@ -1,4 +1,4 @@
-import type { BaselineSnapshot } from '../data/articles';
+import type { BaselineSnapshot } from '../data/excerpts';
 import { extractReading } from './reader';
 
 const api = 'https://en.wikipedia.org/w/api.php';

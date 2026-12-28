@@ -42,11 +42,12 @@ test('language selection changes the interface in place and keeps signed links p
     assert.deepEqual(requests, ['/translations/it/default.json', '/translations/ja/default.json']);
     await page.reload();
     await page.locator('html[lang=ja] .fork-wording').waitFor();
-    await page.goto(signed.slice(0, signed.lastIndexOf('/')));
-    const draft = 'An unfinished, unpublished edit.';
-    await page.locator('#wording').fill(draft);
+    await page.goto(origin + '#/groups');
+    await page.locator('.provider-settings summary').click();
+    const draft = 'https://an-unsaved.example';
+    await page.locator('.provider-settings textarea').first().fill(draft);
     await choose(page, 'it');
-    assert.equal(await page.locator('#wording').inputValue(), draft);
+    assert.equal(await page.locator('.provider-settings textarea').first().inputValue(), draft);
     assert.equal(await page.evaluate(() => document.activeElement.matches('.language-button')), true);
     await page.goto(origin + '#/discover');
     const it = await readFile(new URL('../public/translations/it/default.json', import.meta.url), 'utf8').then(JSON.parse);

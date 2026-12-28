@@ -21,11 +21,13 @@ const router = createHashRouter([
       {
         path: 'wiki/:title/fork/:parent/:token?',
         lazy: async () => {
-          const { loadFork, ForkPage } = await import('./views/fork');
-          return { loader: loadFork, Component: ForkPage };
+          const { ForkPage, loadFork } = await import('./views/fork');
+          return { Component: ForkPage, loader: loadFork };
         },
       },
       { path: 'groups', element: <GroupsPage /> },
+      { path: 'group/:address', lazy: async () => ({ Component: (await import('./views/community')).CommunityPage }) },
+      { path: 'group/:address/:post', lazy: async () => ({ Component: (await import('./views/proposal')).ProposalPage }) },
       { path: 'library', element: <LibraryPage /> },
       { path: 'publish', lazy: async () => ({ Component: (await import('./views/publish')).PublishPage }) },
       {

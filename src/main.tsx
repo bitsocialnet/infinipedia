@@ -6,6 +6,7 @@ import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import './index.css';
 import './reader.css';
 import './discover.css';
+import './pages.css';
 import './editions.css';
 import './history.css';
 import './appearance.css';

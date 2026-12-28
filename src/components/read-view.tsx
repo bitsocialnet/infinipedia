@@ -6,13 +6,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { namesOf, useCatalog, versionLabel } from '../lib/catalog';
 import type { GroupId } from '../data/groups';
 import { marginNotes, type MarginNote } from '../lib/align';
-import { pathForTitle, sourceVersion, type Article, type Version } from '../lib/article';
+import { pathForTitle, type Article, type Version } from '../lib/article';
 import { articleSource, wikipediaRevisionUrl } from '../lib/wikipedia';
 import { EditionSources } from './edition-sources';
-import { PlutoSources } from './pluto-sources';
 import { BlockText, DiffBlock, formatDate, pigmentVars, Stripes } from './text';
 import { ArticleTable, ReferenceList, Illustration, jumpTo, RichText, usePhotos } from './rich-text';
-import { curatedArticles } from '../data/articles';
+import { excerptFor } from '../data/excerpts';
 import { SelectionCredit } from './selection';
 import { limits, type Passage } from '../lib/passage';
 import { guideForTitle } from '../data/guides';
@@ -35,8 +34,8 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
   const [open, setOpen] = useState<number | null>(null);
   const [params] = useSearchParams();
   const [choosing, setChoosing] = useState(params.get('edit') === '1');
-  const selection = version.selection;
-  const parent = selection ? sourceVersion(article, selection.passage.original.version)! : version;
+  const selections = version.selections ?? [];
+  const parent = version.parent ?? version;
   const reading = article.baseline.reading;
   const photos = usePhotos(reading);
   const section = params.get('section');
@@ -68,7 +67,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
   const writer = groups[version.groups[0]].writer;
   const guide = guideForTitle(article.title);
   const differing = glosses.size;
-  const first = selection?.passage.original.passage ?? version.blocks.findIndex((_, index) => glosses.has(index));
+  const first = selections[0]?.index ?? version.blocks.findIndex((_, index) => glosses.has(index));
   const showDifference = first >= 0 && !choosing && (
     <button
       type='button'
@@ -78,7 +77,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
         jumpTo(first);
       }}
     >
-      {selection ? t('see_this_change') : differing === 1 ? t('show_the_difference') : t('first_difference', { number: differing })}
+      {selections.length ? t('see_this_change') : differing === 1 ? t('show_the_difference') : t('first_difference', { number: differing })}
     </button>
   );
 
@@ -97,13 +96,12 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
               {version.groups[0] === 'baseline' ? t('the_wikipedia_baseline') : t('version_published_by', { name: versionLabel(version, groupName) })}
             </p>
             <p className='byline-detail'>
-              {selection && <>{t('signed_selection', { author: selection.passage.edits.at(-1)!.author })} </>}
+              {selections.length > 0 && <>{t('signed_selection', { author: namesOf([...new Set(selections.map(({ passage }) => passage.edits.at(-1)!.author))]) })} </>}
               {writer === 'edition' && t('verified_against_the_planetary_desk_signing_key') + ' '}
               {writer === 'guide' && t('ai_assisted_opening_with_sources_the_rest') + ' '}
-              {(writer === 'ai' || writer === 'people') && t('example_edition') + ' '}
               {writer === 'import' &&
                 (article.live ? t('loaded_from_wikipedia_just_now') + ' ' : t('imported_wikipedia', { date: formatDate(article.baseline.snapshotAt + 'T00:00:00Z') }))}
-              {!selection && others.length > 0 && !differing && t('other_versions_use_the_same_text')}
+              {!selections.length && others.length > 0 && !differing && t('other_versions_use_the_same_text')}
               {showDifference}
             </p>
           </div>
@@ -122,7 +120,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
           {choosing ? t('cancel_selection') : t('write_a_version')}
         </button>
         {!article.live && <Link to={path + '?full=1&v=baseline'}>{t('read_full_wikipedia_article')}</Link>}
-        {article.live && Object.hasOwn(curatedArticles, article.title) && <Link to={path + '?v=baseline'}>{t('view_example_editions')}</Link>}
+        {article.live && excerptFor(article.title) && <Link to={path + '?v=baseline'}>{t('view_example_editions')}</Link>}
       </div>
       {choosing && (
         <p className='choose-note' role='status'>
@@ -153,7 +151,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
       )}
       <div className={choosing ? 'passages selecting' : 'passages'}>
         {version.blocks.map((block, index) => {
-          const change = selection?.passage.original.passage === index ? selection : undefined;
+          const change = selections.find((selection) => selection.index === index);
           const notes = glosses.get(index);
           const expanded = open === index;
           const panelId = `gloss-${index}`;
@@ -232,7 +230,7 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
                 ) : (
                   <BlockText block={block} lang={change ? undefined : 'en'} />
                 )}
-                {change && <SelectionCredit selection={change} />}
+                {change && <SelectionCredit selection={change} article={article} />}
                 {index === 0 && !change && parent.history[0].sources && <EditionSources sources={parent.history[0].sources} />}
                 {notes && expanded && (
                   <div id={panelId} className='gloss-panel'>
@@ -277,7 +275,6 @@ export function ReadView({ article, version, onEdit }: { article: Article; versi
                         </section>
                       );
                     })}
-                    {article.title === 'Pluto' && index === 0 && <PlutoSources />}
                   </div>
                 )}
               </div>

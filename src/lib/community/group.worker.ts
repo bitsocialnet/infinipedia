@@ -1,0 +1,267 @@
+// Everything that talks to a group runs here: pkc-js is large, and the reader's Bitsocial key must stay off the page.
+import './worker-globals.ts';
+import PKC from '@pkcprotocol/pkc-js';
+import { unlock } from '../accounts/vault.ts';
+import { readPassage } from '../passage.ts';
+import { postToken } from './post.ts';
+import type { Answer, Ask, Entry, FromWorker, GroupRecord, Problem, Reply, Role, ToWorker } from './messages.ts';
+import type { Providers } from './providers.ts';
+
+type Client = Awaited<ReturnType<typeof PKC>>;
+type Community = Awaited<ReturnType<Client['getCommunity']>>;
+type Post = Awaited<ReturnType<Client['createComment']>>;
+type Listed = NonNullable<Community['posts']['pages'][string]>['comments'][number];
+
+const maxPages = 6;
+const maxEntries = 300;
+const send = (message: FromWorker) => self.postMessage(message);
+const answers = new Map<number, (reply: string) => void>();
+const running = new Map<number, AbortController>();
+
+class Failure extends Error {
+  readonly problem: Problem;
+  constructor(problem: Problem, detail = '') {
+    super(detail);
+    this.problem = problem;
+  }
+}
+
+let connection: { key: string; client: Promise<Client> } | undefined;
+function connect({ gateways, pubsub }: Providers) {
+  const key = JSON.stringify([gateways, pubsub]);
+  if (connection?.key === key) return connection.client;
+  void connection?.client.then((old) => old.destroy()).catch(() => {});
+  const client = PKC({
+    ipfsGatewayUrls: gateways,
+    pubsubKuboRpcClientsOptions: pubsub,
+    kuboRpcClientsOptions: [],
+    httpRoutersOptions: [],
+    nameResolvers: [],
+    resolveAuthorNames: false,
+    validatePages: true,
+    noData: true,
+  }).then((pkc) => {
+    // Raw provider messages stay here. The page gets one of the problems above.
+    pkc.on('error', () => {});
+    return pkc;
+  });
+  connection = { key, client };
+  client.catch(() => {
+    connection = undefined;
+  });
+  return client;
+}
+
+function limited<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new Failure('offline'));
+    const timer = setTimeout(stop, ms);
+    signal.addEventListener('abort', stop, { once: true });
+    work.then(resolve, () => reject(new Failure('offline'))).finally(() => clearTimeout(timer));
+  });
+}
+
+async function listed(community: Community, signal: AbortSignal) {
+  const found = new Map<string, Listed>();
+  const add = (page?: { comments: Listed[] }) => page?.comments.forEach((comment) => found.set(comment.cid, comment));
+  const { posts } = community;
+  const preloaded = Object.values(posts.pages).find((page) => page?.comments.length);
+  let next = posts.pageCids.new;
+  if (!next) {
+    add(preloaded);
+    next = preloaded?.nextCid as string;
+  }
+  for (let page = 0; next && page < maxPages; page++) {
+    const current = await limited(posts.getPage({ cid: next }), 20_000, signal);
+    add(current);
+    next = current.nextCid as string;
+  }
+  return [...found.values()];
+}
+
+async function queued(community: Community, signal: AbortSignal) {
+  const cid = community.modQueue.pageCids.pendingApproval;
+  if (!cid) return [];
+  // A missing queue must not hide what the group has already published.
+  return limited(community.modQueue.getPage({ cid }), 20_000, signal).then(
+    (page) => page.comments,
+    () => [],
+  );
+}
+
+async function entry(
+  comment: { cid: string; content?: string; timestamp: number; author: { address: string; displayName?: string } },
+  standing: Entry['standing'],
+  replies = 0,
+) {
+  const token = postToken(comment.content);
+  if (!token) return;
+  try {
+    await readPassage(token);
+  } catch {
+    return;
+  }
+  return { post: comment.cid, token, writer: comment.author.address, writerName: comment.author.displayName, at: comment.timestamp, standing, replies };
+}
+
+async function readGroup(client: Client, address: string, signal: AbortSignal): Promise<GroupRecord> {
+  const community = await limited(client.getCommunity({ address }), 45_000, signal);
+  const editors = Object.fromEntries(Object.entries(community.roles ?? {}).flatMap(([who, value]) => (value ? [[who, value.role as Role]] : [])));
+  const [posts, waiting] = await Promise.all([listed(community, signal), queued(community, signal)]);
+  const entries = await Promise.all([
+    ...waiting.map((comment) => entry(comment, 'waiting')),
+    ...posts
+      .filter((comment) => !comment.removed && !comment.deleted && comment.approved !== false)
+      .map((comment) => entry(comment, comment.approved || comment.author.address in editors ? 'published' : 'open', comment.replyCount)),
+  ]);
+  return {
+    address: community.address,
+    title: community.title?.trim().slice(0, 80) || community.address.slice(0, 12) + '…',
+    description: community.description?.trim().slice(0, 1200) ?? '',
+    rules: (community.rules ?? []).slice(0, 20),
+    editors,
+    updatedAt: community.updatedAt ?? 0,
+    approval: (community.challenges ?? []).some((challenge) => challenge.pendingApproval),
+    entries: entries
+      .filter((item) => item !== undefined)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, maxEntries),
+  };
+}
+
+async function readThread(client: Client, address: string, cid: string, signal: AbortSignal): Promise<Reply[]> {
+  const [community, post] = await limited(Promise.all([client.getCommunity({ address }), client.getComment({ cid })]), 45_000, signal);
+  const replies: Reply[] = [];
+  const seen = new Set<string>();
+  type Page = { comments: Listed[]; nextCid?: string };
+  function add(page: Page | undefined, depth: number) {
+    for (const comment of page?.comments ?? []) {
+      if (seen.has(comment.cid) || comment.approved === false) continue;
+      seen.add(comment.cid);
+      const removed = !!(comment.removed || comment.deleted);
+      replies.push({
+        cid: comment.cid,
+        writer: comment.author.address,
+        writerName: comment.author.displayName,
+        at: comment.timestamp,
+        content: removed ? '' : (comment.content ?? ''),
+        depth: Math.min(depth, 4),
+        role: community.roles?.[comment.author.address]?.role as Role | undefined,
+        removed,
+      });
+      const nested = comment.replies as unknown as { pages?: Record<string, Page | undefined> } | undefined;
+      add(
+        Object.values(nested?.pages ?? {}).find((entry) => entry?.comments.length),
+        depth + 1,
+      );
+    }
+  }
+  try {
+    // A post still waiting for approval has no update, so there is nothing to wait for.
+    await limited(
+      new Promise<void>((resolve) => {
+        post.on('error', () => {});
+        post.on('update', () => {
+          if (post.updatedAt) resolve();
+        });
+        void post.update();
+      }),
+      25_000,
+      signal,
+    );
+    const { pages, pageCids } = post.replies;
+    add(Object.values(pages).find((page) => page?.comments.length) as Page | undefined, 0);
+    let next = pageCids.new ?? (Object.values(pages).find((page) => page?.comments.length)?.nextCid as string | undefined);
+    for (let page = 0; next && page < maxPages; page++) {
+      const current = await limited(post.replies.getPage({ cid: next }), 20_000, signal);
+      add(current as Page, 0);
+      next = current.nextCid as string;
+    }
+  } finally {
+    void post.stop().catch(() => {});
+  }
+  return replies;
+}
+
+type Publication = Pick<Post, 'publish' | 'stop' | 'publishChallengeAnswers'> & {
+  on(
+    event: 'challenge',
+    listener: (message: { challenges?: Record<string, { type: string; challenge: string }> | { type: string; challenge: string }[] }) => void,
+  ): unknown;
+  on(
+    event: 'challengeverification',
+    listener: (message: { challengeSuccess?: boolean; reason?: string; challengeErrors?: Record<string, string | undefined> }) => void,
+  ): unknown;
+  on(event: 'error', listener: () => void): unknown;
+};
+
+function publish(id: number, publication: Publication, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    // Without a verdict the post may still have arrived. Never report that as a refusal.
+    const timer = setTimeout(() => reject(new Failure('unconfirmed')), 180_000);
+    const finish = (error?: Failure) => {
+      clearTimeout(timer);
+      answers.delete(id);
+      if (error) reject(error);
+      else resolve();
+    };
+    signal.addEventListener('abort', () => finish(new Failure('unconfirmed')), { once: true });
+    publication.on('error', () => {});
+    publication.on('challengeverification', ({ challengeSuccess, reason, challengeErrors }) => {
+      if (challengeSuccess) return finish();
+      finish(new Failure('refused', (reason ?? Object.values(challengeErrors ?? {}).find(Boolean) ?? '').slice(0, 300)));
+    });
+    publication.on('challenge', ({ challenges }) => {
+      const asked = Object.entries(challenges ?? {});
+      const [index, item] = asked[0] ?? [];
+      const image = item?.type.startsWith('image/');
+      if (asked.length !== 1 || !item || !index || (!image && item.type !== 'text/plain') || item.challenge.length > 500_000) return finish(new Failure('unsupported'));
+      answers.set(id, (reply) => {
+        answers.delete(id);
+        // A group can skip a rule for this writer, so an index is not always zero.
+        publication.publishChallengeAnswers({ challengeAnswers: { [index]: reply } }).catch(() => finish(new Failure('unconfirmed')));
+      });
+      send({ id, question: image ? { kind: 'image', value: `data:${item.type};base64,${item.challenge}` } : { kind: 'text', value: item.challenge } });
+    });
+    publication.publish().catch(() => finish(new Failure('offline')));
+  }).finally(() => void publication.stop().catch(() => {}));
+}
+
+async function perform(id: number, ask: Ask, providers: Providers, signal: AbortSignal): Promise<Answer> {
+  const client = await connect(providers);
+  if (ask.type === 'group') return { group: await readGroup(client, ask.address, signal) };
+  if (ask.type === 'thread') return { replies: await readThread(client, ask.address, ask.post, signal) };
+  const { account, seed } = await unlock(ask.account).catch(() => {
+    throw new Failure('account');
+  });
+  const signer = await client.createSigner({ type: 'ed25519', privateKey: seed });
+  const shared = { communityAddress: ask.address, signer };
+  if (ask.type === 'decide') {
+    const commentModeration = { approved: ask.approved, ...(ask.reason ? { reason: ask.reason } : {}) };
+    await publish(id, (await client.createCommentModeration({ ...shared, commentCid: ask.post, commentModeration })) as unknown as Publication, signal);
+    return { receipt: { status: 'live' } };
+  }
+  const author = account.name ? { displayName: account.name } : {};
+  const comment = await client.createComment(
+    ask.type === 'reply'
+      ? { ...shared, author, content: ask.content, postCid: ask.post, parentCid: ask.parent }
+      : { ...shared, author, title: ask.title, content: ask.content },
+  );
+  await publish(id, comment as unknown as Publication, signal);
+  return { receipt: { status: comment.pendingApproval ? 'waiting' : 'live', cid: comment.cid } };
+}
+
+self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
+  const { id } = data;
+  if ('reply' in data) return answers.get(id)?.(data.reply);
+  if ('cancel' in data) return running.get(id)?.abort();
+  const controller = new AbortController();
+  running.set(id, controller);
+  try {
+    send({ id, answer: await perform(id, data.ask, data.providers, controller.signal) });
+  } catch (error) {
+    send({ id, answer: error instanceof Failure ? { problem: error.problem, detail: error.message } : { problem: 'offline' } });
+  } finally {
+    running.delete(id);
+  }
+};

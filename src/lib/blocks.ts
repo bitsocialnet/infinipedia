@@ -28,12 +28,3 @@ export function normalizeExtract(extract: string) {
     .filter(Boolean)
     .join('\n\n');
 }
-
-// Replaces each `from` with `to` exactly once. Throws when a passage is missing, so a refreshed baseline
-// snapshot that no longer contains an edited sentence fails loudly instead of producing a silent no-op.
-export function applyEdits(body: string, edits: readonly (readonly [string, string])[]) {
-  return edits.reduce((text, [from, to]) => {
-    if (!text.includes(from)) throw new Error(`Edit target not found: "${from.slice(0, 60)}…"`);
-    return text.replace(from, to);
-  }, body);
-}

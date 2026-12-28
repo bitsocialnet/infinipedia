@@ -64,7 +64,7 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   await page.getByText(/Up to date with the publisher/).waitFor();
   for (const edit of seed.index.revisions) {
     await page.getByRole('link', { name: 'Infinipedia home' }).click();
-    await page.locator('.contested a').filter({ hasText: edit.title }).click();
+    await page.goto(origin + '#/wiki/' + edit.title.replaceAll(' ', '_'));
     await page.getByText('The version published by Planetary Desk', { exact: true }).waitFor();
     await page.getByText(edit.lead, { exact: true }).waitFor();
     assert.equal(await page.locator('.edition-sources a').count(), edit.sources.length);
@@ -137,7 +137,7 @@ test('one follow picks up independent publisher revisions and keeps the last ver
 
   const home = page.getByRole('link', { name: 'Infinipedia home' });
   await home.click();
-  await page.locator('.contested a').filter({ hasText: ceres.title }).click();
+  await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
   await page.getByText(lead, { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Compare versions' }).click();
   assert.match(await page.locator('.compare-change').first().innerText(), /main asteroid belt/);
@@ -153,7 +153,7 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     await page.reload();
     await page.getByText(/Showing the last verified edition\./).waitFor();
     await home.click();
-    await page.locator('.contested a').filter({ hasText: ceres.title }).click();
+    await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
     await page.getByText(lead, { exact: true }).waitFor();
   }
   await t.test('rate limits keep the verified issue and stop requests across navigation, focus and reload', async (subtest) => {
@@ -171,7 +171,7 @@ test('one follow picks up independent publisher revisions and keeps the last ver
     await page.getByText(/Gateway rate limit/).waitFor();
     assert.equal(await check.isDisabled(), true);
     await home.click();
-    await page.locator('.contested a').filter({ hasText: ceres.title }).click();
+    await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
     await page.getByText(lead, { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
     await page.reload();
@@ -188,6 +188,6 @@ test('one follow picks up independent publisher revisions and keeps the last ver
   await page.getByRole('link', { name: 'Groups you follow', exact: true }).click();
   await page.getByRole('button', { name: 'Unfollow Planetary Desk' }).click();
   await home.click();
-  await page.locator('.contested a').filter({ hasText: ceres.title }).click();
+  await page.goto(origin + '#/wiki/' + ceres.title.replaceAll(' ', '_'));
   await page.getByText('The Wikipedia baseline', { exact: true }).waitFor();
 });

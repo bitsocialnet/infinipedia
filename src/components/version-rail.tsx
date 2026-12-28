@@ -12,10 +12,9 @@ import { Contents } from './contents';
 const writerNote = {
   edition: () => i18next.t('signed_edition'),
   import: () => i18next.t('wikipedia_contributors'),
-  people: () => i18next.t('example_group'),
-  ai: () => i18next.t('example_group'),
   guide: () => i18next.t('ai_assisted_opening'),
   publisher: () => i18next.t('signed_reader_edition'),
+  community: () => i18next.t('approved_by_group_editors'),
 } as const;
 
 function followNote(version: Version, follows: GroupId[]) {

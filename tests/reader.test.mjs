@@ -112,6 +112,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await page.getByLabel('Your wording').fill(wording);
     await page.getByLabel('Why change it?').fill('Give more detail.');
     await page.getByLabel('Source URL').fill('https://example.org/tea');
+    await page.getByLabel('Did AI write any of this?').selectOption('checked');
     await page.getByLabel('Display name').fill(author);
     await page.getByRole('button', { name: 'Sign and create link' }).click();
     await page.locator('.version-page > div > .fork-wording').filter({ hasText: wording }).waitFor();
@@ -121,6 +122,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
   };
   const link = await edit(a, 'Tara', 'Steep leaves in hot water.');
   assert.equal(await a.locator('.fork-byline strong').innerText(), 'Tara');
+  await a.getByText('The writer says AI helped and that they checked it against the source.').waitFor();
   await a.getByRole('link', { name: 'Wikipedia revision 42', exact: true }).waitFor();
   await t.test('a downloaded version opens in a separate browser and is verified before saving', async () => {
     const received = await reader();
@@ -191,6 +193,7 @@ test('a reader can edit an arbitrary passage and another reader can continue fro
     await ephemeral.getByLabel('Your wording').fill('Tea leaves can be steeped in water.');
     await ephemeral.getByLabel('Source URL').fill('https://example.org/tea');
     await ephemeral.getByLabel('Why change it?').fill('Clarify the subject.');
+    await ephemeral.getByLabel('Did AI write any of this?').selectOption('none');
     await ephemeral.getByLabel('Display name').fill('Sam');
     await ephemeral.getByRole('button', { name: 'Sign and create link' }).click();
     await ephemeral.getByText('Signing…', { exact: true }).waitFor();

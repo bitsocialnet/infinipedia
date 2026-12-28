@@ -13,11 +13,12 @@ import { ReadView } from '../components/read-view';
 import { AppearanceRail } from '../components/appearance';
 import { VersionRail } from '../components/version-rail';
 import { planetaryTitles } from '../data/planetary-baselines';
-import { isIssueId, type GroupId } from '../data/groups';
+import { isCommunityId, isIssueId, type GroupId } from '../data/groups';
 import { loadArticle, pathForTitle, retryArticle, titleFromPath, versionFor, type Article } from '../lib/article';
 import { useEdition } from '../lib/edition-store';
-import { selectionFor, withIssues } from '../lib/issue-version';
+import { issueShelves, withShelves } from '../lib/issue-version';
 import { useIssues } from '../lib/issue-store';
+import { useCommunities, useShelves } from '../lib/community/store';
 import { SavedForArticle } from '../components/selection';
 import { withEdition } from '../lib/edition-version';
 import { useFollows } from '../lib/follows';
@@ -102,11 +103,15 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
   const [draft, setDraft] = useState<Passage | null>(null);
   const { edition, status } = useEdition();
   const { ready, entries } = useIssues();
-  const article = useMemo(() => withIssues(withEdition(base, edition), entries), [base, edition, entries]);
+  const communities = useCommunities();
+  const groupShelves = useShelves();
+  const shelves = useMemo(() => [...groupShelves, ...issueShelves(entries)], [groupShelves, entries]);
+  const article = useMemo(() => withShelves(withEdition(base, edition), shelves), [base, edition, shelves]);
   const follows = useFollows();
   const [params] = useSearchParams();
   const requested = ((mode === 'compare' && params.get('b')) || params.get('v')) as GroupId | null;
-  if (!ready && (follows.some(isIssueId) || isIssueId(requested) || isIssueId(params.get('a'))))
+  const asked = [...follows, requested, params.get('a')];
+  if ((!ready && asked.some(isIssueId)) || (!communities.ready && asked.some(isCommunityId)))
     return (
       <p className='status' role='status'>
         {t('checking_your_saved_editions')}
@@ -114,7 +119,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
     );
   // Pinned examples and full Wikipedia articles have separate revisions of the same title.
   const onFullArticle = (id: GroupId) =>
-    !article.live && isIssueId(id) && entries.some((entry) => entry.issue.id === id && selectionFor(article.title, entry)?.passage.original.live);
+    !article.live && shelves.some((shelf) => shelf.id === id && shelf.selections.some(({ passage: { original } }) => original.live && original.title === article.title));
   const preferred =
     requested ??
     follows.find((id) => (id === 'planetary' && status === 'loading' && planetaryTitles.includes(article.title)) || versionFor(article, id) || onFullArticle(id));
@@ -166,7 +171,7 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
       <VersionRail article={article} current={version} group={group} mode={mode} follows={follows} />
       <AppearanceRail />
       <div className='article-main'>
-        {isIssueId(requested) && !versionFor(article, requested) && (
+        {(isIssueId(requested) || isCommunityId(requested)) && !versionFor(article, requested) && (
           <p className='choose-note'>{selected === 'baseline' ? t('show_wikipedia') : t('show_next_edition')}</p>
         )}
         {params.has('oldid') && (
@@ -177,12 +182,12 @@ function ArticleView({ article: base, mode }: { article: Article; mode: Mode }) 
             </Link>
           </p>
         )}
-        <SavedForArticle article={article} />
+        <SavedForArticle article={article} shelves={shelves} />
         {mode === 'read' && <ReadView key={version.cid} article={article} version={version} onEdit={setDraft} />}
         {draft && <PassageEditor passage={draft} onClose={() => setDraft(null)} />}
         {mode === 'compare' && <CompareView article={article} group={group} />}
         {mode === 'history' && <Activity key={article.title} title={article.title} revision={article.baseline.wikipediaRevision} />}
-        {mode === 'history' && <HistoryView article={article} version={version} group={group} />}
+        {mode === 'history' && <HistoryView version={version} group={group} />}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { guides } from '../data/guides';
 import { pathForTitle } from '../lib/article';
 import { toggleFollow, useFollows } from '../lib/follows';
+import { modelCount, modelsPath, questionPath } from '../site';
 import { CopyPage, QuestionList, RandomQuestion, TwoReadings } from '../components/guide';
 
 const subjects = Array.from(new Set(guides.map((guide) => guide.topic))).sort();
@@ -39,6 +40,10 @@ export function DiscoverPage() {
         </div>
         <RandomQuestion />
       </header>
+      <a className='models-link' href={modelsPath}>
+        <strong>{t('which_ai_models_are_open_source')}</strong>
+        <span>{t('which_ai_models_note', { number: modelCount })}</span>
+      </a>
       <div className='filters'>
         <div role='group' aria-label={t('subject')}>
           {['All', ...subjects].map((subject) => (
@@ -114,7 +119,7 @@ export function GuidePage() {
             {t('compare_with_wikipedia')}
           </Link>
           <Link to={base + '?v=guides&edit=1'}>{t('write_a_version')}</Link>
-          <CopyPage label={t('copy_question_link')} />
+          <CopyPage label={t('copy_question_link')} page={questionPath(guide.slug)} />
         </div>
       </section>
       <div className='guide-credit'>

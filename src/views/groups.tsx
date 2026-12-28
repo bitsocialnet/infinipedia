@@ -7,25 +7,21 @@ import { checkIssue, removeIssue, useIssues, useIssueStatus, type Installed } fr
 import { Link } from 'react-router-dom';
 import { EditionStatus } from '../components/planetary-desk';
 import { planetaryTitles } from '../data/planetary-baselines';
-import { curatedArticles } from '../data/articles';
-import { editorialGroupIds, type Group, type GroupId } from '../data/groups';
+import { editorialGroupIds, isCommunityId, type Group } from '../data/groups';
 import { guides } from '../data/guides';
 import { pathForTitle } from '../lib/article';
 import { moveFollow, resetFollows, toggleFollow, useFollows } from '../lib/follows';
 import { Stripes } from '../components/text';
-
-const titlesBy = (id: GroupId) =>
-  Object.entries(curatedArticles)
-    .filter(([, article]) => article.index.some((entry) => entry.group === id))
-    .map(([title]) => title);
+import { OpenGroup, ProviderSettings } from '../components/providers';
+import { repository } from '../site';
+import { GroupStatus } from './community';
 
 function writerLine(group: Group) {
   if (group.writer === 'publisher') return i18next.t('signed_reader_edition');
+  if (group.writer === 'community') return i18next.t('bitsocial_community');
   if (group.writer === 'guide') return i18next.t('included_with_infinipedia_ai_assisted');
   if (group.writer === 'edition') return i18next.t('signed_editorial_group_ai_assisted_first_issue');
-  if (group.writer === 'ai') return i18next.t('example_group_ai_assisted');
-  if (group.writer === 'import') return i18next.t('english_wikipedia');
-  return i18next.t('example_group');
+  return i18next.t('english_wikipedia');
 }
 
 function SavedIssue({ entry }: { entry: Installed }) {
@@ -92,7 +88,7 @@ function SavedIssue({ entry }: { entry: Installed }) {
 function GroupCard({ group, children }: { group: Group; children?: ReactNode }) {
   const { t } = useTranslation();
   const saved = useIssues().entries.find((entry) => entry.issue.id === group.id);
-  const titles = group.id === 'planetary' ? planetaryTitles : titlesBy(group.id);
+  const titles = group.id === 'planetary' ? planetaryTitles : [];
   return (
     <li className='group-card' style={{ '--pigment': group.pigment } as CSSProperties}>
       <Stripes ids={[group.id]} />
@@ -102,6 +98,12 @@ function GroupCard({ group, children }: { group: Group; children?: ReactNode }) 
         <p>{group.description}</p>
         {group.id === 'planetary' && <EditionStatus />}
         {saved && <SavedIssue entry={saved} />}
+        {isCommunityId(group.id) && (
+          <>
+            <GroupStatus address={group.id.slice('community-'.length)} />
+            <Link to={'/group/' + group.id.slice('community-'.length)}>{t('open_group_page')}</Link>
+          </>
+        )}
         {group.id === 'guides' && (
           <p>
             <Link to='/discover'>{t('sourced_openings', { number: guides.length })}</Link>
@@ -131,11 +133,6 @@ export function GroupsPage() {
   const { ready, error, entries } = useIssues();
   const follows = useFollows().filter((id) => groups[id]);
   const others = [...entries.map((e) => e.issue.id), ...editorialGroupIds].filter((id) => !follows.includes(id));
-  const fictional = (id: GroupId) => groups[id].writer === 'people' || groups[id].writer === 'ai';
-  const sections = [
-    { heading: t('other_groups'), ids: others.filter((id) => !fictional(id)) },
-    { heading: t('fictional_examples'), note: t('fictional_examples_note'), ids: others.filter(fictional) },
-  ];
 
   return (
     <div className='groups-page'>
@@ -173,29 +170,36 @@ export function GroupsPage() {
           <p className='group-fixed'>{t('always_last')}</p>
         </GroupCard>
       </ul>
-
-      {sections.map(
-        ({ heading, note, ids }) =>
-          ids.length > 0 && (
-            <section key={heading}>
-              <h2>{heading}</h2>
-              {note && <p className='groups-empty'>{note}</p>}
-              <ul className='group-list'>
-                {ids.map((id) => (
-                  <GroupCard key={id} group={groups[id]}>
-                    <button type='button' className='button-follow' onClick={() => toggleFollow(id)} aria-label={t('follow_name', { name: groups[id].name })}>
-                      {t('follow')}
-                    </button>
-                  </GroupCard>
-                ))}
-              </ul>
-            </section>
-          ),
+      {follows.length > 0 && (
+        <button type='button' className='text-button' onClick={resetFollows}>
+          {t('reset_to_the_default_list')}
+        </button>
       )}
 
-      <button type='button' className='text-button' onClick={resetFollows}>
-        {t('reset_to_the_default_list')}
-      </button>
+      {others.length > 0 && (
+        <section>
+          <h2>{t('other_groups')}</h2>
+          <ul className='group-list'>
+            {others.map((id) => (
+              <GroupCard key={id} group={groups[id]}>
+                <button type='button' className='button-follow' onClick={() => toggleFollow(id)} aria-label={t('follow_name', { name: groups[id].name })}>
+                  {t('follow')}
+                </button>
+              </GroupCard>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className='join-group'>
+        <h2>{t('open_a_bitsocial_group')}</h2>
+        <p>{t('bitsocial_group_explanation')}</p>
+        <OpenGroup />
+        <p>
+          <a href={repository + '/blob/master/docs/groups.md'}>{t('start_your_own_group')}</a>
+        </p>
+      </section>
+      <ProviderSettings />
     </div>
   );
 }

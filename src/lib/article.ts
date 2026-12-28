@@ -1,9 +1,9 @@
-// Resolves a title into its versions: the Wikipedia baseline plus every group that publishes its own
-// revision. Groups whose current revisions have the same CID publish the same version and are grouped.
-import { curatedArticles, type BaselineSnapshot, type CuratedArticle, type ProposalSpec } from '../data/articles';
+// Resolves a title into its Wikipedia baseline and the bundled guide opening. Signed editions and groups are
+// layered on top in edition-version.ts and issue-version.ts, where publishers of the same version share one entry.
+import { excerptFor, type BaselineSnapshot } from '../data/excerpts';
 import { groups, type GroupId } from '../data/groups';
 import { guideForTitle } from '../data/guides';
-import { applyEdits, parseBlocks, type Block } from './blocks';
+import { parseBlocks, type Block } from './blocks';
 import { baselineRecord } from './baseline-record';
 import type { EditionSource } from './edition';
 import type { Selection } from './issue';
@@ -22,7 +22,8 @@ export type Revision = {
   sources?: EditionSource[];
 };
 
-export type Acceptance = { group: GroupId; acceptedBy: string; acceptedAt: string; adoptedFrom?: GroupId };
+// Where a signed passage sits in the article on screen. It moves when Wikipedia adds or removes paragraphs above it.
+export type Placed = Selection & { index: number };
 
 export type Version = {
   cid: string;
@@ -32,36 +33,30 @@ export type Version = {
   body: string;
   blocks: Block[];
   groups: GroupId[];
-  acceptances: Acceptance[];
   // The current revision first, back to the baseline import.
   history: Revision[];
-  // Personal editions select a signed passage. A second writer can continue that exact chain.
-  selection?: Selection;
+  // Editions and groups publish signed passages. A second writer can continue each exact chain.
+  selections?: Placed[];
+  // The version those passages were written over.
+  parent?: Version;
 };
-
-export type Proposal = Omit<ProposalSpec, 'parent' | 'edits' | 'hoursAfterBaseline'> & { cid: string; parentCid: string; body: string; createdAt: string };
 
 export type Article = {
   title: string;
   baseline: BaselineSnapshot;
-  // Whether the baseline was fetched from Wikipedia just now rather than read from the demo snapshot.
+  // Whether the baseline was fetched from Wikipedia just now rather than read from a pinned excerpt.
   live: boolean;
   versions: Version[];
-  proposals: Proposal[];
 };
 
 export type ArticleResult = { status: 'ok'; article: Article } | { status: 'missing'; title: string } | { status: 'error'; title: string; message: string };
-
-const baselineImporter = 'baseline-import';
-
-const hoursAfter = (iso: string, hours: number) => new Date(Date.parse(iso) + hours * 3_600_000).toISOString();
 
 async function baselineRevision(baseline: BaselineSnapshot): Promise<Revision> {
   const record = baselineRecord(baseline);
   return { ...record, cid: await cidOf(record), parentCid: null };
 }
 
-async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle | undefined, live: boolean): Promise<Article> {
+async function buildArticle(baseline: BaselineSnapshot, live: boolean): Promise<Article> {
   const root = await baselineRevision(baseline);
   const sourceId = live ? await cidOf({ wiki: 'en.wikipedia.org', title: baseline.title, revision: baseline.wikipediaRevision }) : undefined;
   const baselineVersion: Version = {
@@ -70,7 +65,6 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
     body: root.body,
     blocks: baseline.reading?.blocks ?? parseBlocks(root.body),
     groups: ['baseline'],
-    acceptances: [{ group: 'baseline', acceptedBy: baselineImporter, acceptedAt: `${baseline.snapshotAt}T00:00:00Z` }],
     history: [root],
   };
   const guide = guideForTitle(baseline.title);
@@ -84,71 +78,9 @@ async function buildArticle(baseline: BaselineSnapshot, curated: CuratedArticle 
     const cid = await cidOf({ parent: root.cid, ...overlay });
     const guideSource = sourceId ? await cidOf({ parent: sourceId, ...overlay }) : undefined;
     const revision = { author: groups.guides.name, cid, parentCid: root.cid, body, sources, summary: guide.question, createdAt: '' };
-    defaults.unshift({ cid, sourceId: guideSource, body, blocks, groups: ['guides'], acceptances: [], history: [revision, root] });
+    defaults.unshift({ cid, sourceId: guideSource, body, blocks, groups: ['guides'], history: [revision, root] });
   }
-  if (!curated) return { title: baseline.title, baseline, live, versions: defaults, proposals: [] };
-
-  // Revisions are listed parents first, so each parent is built before its children.
-  const revisions = new Map<string, { revision: Revision; history: Revision[] }>([['baseline', { revision: root, history: [root] }]]);
-  for (const spec of curated.revisions) {
-    const parent = revisions.get(spec.parent);
-    if (!parent) throw new Error(`Revision ${spec.id} names unknown parent ${spec.parent}`);
-    const record = {
-      title: baseline.title,
-      body: applyEdits(parent.revision.body, spec.edits),
-      parent: parent.revision.cid,
-      author: spec.author,
-      summary: spec.summary,
-      createdAt: hoursAfter(baseline.wikipediaTimestamp, spec.hoursAfterBaseline),
-    };
-    const revision: Revision = { ...record, cid: await cidOf(record), parentCid: parent.revision.cid };
-    revisions.set(spec.id, { revision, history: [revision, ...parent.history] });
-  }
-
-  const versions = new Map<string, Version>();
-  for (const entry of curated.index) {
-    const built = revisions.get(entry.revision);
-    if (!built) throw new Error(`${entry.group} points at unknown revision ${entry.revision}`);
-    const { revision, history } = built;
-    const acceptance: Acceptance = {
-      group: entry.group,
-      acceptedBy: entry.acceptedBy,
-      acceptedAt: hoursAfter(baseline.wikipediaTimestamp, entry.acceptedHoursAfterBaseline),
-      adoptedFrom: entry.adoptedFrom,
-    };
-    const existing = versions.get(revision.cid);
-    if (existing) {
-      existing.groups.push(entry.group);
-      existing.acceptances.push(acceptance);
-    } else {
-      versions.set(revision.cid, {
-        cid: revision.cid,
-        body: revision.body,
-        blocks: parseBlocks(revision.body),
-        groups: [entry.group],
-        acceptances: [acceptance],
-        history,
-      });
-    }
-  }
-
-  const proposals: Proposal[] = [];
-  for (const { parent, edits, hoursAfterBaseline, ...spec } of curated.proposals) {
-    const parentRevision = revisions.get(parent)?.revision;
-    if (!parentRevision) throw new Error(`Proposal "${spec.summary}" names unknown parent ${parent}`);
-    const createdAt = hoursAfter(baseline.wikipediaTimestamp, hoursAfterBaseline);
-    const record = {
-      title: baseline.title,
-      body: applyEdits(parentRevision.body, edits),
-      parent: parentRevision.cid,
-      author: spec.author,
-      summary: spec.summary,
-      createdAt,
-    };
-    proposals.push({ ...spec, createdAt, body: record.body, cid: await cidOf(record), parentCid: parentRevision.cid });
-  }
-
-  return { title: baseline.title, baseline, live, versions: [...versions.values(), ...defaults], proposals };
+  return { title: baseline.title, baseline, live, versions: defaults };
 }
 
 // Wikipedia titles start with a capital letter and use spaces; URLs use underscores.
@@ -167,15 +99,14 @@ export function retryArticle(title: string, full: boolean, revision?: number) {
 }
 
 async function resolve(title: string, full: boolean, revision?: number): Promise<ArticleResult> {
-  const curated = !full && Object.hasOwn(curatedArticles, title) && curatedArticles[title];
-  if (curated) return { status: 'ok', article: await buildArticle(curated.baseline, curated, false) };
+  const excerpt = full ? undefined : excerptFor(title);
+  if (excerpt) return { status: 'ok', article: await buildArticle(excerpt, false) };
   try {
     const baseline = await fetchBaseline(title, revision);
     if (!baseline) return { status: 'missing', title };
-    // A redirect such as "Shakespeare authorship" lands on a curated title.
-    const redirected = !full && Object.hasOwn(curatedArticles, baseline.title) && curatedArticles[baseline.title];
-    if (redirected) return { status: 'ok', article: await buildArticle(redirected.baseline, redirected, false) };
-    return { status: 'ok', article: await buildArticle(baseline, undefined, true) };
+    // A redirect such as "134340 Pluto" lands on a title with a pinned excerpt.
+    const redirected = full ? undefined : excerptFor(baseline.title);
+    return { status: 'ok', article: await buildArticle(redirected ?? baseline, !redirected) };
   } catch (error) {
     return { status: 'error', title, message: error instanceof Error ? error.message : String(error) };
   }

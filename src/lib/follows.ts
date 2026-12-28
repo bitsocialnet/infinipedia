@@ -1,7 +1,7 @@
 // The groups a reader follows, in order of preference, kept in localStorage. The first followed group that
 // publishes a version of an article is the one the reader sees; the baseline is always the last fallback.
 import { useSyncExternalStore } from 'react';
-import { defaultFollows, editorialGroupIds, isIssueId, type GroupId } from '../data/groups';
+import { defaultFollows, editorialGroupIds, isCommunityId, isIssueId, type GroupId } from '../data/groups';
 
 const storageKey = 'infinipedia:follows';
 const listeners = new Set<() => void>();
@@ -9,7 +9,7 @@ const listeners = new Set<() => void>();
 function read(): GroupId[] {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as unknown;
-    if (Array.isArray(stored)) return stored.filter((id): id is GroupId => editorialGroupIds.includes(id as GroupId) || isIssueId(id));
+    if (Array.isArray(stored)) return stored.filter((id): id is GroupId => editorialGroupIds.includes(id as GroupId) || isIssueId(id) || isCommunityId(id));
   } catch {
     // Unreadable storage falls back to the defaults below.
   }

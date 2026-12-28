@@ -4,15 +4,10 @@ import { Link } from 'react-router-dom';
 import pluto from '../assets/pluto.jpg';
 import { QuestionList, RandomQuestion } from '../components/guide';
 import { DeskFeature } from '../components/planetary-desk';
-import { versionCount } from '../components/search-box';
-import { Stripes } from '../components/text';
-import { curatedArticles } from '../data/articles';
-import { guides, guideForTitle } from '../data/guides';
-import { planetaryTitles } from '../data/planetary-baselines';
-import { pathForTitle } from '../lib/article';
-import { useEdition } from '../lib/edition-store';
+import { guides } from '../data/guides';
+import { modelCount, modelsPath } from '../site';
 
-const featured = ['llama', 'rome', 'industrial-wages', 'hubble', 'serial-comma'].map((slug) => guides.find((entry) => entry.slug === slug)!);
+const featured = ['linux', 'rome', 'industrial-wages', 'hubble', 'serial-comma'].map((slug) => guides.find((entry) => entry.slug === slug)!);
 
 function PlutoFeature() {
   const { t } = useTranslation();
@@ -38,10 +33,10 @@ function PlutoFeature() {
           {physical ? t('plutos_gravity_pulls_it_into_a_nearly') : t('pluto_shares_its_orbits_neighbourhood_with_other')}
         </p>
         <div className='feature-actions'>
-          <Link className='fork-primary' to='/wiki/Pluto/compare?a=baseline&b=geoscience'>
+          <Link className='fork-primary' to='/wiki/Pluto/compare?a=baseline&b=planetary'>
             {t('why_do_they_disagree')}
           </Link>
-          <Link to={'/wiki/Pluto?v=' + (physical ? 'geoscience' : 'baseline') + '&edit=1'}>{t('write_your_version')}</Link>
+          <Link to={'/wiki/Pluto?v=' + (physical ? 'planetary' : 'baseline') + '&edit=1'}>{t('write_your_version')}</Link>
         </div>
       </div>
       <figure className='pluto-portrait'>
@@ -61,12 +56,15 @@ function PlutoFeature() {
 
 export function HomePage() {
   const { t } = useTranslation();
-  const { edition } = useEdition();
   return (
     <div className='home'>
       <title>{t('infinipedia_an_encyclopedia_you_can_rewrite')}</title>
       <p className='mission'>{t('an_encyclopedia_you_can_rewrite_compare_versions')}</p>
       <PlutoFeature />
+      <a className='models-link' href={modelsPath}>
+        <strong>{t('which_ai_models_are_open_source')}</strong>
+        <span>{t('which_ai_models_note', { number: modelCount })}</span>
+      </a>
       <section className='more-questions'>
         <header>
           <h2>{t('more_questions')}</h2>
@@ -79,36 +77,6 @@ export function HomePage() {
       </section>
       <div className='edition-shelf'>
         <DeskFeature />
-        <section className='home-section'>
-          <h2>{t('inside_the_example_editions')}</h2>
-          <ul className='contested'>
-            {Object.entries(curatedArticles).map(([title, article]) => {
-              const planetary = edition && planetaryTitles.includes(title);
-              return (
-                <li key={title}>
-                  <Link to={'/wiki/' + pathForTitle(title)}>
-                    <span className='contested-title'>{title}</span>
-                    <span className='contested-meta'>
-                      <Stripes
-                        ids={[
-                          'baseline',
-                          // One bar per version. Groups that share a revision share its first bar.
-                          ...new Map(article.index.toReversed().map((entry) => [entry.revision, entry.group])).values(),
-                          ...(guideForTitle(title) ? ['guides' as const] : []),
-                          ...(planetary ? ['planetary' as const] : []),
-                        ]}
-                      />
-                      {t('versions_number', { number: versionCount(title, !!edition) })}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <p className='home-note'>
-            {t('these_excerpts_include_examples_of_how_different')} <Link to='/groups'>{t('choose_your_editors')}</Link>
-          </p>
-        </section>
       </div>
     </div>
   );

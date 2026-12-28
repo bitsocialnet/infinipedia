@@ -29,7 +29,6 @@ export function withEdition(article: Article, edition: VerifiedEdition | null): 
     body: current.body,
     blocks: parseBlocks(current.body),
     groups: ['planetary'],
-    acceptances: [{ group: 'planetary', acceptedBy: author, acceptedAt: current.createdAt }],
     history: [...history, root],
   };
   return { ...article, versions: [...article.versions.slice(0, -1), version, baseline] };

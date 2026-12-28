@@ -1,6 +1,8 @@
 import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Link, useLoaderData, useLocation, type LoaderFunctionArgs } from 'react-router-dom';
+import { AiNote } from '../components/ai-note';
+import { Propose } from '../components/propose';
 import { PassageEditor } from '../components/passage-editor';
 import { BlockText, DiffBlock } from '../components/text';
 import { useCatalog } from '../lib/catalog';
@@ -113,6 +115,7 @@ function Attribution({ edit }: { edit: SignedEdit }) {
           {t('source_url', { host: new URL(edit.source).hostname })}
         </a>
       </p>
+      <AiNote ai={edit.ai} />
       <SignatureDetails summary={t('signed_by', { author: edit.author })} description={t('the_signature_verifies_this_edit_against_the')} publicKey={edit.publicKey} />
     </>
   );
@@ -168,6 +171,7 @@ function SharedVersion({ passage, token }: { passage: Passage; token: string }) 
         </div>
         {!saved && error && <p role='alert'>{t('could_not_save_in_this_browser_copy')}</p>}
         <ShareLink file={{ version: token }} />
+        <Propose passage={passage} token={token} />
         {saved && (
           <p className='own-issue'>
             <Link to={'/publish?include=' + saved.id}>{own ? t('add_to_your_next_issue') : t('start_an_edition_with_this_version')}</Link>

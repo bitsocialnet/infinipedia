@@ -47,7 +47,7 @@ export function DeskFeature() {
   const { t } = useTranslation();
   const followed = useFollows().includes('planetary');
   return (
-    <section className='home-section desk-feature' aria-labelledby='desk-heading'>
+    <section className='desk-feature' aria-labelledby='desk-heading'>
       <h2 id='desk-heading'>Planetary Desk</h2>
       <p>{t('description_planetary')}</p>
       <ul aria-label={t('planetary_desk_articles')}>
