@@ -145,7 +145,17 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
       <div className='account-content' key={view}>
         {unavailable && <p role='alert'>{accountError('storage_failed')}</p>}
         {(view === 'signup' || view === 'login' || view === 'credentials') && (
-          <LoginForm mode={view} account={account} host={host} setHost={setHost} submit={submit} show={show} busy={!!busy || !!info} error={error} />
+          <LoginForm
+            mode={view}
+            account={account}
+            host={host}
+            setHost={setHost}
+            submit={submit}
+            show={show}
+            busy={!!busy || !!info}
+            error={error}
+            clearError={() => setError(undefined)}
+          />
         )}
         {view === 'import' && (
           <form
@@ -250,6 +260,7 @@ function LoginForm({
   show,
   busy,
   error,
+  clearError,
 }: {
   mode: 'signup' | 'login' | 'credentials';
   account?: Account;
@@ -259,6 +270,7 @@ function LoginForm({
   show: (view: View) => void;
   busy: boolean;
   error?: Failure;
+  clearError: () => void;
 }) {
   const { t } = useTranslation();
   const pinned = account?.pending?.service ?? account?.login?.service;
@@ -269,6 +281,9 @@ function LoginForm({
   const signup = mode === 'signup';
   const login = mode === 'login';
   const [onDevice, setOnDevice] = useState(false);
+  // Kept when someone switches between signing up by email and an account on the device.
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState(account?.pending?.email ?? account?.login?.email ?? '');
   const localSignup = signup && !account && (onDevice || (!service && (!host || (!!discovery && discovery.error !== 'invalid_service'))));
   useEffect(() => {
     if (pinned || !host) return;
@@ -296,7 +311,7 @@ function LoginForm({
       {!host && <p>{t('email_accounts_not_open')}</p>}
       {signup && !localSignup && <p>{t('use_one_identity_across_bitsocial_apps_your')}</p>}
       {mode === 'credentials' && <p>{t('use_your_current_signing_key_to_set')}</p>}
-      {host && !service && !discovery && <p role='status'>{t('checking_the_account_service')}</p>}
+      {host && !service && !discovery && !localSignup && <p role='status'>{t('checking_the_account_service')}</p>}
       {!service && discovery && (
         <div className='service-error'>
           {localSignup ? (
@@ -320,7 +335,7 @@ function LoginForm({
         >
           <label>
             {t('public_display_name')}
-            <input type='text' name='name' autoComplete='nickname' maxLength={48} />
+            <input type='text' name='name' autoComplete='nickname' maxLength={48} value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <p className='account-note'>{t('local_key_explanation')}</p>
           <button className='fork-primary' type='submit' disabled={busy}>
@@ -334,7 +349,7 @@ function LoginForm({
             {signup && !account && (
               <label>
                 {t('public_display_name')}
-                <input type='text' name='name' autoComplete='nickname' maxLength={48} />
+                <input type='text' name='name' autoComplete='nickname' maxLength={48} value={name} onChange={(event) => setName(event.target.value)} />
               </label>
             )}
             <label>
@@ -346,7 +361,8 @@ function LoginForm({
                 autoCapitalize='off'
                 spellCheck={false}
                 autoComplete='username'
-                defaultValue={account?.pending?.email ?? account?.login?.email}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 required
               />
             </label>
@@ -403,8 +419,17 @@ function LoginForm({
               {login ? t('create_an_account') : t('already_have_an_account_log_in')}
             </button>
           )}
-          {signup && !account && service && (
-            <button className='text-button' disabled={busy} type='button' onClick={() => setOnDevice(!onDevice)}>
+          {/* Also while the service has not answered, which can take half a minute. */}
+          {signup && !account && (service || (host && !discovery)) && (
+            <button
+              className='text-button'
+              disabled={busy}
+              type='button'
+              onClick={() => {
+                clearError();
+                setOnDevice(!onDevice);
+              }}
+            >
               {t(onDevice ? 'sign_up_by_email' : 'continue_without_email')}
             </button>
           )}
