@@ -401,6 +401,8 @@
   "local_signup_unavailable": "Registreren met e-mail is nu niet mogelijk. Je kunt wel een account op dit apparaat aanmaken.",
   "local_key_explanation": "Je account blijft op dit apparaat. Je hebt geen e-mailadres of wachtwoord nodig.",
   "local_key_reminder": "Bewaar je herstelsleutel. Alleen daarmee kun je dit account op een ander apparaat openen.",
+  "continue_without_email": "Doorgaan zonder e-mail",
+  "sign_up_by_email": "Registreren met e-mail",
   "edition_draft_changed": "Je account of verzameling is in een ander tabblad gewijzigd. Controleer dit voordat je publiceert.",
   "discard_draft_reload": "Concept weggooien en opnieuw laden",
   "report_a_bug": "Een bug melden",

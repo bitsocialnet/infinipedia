@@ -9,6 +9,9 @@ import { addEdit, readPassage } from '../src/lib/passage.ts';
 import { openSite } from './browser.mjs';
 import { startGroupNode } from './group-node.mjs';
 
+// Accounts on the device, so the run needs no account service.
+process.env.VITE_FORGE_RPC_URL = 'off';
+
 const text = 'Tea is a hot drink. It is made by steeping leaves in water.';
 const article = `<div class="mw-parser-output"><p><b>Tea</b> is a hot drink. It is made by steeping leaves in water.</p><h2 id="History">History</h2><p>People have drunk tea for a long time.</p></div>`;
 

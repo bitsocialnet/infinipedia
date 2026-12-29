@@ -401,6 +401,8 @@
   "local_signup_unavailable": "L’inscription par e-mail est indisponible pour le moment. Vous pouvez créer un compte sur cet appareil à la place.",
   "local_key_explanation": "Votre compte reste sur cet appareil. Pas besoin d’adresse e-mail ni de mot de passe.",
   "local_key_reminder": "Enregistrez votre clé de récupération. C’est le seul moyen d’ouvrir ce compte sur un autre appareil.",
+  "continue_without_email": "Continuer sans e-mail",
+  "sign_up_by_email": "S’inscrire par e-mail",
   "edition_draft_changed": "Votre compte ou votre collection a changé dans un autre onglet. Vérifiez avant de publier.",
   "discard_draft_reload": "Abandonner le brouillon et recharger",
   "report_a_bug": "Signaler un bug",

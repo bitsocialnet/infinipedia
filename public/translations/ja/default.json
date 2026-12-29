@@ -401,6 +401,8 @@
   "local_signup_unavailable": "現在、メールアドレスでの登録は利用できません。代わりに、このデバイスでアカウントを作成できます。",
   "local_key_explanation": "アカウントはこのデバイスに保存されます。メールアドレスもパスワードも必要ありません。",
   "local_key_reminder": "復旧キーを保存してください。別のデバイスでこのアカウントを開く唯一の手段です。",
+  "continue_without_email": "メールアドレスなしで続ける",
+  "sign_up_by_email": "メールアドレスで登録",
   "edition_draft_changed": "別のタブでアカウントかコレクションが変わりました。公開する前に確認してください。",
   "discard_draft_reload": "下書きを破棄して再読み込み",
   "report_a_bug": "不具合を報告",

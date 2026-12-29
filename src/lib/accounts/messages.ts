@@ -1,4 +1,4 @@
-import type { AccountService, ForgeAccountErrorCode } from './bsip26';
+import type { AccountService, ForgeAccountErrorCode } from '@bitsocial/account-client';
 import type { Account } from './vault';
 import type { Host, ProfileAction } from './profile';
 

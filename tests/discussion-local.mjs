@@ -7,6 +7,9 @@ import { generalDiscussion } from '../src/site.ts';
 import { openSite } from './browser.mjs';
 import { startGroupNode } from './group-node.mjs';
 
+// Accounts on the device, so the run needs no account service.
+process.env.VITE_FORGE_RPC_URL = 'off';
+
 test('a discussion about an article reaches a reader without an account, and can be taken back', { timeout: 150_000 }, async (t) => {
   const node = await startGroupNode();
   t.after(() => node.stop());

@@ -1,6 +1,6 @@
 import { bitsocialAddress } from './address.ts';
 import { decode, encode } from '../base64url.ts';
-import { accountClient, importAccountSigner } from './bsip26.ts';
+import { accountClient, importAccountSigner } from '@bitsocial/account-client';
 
 export const forge = accountClient('infinipedia', async (seed, message) => {
   const { key, publicKey } = await importAccountSigner(seed);

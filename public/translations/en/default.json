@@ -401,6 +401,8 @@
   "local_signup_unavailable": "Email sign-up is unavailable right now. You can create an account on this device instead.",
   "local_key_explanation": "Your account stays on this device. No email or password needed.",
   "local_key_reminder": "Save your recovery key. It is the only way to open this account on another device.",
+  "continue_without_email": "Continue without email",
+  "sign_up_by_email": "Sign up by email",
   "edition_draft_changed": "Your account or collection changed in another tab. Check it before you publish.",
   "discard_draft_reload": "Discard draft and reload",
   "report_a_bug": "Report a bug",

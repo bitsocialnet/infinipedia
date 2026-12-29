@@ -401,6 +401,8 @@
   "local_signup_unavailable": "지금은 이메일로 가입할 수 없습니다. 대신 이 기기에서 계정을 만들 수 있습니다.",
   "local_key_explanation": "계정은 이 기기에만 저장됩니다. 이메일이나 비밀번호는 필요하지 않습니다.",
   "local_key_reminder": "복구 키를 저장하세요. 다른 기기에서 이 계정을 열 수 있는 유일한 방법입니다.",
+  "continue_without_email": "이메일 없이 계속하기",
+  "sign_up_by_email": "이메일로 가입",
   "edition_draft_changed": "다른 탭에서 계정이나 모음집이 바뀌었습니다. 게시하기 전에 확인하세요.",
   "discard_draft_reload": "초안 삭제 후 새로고침",
   "report_a_bug": "버그 신고",

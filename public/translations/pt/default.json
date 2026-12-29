@@ -401,6 +401,8 @@
   "local_signup_unavailable": "O cadastro por e-mail não está disponível no momento. Mas você pode criar uma conta neste dispositivo.",
   "local_key_explanation": "Sua conta fica neste dispositivo. Não é preciso e-mail nem senha.",
   "local_key_reminder": "Salve sua chave de recuperação. Ela é o único jeito de abrir esta conta em outro dispositivo.",
+  "continue_without_email": "Continuar sem e-mail",
+  "sign_up_by_email": "Cadastrar com e-mail",
   "edition_draft_changed": "Sua conta ou sua coleção mudou em outra aba. Confira antes de publicar.",
   "discard_draft_reload": "Descartar rascunho e recarregar",
   "report_a_bug": "Relatar um erro",
