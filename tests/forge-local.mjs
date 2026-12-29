@@ -2,7 +2,7 @@
 // local-alpha instance. No credential, seed or profile is printed.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { discoverAccountService, logOutOnForge } from '../src/lib/accounts/bsip26.ts';
+import { discoverAccountService, logOutOnForge } from '@bitsocial/account-client';
 import { forge, identity, newAccountKey } from '../src/lib/accounts/identity.ts';
 import { runProfile } from '../src/lib/accounts/profile.ts';
 

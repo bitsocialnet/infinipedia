@@ -401,6 +401,8 @@
   "local_signup_unavailable": "Die Registrierung per E-Mail ist gerade nicht möglich. Du kannst stattdessen ein Konto auf diesem Gerät erstellen.",
   "local_key_explanation": "Dein Konto bleibt auf diesem Gerät. Du brauchst weder E-Mail-Adresse noch Passwort.",
   "local_key_reminder": "Speichere deinen Wiederherstellungsschlüssel. Nur damit kannst du dieses Konto auf einem anderen Gerät öffnen.",
+  "continue_without_email": "Ohne E-Mail fortfahren",
+  "sign_up_by_email": "Mit E-Mail registrieren",
   "edition_draft_changed": "Dein Konto oder deine Sammlung hat sich in einem anderen Tab geändert. Sieh nach, bevor du veröffentlichst.",
   "discard_draft_reload": "Entwurf verwerfen und neu laden",
   "report_a_bug": "Fehler melden",

@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import { DEFAULT_ACCOUNT_SERVICE } from '@bitsocial/account-client';
 import type { Request, Reply } from './messages';
 import { activeAccount, type Account } from './vault';
 
-// No public service accepts sign-ups yet, so a hosted build offers a key on this device and any service the reader
-// names. When Forge RPC opens, make 'wss://rpc.bitsocialforge.com' the last value here to bring email sign-up back.
-export const defaultHost = import.meta.env.VITE_FORGE_RPC_URL?.trim() || (import.meta.env.DEV ? 'ws://localhost:9876' : '');
+// Email sign-up through the service every Bitsocial app shares, unless the build names another one or "off". If it does
+// not answer, the dialog offers a key on this device.
+const namedHost: string | undefined = import.meta.env.VITE_FORGE_RPC_URL?.trim();
+export const defaultHost = namedHost === 'off' ? '' : namedHost || DEFAULT_ACCOUNT_SERVICE;
 let state: { ready: boolean; account?: Account; unavailable?: boolean } = { ready: false };
 const listeners = new Set<() => void>();
 let generation = 0;

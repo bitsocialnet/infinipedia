@@ -9,7 +9,7 @@ import {
   normalizeEmail,
   normalizePassword,
   logOutOnForge,
-} from '../src/lib/accounts/bsip26.ts';
+} from '@bitsocial/account-client';
 import { forge, identity } from '../src/lib/accounts/identity.ts';
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });

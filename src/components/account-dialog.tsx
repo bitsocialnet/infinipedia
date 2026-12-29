@@ -2,7 +2,7 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { accountRequest, defaultHost, useAccount } from '../lib/accounts/client';
-import type { AccountService } from '../lib/accounts/bsip26';
+import type { AccountService } from '@bitsocial/account-client';
 import { accountError } from '../lib/accounts/errors';
 import type { Failure, Request } from '../lib/accounts/messages';
 import type { Account } from '../lib/accounts/vault';
@@ -268,7 +268,8 @@ function LoginForm({
   const service = pinned ?? discovery?.service;
   const signup = mode === 'signup';
   const login = mode === 'login';
-  const localSignup = signup && !account && !service && (!host || (!!discovery && discovery.error !== 'invalid_service'));
+  const [onDevice, setOnDevice] = useState(false);
+  const localSignup = signup && !account && (onDevice || (!service && (!host || (!!discovery && discovery.error !== 'invalid_service'))));
   useEffect(() => {
     if (pinned || !host) return;
     const controller = new AbortController();
@@ -327,7 +328,7 @@ function LoginForm({
           </button>
         </form>
       )}
-      {service && (
+      {service && !localSignup && (
         <form onSubmit={send} key={service.api}>
           <fieldset disabled={busy}>
             {signup && !account && (
@@ -400,6 +401,11 @@ function LoginForm({
           {host && (
             <button className='text-button' disabled={busy} type='button' onClick={() => show(login ? 'signup' : 'login')}>
               {login ? t('create_an_account') : t('already_have_an_account_log_in')}
+            </button>
+          )}
+          {signup && !account && service && (
+            <button className='text-button' disabled={busy} type='button' onClick={() => setOnDevice(!onDevice)}>
+              {t(onDevice ? 'sign_up_by_email' : 'continue_without_email')}
             </button>
           )}
           <button className='text-button' disabled={busy} type='button' onClick={() => show('import')}>

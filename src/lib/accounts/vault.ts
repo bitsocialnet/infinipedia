@@ -1,4 +1,4 @@
-import type { AccountService } from './bsip26.ts';
+import type { AccountService } from '@bitsocial/account-client';
 import type { Profile, Host } from './profile.ts';
 
 export type Pending = { kind: 'signup' | 'credentials'; email: string; service: AccountService };

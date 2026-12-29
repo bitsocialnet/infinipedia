@@ -1,4 +1,4 @@
-import { discoverAccountService, getForgeAccountErrorCode, logOutOnForge, normalizeBareKey, normalizeEmail, type AccountService } from './bsip26.ts';
+import { discoverAccountService, getForgeAccountErrorCode, logOutOnForge, normalizeBareKey, normalizeEmail, type AccountService } from '@bitsocial/account-client';
 import { forge, identity, newAccountKey } from './identity.ts';
 import { nodeOrigin, runProfile } from './profile.ts';
 import { activeAccount, saveAccount, unlock, type PrivateAccount } from './vault.ts';

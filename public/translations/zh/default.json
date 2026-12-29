@@ -401,6 +401,8 @@
   "local_signup_unavailable": "目前无法使用邮箱注册。你可以改为在此设备上创建账号。",
   "local_key_explanation": "你的账号保存在此设备上，无需邮箱或密码。",
   "local_key_reminder": "请保存恢复密钥。这是在其他设备上打开此账号的唯一方式。",
+  "continue_without_email": "不使用邮箱继续",
+  "sign_up_by_email": "使用邮箱注册",
   "edition_draft_changed": "你的账号或合集已在另一个标签页中变更。请先检查，再发布。",
   "discard_draft_reload": "放弃草稿并重新加载",
   "report_a_bug": "报告错误",

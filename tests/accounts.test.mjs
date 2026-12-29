@@ -4,7 +4,7 @@ import { openSite, withoutWikipedia } from './browser.mjs';
 import { readPassage } from '../src/lib/passage.ts';
 import { readIssue } from '../src/lib/issue.ts';
 import { identity } from '../src/lib/accounts/identity.ts';
-import { normalizeBareKey } from '../src/lib/accounts/bsip26.ts';
+import { normalizeBareKey } from '@bitsocial/account-client';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const login = async (page) => {
@@ -40,7 +40,7 @@ async function publish(page, name) {
   return (await readIssue(page.url().split('/edition/')[1])).index;
 }
 
-// Email sign-up stays off in a build that names no service.
+// Named here so a different VITE_FORGE_RPC_URL in the shell cannot change the build under test.
 process.env.VITE_FORGE_RPC_URL = 'wss://rpc.bitsocialforge.com';
 
 test('an account signs passages and editions, receives email verification and restores its key without replacing the guest', async (t) => {
