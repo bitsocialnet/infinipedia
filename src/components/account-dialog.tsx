@@ -296,6 +296,7 @@ function LoginForm({
   function discover(value: string) {
     setHost(value.trim());
     setMfa(false);
+    setOnDevice(false);
     setDiscovery(undefined);
     retry((n) => n + 1);
   }
