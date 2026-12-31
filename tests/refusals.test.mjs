@@ -40,6 +40,9 @@ test('sign-up says why the service refused, with the day the connection has room
     // A midnight in UTC, which is 1 in the morning in Rome.
     [429, { error: 'address_limit', retryAt: Date.UTC(2027, 0, 15) / 1000 }, limit + 'after Jan 15, 2027.'],
     [429, { error: 'address_limit' }, limit + 'later.'],
+    // One second more than a date can hold. The check of the connection comes first, so that this text is a new one.
+    [503, { error: 'connection_check_unavailable' }, 'The service cannot check your connection right now. Try again in a few minutes.'],
+    [429, { error: 'address_limit', retryAt: 8_640_000_000_001 }, limit + 'later.'],
   ]) {
     refusal = [status, body];
     await dialog.getByLabel('New password').fill('this is a test password');

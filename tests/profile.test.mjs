@@ -104,6 +104,11 @@ test('a host that gave out its free profiles for the day says when to try again'
   const observed = setup(t, undefined, { reason: 'private', limit: 'newFreeCommunitiesPerDay', retryAt });
   await assert.rejects(runProfile({ node, authKey }, seed, 'create'), { message: 'profile_daily_limit', retryAt });
   assert(observed.closed());
-  setup(t, undefined, { reason: 'private', limit: 'maxHostedCommunities' });
-  await assert.rejects(runProfile({ node, authKey }, seed, 'create'), /profile_unavailable/);
+  for (const other of [
+    { reason: 'private', limit: 'maxHostedCommunities' },
+    { reason: 'private', limit: 'newFreeCommunitiesPerDay', retryAt: 8_640_000_000_001 },
+  ]) {
+    setup(t, undefined, other);
+    await assert.rejects(runProfile({ node, authKey }, seed, 'create'), /profile_unavailable/);
+  }
 });

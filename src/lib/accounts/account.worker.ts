@@ -2,14 +2,14 @@ import { discoverAccountService, getForgeAccountErrorCode, logOutOnForge, normal
 import { forge, identity, newAccountKey } from './identity.ts';
 import { nodeOrigin, runProfile } from './profile.ts';
 import { activeAccount, saveAccount, unlock, type PrivateAccount } from './vault.ts';
-import type { Job, Reply } from './messages.ts';
+import { isTimestamp, type Job, type Reply } from './messages.ts';
 
 async function create(seed: string, name = ''): Promise<PrivateAccount> {
   const { publicKey, address } = await identity(seed);
   return { seed, account: { publicKey, address, revision: '', name: name.trim(), backedUp: false } };
 }
 
-const retryTime = (error: unknown) => (error instanceof Error && 'retryAt' in error && typeof error.retryAt === 'number' ? { retryAt: error.retryAt } : {});
+const retryTime = (error: unknown) => (error instanceof Error && 'retryAt' in error && isTimestamp(error.retryAt) ? { retryAt: error.retryAt } : {});
 
 async function revoke(service: AccountService, token: string) {
   return logOutOnForge(service, token).then(
