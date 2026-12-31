@@ -17,6 +17,7 @@ export type Request =
 export type Failure =
   | ForgeAccountErrorCode
   | 'profile_unavailable'
+  | 'profile_daily_limit'
   | 'invalid_node'
   | 'storage_failed'
   | 'registered_not_saved'
@@ -24,5 +25,6 @@ export type Failure =
   | 'key_mismatch'
   | 'account_busy'
   | 'logout_offline';
-export type Reply = { account?: Account; backup?: string; service?: AccountService; error?: Failure };
+/** `retryAt` comes with some refusals: when to try again, in Unix seconds. */
+export type Reply = { account?: Account; backup?: string; service?: AccountService; error?: Failure; retryAt?: number };
 export type Job = { request: Request; expected?: string };

@@ -9,6 +9,8 @@ async function create(seed: string, name = ''): Promise<PrivateAccount> {
   return { seed, account: { publicKey, address, revision: '', name: name.trim(), backedUp: false } };
 }
 
+const retryTime = (error: unknown) => (error instanceof Error && 'retryAt' in error && typeof error.retryAt === 'number' ? { retryAt: error.retryAt } : {});
+
 async function revoke(service: AccountService, token: string) {
   return logOutOnForge(service, token).then(
     () => true,
@@ -68,8 +70,9 @@ async function perform({ request, expected }: Job): Promise<Reply> {
     let profile;
     try {
       profile = await runProfile(host, saved.seed, request.action, saved.account.name, !!own);
-    } catch {
-      return { error: 'profile_unavailable' };
+    } catch (error) {
+      const limited = error instanceof Error && error.message === 'profile_daily_limit';
+      return { error: limited ? 'profile_daily_limit' : 'profile_unavailable', ...retryTime(error) };
     }
     return persist({ ...saved, own, account: { ...saved.account, ownNode: own?.node, profile, name: profile?.title ?? saved.account.name } });
   }
@@ -130,7 +133,7 @@ async function run(job: Job): Promise<Reply> {
   } catch (error) {
     if (error instanceof Error && error.message === 'account_changed') return { error: 'account_changed' };
     if (error instanceof DOMException || (error instanceof Error && error.message === 'storage_failed')) return { error: 'storage_failed' };
-    return { error: getForgeAccountErrorCode(error) };
+    return { error: getForgeAccountErrorCode(error), ...retryTime(error) };
   }
 }
 self.onmessage = async ({ data }: MessageEvent<Job>) => self.postMessage(await run(data));

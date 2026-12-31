@@ -33,6 +33,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
   const [screen, setScreen] = useState<View>(account?.pending ? 'verify' : initial);
   const [busy, setBusy] = useState<Request['type']>();
   const [error, setError] = useState<Failure>();
+  const [retryAt, setRetryAt] = useState<number>();
   const [backup, setBackup] = useState<{ key: string; owner: string }>();
   const [info, setInfo] = useState('');
   const preparing = useRef<AbortController | null>(null);
@@ -91,6 +92,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
     }
     if (response.error) {
       setError(response.error);
+      setRetryAt(response.retryAt);
       setBusy(undefined);
       return;
     }
@@ -115,6 +117,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
         const hosted = await accountRequest({ type: 'profile', action: signup ? 'create' : 'lookup' }, next.revision);
         if (hosted.account) setRevision(hosted.account.revision);
         if (hosted.error) setError(hosted.error);
+        setRetryAt(hosted.retryAt);
       }
     }
     setBusy(undefined);
@@ -230,7 +233,7 @@ export default function AccountDialog({ initial, close }: { initial: 'login' | '
         )}
         {busy && <p role='status'>{busy === 'profile' ? t('connecting_to_the_profile_host') : t('working')}</p>}
         {info && <p role='status'>{info}</p>}
-        {error && <p role='alert'>{accountError(error)}</p>}
+        {error && <p role='alert'>{accountError(error, retryAt)}</p>}
         {!busy && view !== 'manage' && view !== 'backup' && (account || view === 'import') && (
           <button type='button' className='text-button' onClick={() => show(account ? 'manage' : 'login')}>
             {account ? t('back_to_account') : t('back_to_login')}

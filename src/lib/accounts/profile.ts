@@ -61,6 +61,9 @@ async function connect({ node, authKey }: Host, signal: AbortSignal) {
               const details = message.error.data;
               if (object(details) && details.reason === 'No anchor record has been published for this community; sign sequence 0') {
                 reject(new Error('first_anchor'));
+              } else if (object(details) && details.limit === 'newFreeCommunitiesPerDay' && typeof details.retryAt === 'number') {
+                // Forge gives out a limited number of free communities a day, and a profile is one.
+                reject(Object.assign(new Error('profile_daily_limit'), { retryAt: details.retryAt }));
               } else reject(failed());
               return;
             }
