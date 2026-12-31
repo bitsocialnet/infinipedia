@@ -10,7 +10,7 @@ const authKey = 'isolated-credential';
 const localCommunity = { address, anchor: { publicKey: address }, signer: { address: minter }, started: true, anchorRecordSequence: 0 };
 const community = { roles: { [address]: { role: 'owner' } }, suggested: { uiType: 'author' }, title: 'One profile' };
 
-function setup(t, response) {
+function setup(t, response, refusal) {
   const requests = [];
   let closed = false;
   const saved = globalThis.WebSocket;
@@ -34,12 +34,15 @@ function setup(t, response) {
       // A stale notification and the real snapshot can both precede the response.
       if (method === 'communitiesSubscribe') {
         notify('communitieschange', { communities: [] }, 100);
-        notify('communitieschange', { communities: [{ publicKey: address, started: true }] });
+        notify('communitieschange', { communities: refusal ? [] : [{ publicKey: address, started: true }] });
       } else if (method === 'communityUpdateSubscribe') {
         notify('update', { localCommunity, community: { ...community, title: 'wrong subscription' } }, 100);
         notify('update', response);
       } else if (method === 'prepareAnchorPublish') {
         send({ id, error: { data: { nodeError: 'ERR_UNABLE_TO_DETERMINE_ANCHOR_SEQUENCE' } } });
+        return;
+      } else if (method === 'createCommunity' && refusal) {
+        send({ id, error: { code: -32004, message: 'Conflict', data: refusal } });
         return;
       } else throw new Error('unexpected write');
       send({ id, result: { subscriptionId: id } });
@@ -94,4 +97,18 @@ test('never assume sequence zero when moving a profile without an agreed sequenc
     ['communitiesSubscribe', 'communityUpdateSubscribe', 'prepareAnchorPublish'],
   );
   assert(observed.closed());
+});
+
+test('a host that gave out its free profiles for the day says when to try again', async (t) => {
+  const retryAt = Date.UTC(2027, 0, 15, 5) / 1000;
+  const observed = setup(t, undefined, { reason: 'private', limit: 'newFreeCommunitiesPerDay', retryAt });
+  await assert.rejects(runProfile({ node, authKey }, seed, 'create'), { message: 'profile_daily_limit', retryAt });
+  assert(observed.closed());
+  for (const other of [
+    { reason: 'private', limit: 'maxHostedCommunities' },
+    { reason: 'private', limit: 'newFreeCommunitiesPerDay', retryAt: 8_640_000_000_001 },
+  ]) {
+    setup(t, undefined, other);
+    await assert.rejects(runProfile({ node, authKey }, seed, 'create'), /profile_unavailable/);
+  }
 });

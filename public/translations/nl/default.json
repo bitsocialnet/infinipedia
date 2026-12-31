@@ -433,7 +433,7 @@
   "bug_connection": "Kan geen verbinding maken met Bitsocial. Probeer het opnieuw.",
   "email_accounts_not_open": "Lezen en bewerken kan zonder account. Je hebt er alleen een nodig om berichten in een community te plaatsen.",
   "use_an_account_service": "Een andere registratiedienst gebruiken",
-  "account_connection_restricted": "Via een VPN, proxy of privédoorgifte kun je geen nieuw account aanmaken. Schakel die uit en probeer het opnieuw. Daarna kun je via elke verbinding inloggen.",
+  "account_connection_restricted": "Via een VPN, proxy, iCloud Private Relay of datacenterverbinding kun je geen nieuw account aanmaken. Schakel die uit en probeer het opnieuw; daarna kun je via elke verbinding inloggen.",
   "account_connection_check_unavailable": "De dienst kan je verbinding nu niet controleren. Probeer het over een paar minuten opnieuw.",
   "account_address_limit": "Voor deze verbinding is het maximale aantal nieuwe accounts bereikt. Log in bij een bestaand account of probeer het later opnieuw.",
   "group_refused": "De community heeft dit bericht geweigerd.",
@@ -666,5 +666,7 @@
   "suggested_edit": "Voorgestelde bewerking",
   "remove_post_confirm": "Dit bericht verwijderen? Anderen hebben misschien al een kopie.",
   "replies": "Reacties",
-  "post_not_here": "Dit bericht is verwijderd of te oud om te tonen"
+  "post_not_here": "Dit bericht is verwijderd of te oud om te tonen",
+  "account_address_limit_until": "Voor deze verbinding is het maximale aantal nieuwe accounts bereikt. Log in bij een bestaand account of probeer het opnieuw na {{date}}.",
+  "account_profile_daily_limit": "De dagelijkse limiet voor nieuwe gratis profielen is bereikt. Je kunt nog steeds bewerken. Start je profiel hier na {{date}}."
 }

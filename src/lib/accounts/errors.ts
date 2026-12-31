@@ -31,4 +31,13 @@ const messages: Partial<Record<Failure, () => string>> = {
   key_mismatch: () => i18next.t('account_key_mismatch'),
   logout_offline: () => i18next.t('account_logout_offline'),
 };
-export const accountError = (code: Failure) => messages[code]?.() ?? i18next.t('account_network');
+
+const format = (seconds: number, style: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18next.language, style).format(seconds * 1000);
+const dated: Partial<Record<Failure, (retryAt: number) => string>> = {
+  // A midnight in UTC, so the local day after the word "after" is never too early.
+  address_limit: (retryAt) => i18next.t('account_address_limit_until', { date: format(retryAt, { dateStyle: 'medium' }) }),
+  profile_daily_limit: (retryAt) => i18next.t('account_profile_daily_limit', { date: format(retryAt, { dateStyle: 'medium', timeStyle: 'short' }) }),
+};
+
+/** `retryAt` is when to try again, in Unix seconds, if the service said so. */
+export const accountError = (code: Failure, retryAt?: number) => (retryAt ? dated[code]?.(retryAt) : undefined) ?? messages[code]?.() ?? i18next.t('account_network');

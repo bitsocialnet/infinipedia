@@ -433,7 +433,7 @@
   "bug_connection": "No se pudo conectar con Bitsocial. Vuelve a intentarlo.",
   "email_accounts_not_open": "Puedes leer y editar sin cuenta. Solo la necesitas para publicar en una comunidad.",
   "use_an_account_service": "Usar otro servicio de registro",
-  "account_connection_restricted": "No se pueden crear cuentas nuevas a través de una VPN, un proxy o un relay privado. Desactívalo y vuelve a intentarlo. Después podrás iniciar sesión desde cualquier conexión.",
+  "account_connection_restricted": "No se pueden crear cuentas nuevas a través de una VPN, un proxy, Relay privado de iCloud o una conexión de centro de datos. Desactívalo y vuelve a intentarlo; después podrás iniciar sesión desde cualquier conexión.",
   "account_connection_check_unavailable": "El servicio no puede comprobar tu conexión en este momento. Vuelve a intentarlo dentro de unos minutos.",
   "account_address_limit": "Esta conexión ha alcanzado el límite de cuentas nuevas. Inicia sesión en una cuenta que ya tengas o vuelve a intentarlo más tarde.",
   "group_refused": "La comunidad ha rechazado esta publicación.",
@@ -666,5 +666,7 @@
   "suggested_edit": "Edición sugerida",
   "remove_post_confirm": "¿Quitar esta publicación? Puede que otras personas ya tengan copias.",
   "replies": "Respuestas",
-  "post_not_here": "Esta publicación se quitó o es demasiado antigua para mostrarse"
+  "post_not_here": "Esta publicación se quitó o es demasiado antigua para mostrarse",
+  "account_address_limit_until": "Esta conexión ha alcanzado el límite de cuentas nuevas. Inicia sesión en una cuenta que ya tengas o vuelve a intentarlo después del {{date}}.",
+  "account_profile_daily_limit": "Se ha alcanzado el límite diario de perfiles gratuitos nuevos. Aun así, puedes editar. Inicia tu perfil aquí después del {{date}}."
 }

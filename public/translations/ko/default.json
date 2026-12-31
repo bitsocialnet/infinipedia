@@ -433,7 +433,7 @@
   "bug_connection": "Bitsocial에 연결할 수 없습니다. 다시 시도해 주세요.",
   "email_accounts_not_open": "계정이 없어도 읽고 편집할 수 있습니다. 커뮤니티에 글을 올릴 때만 계정이 필요합니다.",
   "use_an_account_service": "다른 가입 서비스 사용",
-  "account_connection_restricted": "VPN, 프록시, 비공개 릴레이로 연결된 상태에서는 새 계정을 만들 수 없습니다. 끄고 다시 시도하세요. 계정을 만든 뒤에는 어떤 연결에서든 로그인할 수 있습니다.",
+  "account_connection_restricted": "VPN, 프록시, iCloud 비공개 릴레이 또는 데이터센터 연결로는 새 계정을 만들 수 없습니다. 끄고 다시 시도하세요. 계정을 만든 뒤에는 어떤 연결에서든 로그인할 수 있습니다.",
   "account_connection_check_unavailable": "지금은 서비스에서 연결을 확인할 수 없습니다. 몇 분 후 다시 시도하세요.",
   "account_address_limit": "이 연결에서 만들 수 있는 새 계정 수가 한도에 도달했습니다. 기존 계정으로 로그인하거나 나중에 다시 시도하세요.",
   "group_refused": "커뮤니티에서 이 게시물을 거부했습니다.",
@@ -666,5 +666,7 @@
   "suggested_edit": "제안된 편집",
   "remove_post_confirm": "이 글을 삭제할까요? 다른 사람이 이미 사본을 갖고 있을 수 있습니다.",
   "replies": "답글",
-  "post_not_here": "이 글은 삭제되었거나 너무 오래되어 표시할 수 없습니다"
+  "post_not_here": "이 글은 삭제되었거나 너무 오래되어 표시할 수 없습니다",
+  "account_address_limit_until": "이 연결에서 만들 수 있는 새 계정 수가 한도에 도달했습니다. 기존 계정으로 로그인하거나 {{date}} 이후에 다시 시도하세요.",
+  "account_profile_daily_limit": "하루에 만들 수 있는 새 무료 프로필 수가 한도에 도달했습니다. 편집은 계속할 수 있습니다. {{date}} 이후에 여기서 프로필을 시작하세요."
 }

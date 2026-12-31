@@ -433,7 +433,7 @@
   "bug_connection": "无法连接到 Bitsocial。请重试。",
   "email_accounts_not_open": "阅读和编辑都不需要账号。在社区中发布内容才需要账号。",
   "use_an_account_service": "使用其他注册服务",
-  "account_connection_restricted": "使用 VPN、代理服务器或专用代理（Private Relay）时无法创建新账号。请将其关闭后重试。创建完成后，使用任何网络连接都可以登录。",
+  "account_connection_restricted": "使用 VPN、代理服务器、iCloud 专用代理或数据中心连接时无法创建新账号。请将其关闭后重试；创建完成后，使用任何网络连接都可以登录。",
   "account_connection_check_unavailable": "此服务目前无法检查你的网络连接。请几分钟后重试。",
   "account_address_limit": "此网络连接可创建的新账号数量已达上限。请登录已有账号，或稍后再试。",
   "group_refused": "社区拒绝了此内容。",
@@ -666,5 +666,7 @@
   "suggested_edit": "编辑建议",
   "remove_post_confirm": "删除这条内容吗？其他人可能已经保存了副本。",
   "replies": "回复",
-  "post_not_here": "这条内容已被删除，或因时间太久而无法显示"
+  "post_not_here": "这条内容已被删除，或因时间太久而无法显示",
+  "account_address_limit_until": "此网络连接可创建的新账号数量已达上限。请登录已有账号，或在 {{date}} 之后重试。",
+  "account_profile_daily_limit": "今日可新建的免费公开资料数量已达上限。你仍可以编辑。请在 {{date}} 之后在这里启动你的公开资料。"
 }
